@@ -1,5 +1,8 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -114,45 +117,66 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
     Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0A0614))) {
         if (edition == Edition.BEDROCK && detection.allowed()) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) { switcher() }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (edition == Edition.BEDROCK && detection.allowed()) BedrockHome(detection) else BlancHome(activity, navigate, switcher)
+            if (edition == Edition.BEDROCK && detection.allowed()) BedrockHome(detection, navigate) else BlancHome(activity, navigate, switcher)
         }
     }
 }
 
+private val BedrockBrush = Brush.linearGradient(listOf(Color(0xFF0E7C6B), Color(0xFF1FB89A), Color(0xFF6FE3C8)))
+
 @Composable
-private fun BedrockHome(detection: BedrockDetector.Result) {
+private fun BedrockHome(detection: BedrockDetector.Result, navigate: (LauncherSection) -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Minecraft Bedrock", color = AerixSurface.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        TabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-            listOf("Home", "Browse", "Servers").forEachIndexed { i, t ->
-                Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t, fontSize = 13.sp) })
+    val play = {
+        // Opens the installed Minecraft exactly as its own icon would. Nothing in it is changed.
+        val intent = context.packageManager.getLaunchIntentForPackage(BedrockDetector.PACKAGE)
+        if (intent != null) context.startActivity(intent) else Toast.makeText(context, "Could not open Minecraft", Toast.LENGTH_LONG).show()
+    }
+    Column(Modifier.fillMaxSize().background(Blanc.ink).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Home", "Servers", "Browse").forEachIndexed { i, t ->
+                val on = tab == i
+                Text(
+                    t, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).background(if (on) BedrockBrush else Brush.linearGradient(listOf(Blanc.card, Blanc.card)))
+                        .clickable { tab = i }.padding(horizontal = 16.dp, vertical = 7.dp)
+                )
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (tab) {
                 0 -> {
-                    Surface(shape = RoundedCornerShape(16.dp), color = AerixSurface.panel, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Your copy was found", color = Color(0xFF4CD964), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Minecraft ${detection.versionName} (build ${detection.versionCode}), installed from Google Play", color = AerixSurface.textSecondary, fontSize = 12.sp)
-                            Button(onClick = {
-                                // Opens the installed Minecraft exactly as its own icon would. Nothing in it is changed.
-                                val intent = context.packageManager.getLaunchIntentForPackage(BedrockDetector.PACKAGE)
-                                if (intent != null) context.startActivity(intent)
-                                else Toast.makeText(context, "Could not open Minecraft", Toast.LENGTH_LONG).show()
-                            }) { Text("Play") }
+                    val shape = RoundedCornerShape(24.dp)
+                    Box(Modifier.fillMaxWidth().height(170.dp).clip(shape).background(Brush.linearGradient(listOf(Color(0xFF062E2A), Color(0xFF0A4A42), Color(0xFF0B1F2E))))
+                        .border(BorderStroke(1.dp, Color(0x5535D0B0)), shape)) {
+                        CubeArt(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f))
+                        Column(Modifier.align(Alignment.CenterStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("BEDROCK EDITION", color = Color(0xFF6FE3C8), fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                            Text("Minecraft ${detection.versionName}", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Text("Your Google Play copy was found", color = Color(0xFF4CD964), fontSize = 11.sp)
+                            Spacer(Modifier.height(4.dp))
+                            val pill = RoundedCornerShape(50)
+                            Row(
+                                Modifier.height(46.dp).clip(pill).background(BedrockBrush).border(BorderStroke(1.dp, Color(0x66FFFFFF)), pill)
+                                    .clickable(onClick = play).padding(horizontal = 26.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) { Text("PLAY", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
                         }
                     }
                     BedrockVersionsCard()
                 }
                 1 -> {
-                    BedrockInfoCard("Resource packs", "Browsing and installing Bedrock resource packs is not built yet. Bedrock has no open pack catalogue like Modrinth, so a legal source has to be chosen first.")
-                    BedrockInfoCard("Shaders", "Same as resource packs: not built yet.")
+                    BedrockInfoCard("Play with friends", "Same Wi-Fi: open your world in Bedrock and friends nearby see it under Friends > LAN. Far away: Bedrock uses UDP, which the free tunnel does not carry yet, so remote Bedrock play needs another tunnel.")
+                    BedrockInfoCard("Crossplay server", "A Paper server with the Geyser plugin lets Bedrock players join a Java server. You can already create the Paper server in Hosting; Geyser is added as a plugin there.")
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BedrockBrush).clickable { navigate(LauncherSection.HOST) }.padding(16.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) { Text("OPEN HOSTING", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp) }
                 }
                 else -> {
-                    BedrockInfoCard("Bedrock servers", "Not built yet. The official Bedrock server does not run on phones. Two ways that can work: a Bedrock-compatible server written in Java, or a Java server (Paper) with the Geyser plugin so Bedrock players can join it. Bedrock uses UDP, which the current free tunnel does not carry, so friends outside your Wi-Fi need another tunnel.")
+                    BedrockInfoCard("Resource packs", "Browsing and installing Bedrock resource packs is not built yet. Bedrock has no open pack catalogue like Modrinth, so a legal source has to be chosen first.")
+                    BedrockInfoCard("Shaders", "Same as resource packs: not built yet.")
                 }
             }
         }
@@ -161,7 +185,7 @@ private fun BedrockHome(detection: BedrockDetector.Result) {
 
 @Composable
 private fun BedrockInfoCard(title: String, text: String) {
-    Surface(shape = RoundedCornerShape(16.dp), color = AerixSurface.panel, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Blanc.card, border = BorderStroke(1.dp, Blanc.line), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = AerixSurface.textPrimary, fontWeight = FontWeight.SemiBold)
             Text(text, color = AerixSurface.textSecondary, fontSize = 12.sp)

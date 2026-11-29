@@ -105,6 +105,10 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                 Text("FRIENDS", color = Blanc.rose, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
                 Text("Play together", color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Black)
                 Text("Join with a 5-char code", color = Blanc.dim, fontSize = 10.sp)
+                Text(
+                    "Find Friends", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(Blanc.hero).padding(horizontal = 10.dp, vertical = 3.dp)
+                )
             }
         }
     }
@@ -168,7 +172,7 @@ private fun Hero(
             .border(BorderStroke(1.dp, Blanc.line), shape)
     ) {
         Box(Modifier.align(Alignment.Center).size(320.dp).background(Brush.radialGradient(listOf(Color(0x558B5CF6), Color.Transparent))))
-        CubeArt(Modifier.fillMaxSize())
+        CaveArt(Modifier.fillMaxSize())
         Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { editionSwitch() }
         if (account != null) {
             AerixSkinPreview3D(
@@ -365,5 +369,36 @@ private fun NewsTile(title: String, sub: String, colors: List<Color>, modifier: 
             Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Text(sub, color = Color(0xCCFFFFFF), fontSize = 10.sp)
         }
+    }
+}
+
+/** Pixel-art cave drawn in code: dark stone cells, stalactites, a lava glow and violet crystals. */
+@Composable
+internal fun CaveArt(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val cell = 16.dp.toPx()
+        val cols = (size.width / cell).toInt() + 1
+        val rows = (size.height / cell).toInt() + 1
+        fun h(x: Int, y: Int): Float { var n = x * 73856093 xor y * 19349663; n = n xor (n ushr 13); n *= 1274126177; return ((n ushr 8) and 0xFF) / 255f }
+        for (y in 0 until rows) for (x in 0 until cols) {
+            val v = h(x, y)
+            val depth = y.toFloat() / rows
+            val shade = 0.05f + v * 0.06f + (1f - depth) * 0.03f
+            drawRect(Color(0.12f + shade, 0.08f + shade * 0.6f, 0.22f + shade * 1.4f), androidx.compose.ui.geometry.Offset(x * cell, y * cell), androidx.compose.ui.geometry.Size(cell + 0.5f, cell + 0.5f))
+        }
+        // stalactites hanging from the top
+        for (x in 0 until cols) {
+            val len = (h(x, 99) * 4.2f).toInt()
+            for (y in 0..len) drawRect(Color(0xFF090417).copy(alpha = 0.9f - y * 0.12f), androidx.compose.ui.geometry.Offset(x * cell, y * cell), androidx.compose.ui.geometry.Size(cell + 0.5f, cell + 0.5f))
+        }
+        // lava glow column
+        val gx = (cols * 0.22f).toInt()
+        for (y in 0 until rows) drawRect(Color(0xFFFF9A3C).copy(alpha = 0.10f + h(gx, y) * 0.22f), androidx.compose.ui.geometry.Offset(gx * cell, y * cell), androidx.compose.ui.geometry.Size(cell * 2, cell))
+        // crystals
+        for (i in 0 until 14) {
+            val cx = (h(i, 7) * cols).toInt(); val cy = (rows * (0.35f + h(i, 8) * 0.6f)).toInt()
+            drawRect(Color(0xFFB57BFF).copy(alpha = 0.55f + h(i, 9) * 0.4f), androidx.compose.ui.geometry.Offset(cx * cell + cell * 0.25f, cy * cell + cell * 0.25f), androidx.compose.ui.geometry.Size(cell * 0.5f, cell * 0.5f))
+        }
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0A0614))))
     }
 }

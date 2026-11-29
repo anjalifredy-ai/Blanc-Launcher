@@ -144,5 +144,6 @@ fun BlancSideBar(
                 Text(if (ready) "Ready to launch!" else "Pick a version", color = Blanc.dim, fontSize = 10.sp, maxLines = 1)
             }
         }
+        Text("v1.0.0", color = Blanc.dim.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
