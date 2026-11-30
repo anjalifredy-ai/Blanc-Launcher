@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import net.kdt.pojavlaunch.aerix.bedrock.BedrockDetector
+import net.kdt.pojavlaunch.aerix.bedrock.BedrockInstaller
 import net.kdt.pojavlaunch.aerix.bedrock.BedrockVersions
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,13 +68,15 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
     var detection by remember { mutableStateOf(BedrockDetector.detect(context)) }
     var menu by remember { mutableStateOf(false) }
     val edition = EditionState.current
+    var hasSaved by remember { mutableStateOf(false) }
+    LaunchedEffect(edition, detection.versionCode, detection.installed) { hasSaved = withContext(Dispatchers.IO) { BedrockVersions.list(context).isNotEmpty() } }
     // Re-check when the screen is shown again, e.g. after installing Minecraft from Google Play.
     LaunchedEffect(edition) { detection = BedrockDetector.detect(context) }
     // Every Play Store version this launcher sees is kept automatically; no button needed.
     LaunchedEffect(detection.versionCode) { withContext(Dispatchers.IO) { BedrockVersions.autoSave(context) } }
     // A copy that was removed while Bedrock is selected sends the user back to Java.
-    LaunchedEffect(detection.installed, detection.fromPlayStore) {
-        if (edition == Edition.BEDROCK && !detection.allowed()) EditionState.set(context, Edition.JAVA)
+    LaunchedEffect(detection.installed, detection.fromPlayStore, hasSaved) {
+        if (edition == Edition.BEDROCK && !detection.allowed() && !hasSaved) EditionState.set(context, Edition.JAVA)
     }
 
     val switcher: @Composable () -> Unit = {
@@ -103,7 +106,7 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
                         },
                         onClick = {
                             menu = false
-                            if (detection.allowed()) EditionState.set(context, Edition.BEDROCK)
+                            if (detection.allowed() || hasSaved) EditionState.set(context, Edition.BEDROCK)
                             else Toast.makeText(
                                 context,
                                 if (!detection.installed) "Bedrock needs Minecraft installed from Google Play on this phone." else "Bedrock works only with the copy installed from Google Play.",
@@ -115,9 +118,9 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
             }
     }
     Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0A0614))) {
-        if (edition == Edition.BEDROCK && detection.allowed()) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) { switcher() }
+        if (edition == Edition.BEDROCK && (detection.allowed() || hasSaved)) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) { switcher() }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (edition == Edition.BEDROCK && detection.allowed()) BedrockHome(detection, navigate) else BlancHome(activity, navigate, switcher)
+            if (edition == Edition.BEDROCK && (detection.allowed() || hasSaved)) BedrockHome(detection, navigate) else BlancHome(activity, navigate, switcher)
         }
     }
 }
@@ -153,15 +156,15 @@ private fun BedrockHome(detection: BedrockDetector.Result, navigate: (LauncherSe
                         CubeArt(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f))
                         Column(Modifier.align(Alignment.CenterStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("BEDROCK EDITION", color = Color(0xFF6FE3C8), fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
-                            Text("Minecraft ${detection.versionName}", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                            Text("Your Google Play copy was found", color = Color(0xFF4CD964), fontSize = 11.sp)
+                            Text(if (detection.installed) "Minecraft ${detection.versionName}" else "Minecraft not installed", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                            Text(if (detection.installed) "Installed and ready" else "Pick a saved version below and tap Switch", color = if (detection.installed) Color(0xFF4CD964) else Blanc.amber, fontSize = 11.sp)
                             Spacer(Modifier.height(4.dp))
                             val pill = RoundedCornerShape(50)
                             Row(
                                 Modifier.height(46.dp).clip(pill).background(BedrockBrush).border(BorderStroke(1.dp, Color(0x66FFFFFF)), pill)
-                                    .clickable(onClick = play).padding(horizontal = 26.dp),
+                                    .clickable(enabled = detection.installed, onClick = play).padding(horizontal = 26.dp),
                                 verticalAlignment = Alignment.CenterVertically
-                            ) { Text("PLAY", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+                            ) { Text(if (detection.installed) "PLAY" else "NOT INSTALLED", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
                         }
                     }
                     BedrockVersionsCard()
@@ -198,6 +201,7 @@ private fun BedrockVersionsCard() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var versions by remember { mutableStateOf(emptyList<BedrockVersions.Version>()) }
+    var askDowngrade by remember { mutableStateOf<BedrockVersions.Version?>(null) }
     var busy by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(refresh) { versions = withContext(Dispatchers.IO) { BedrockVersions.list(context) } }
@@ -241,6 +245,13 @@ private fun BedrockVersionsCard() {
                         Text("Minecraft ${v.versionName}", color = AerixSurface.textPrimary, fontSize = 13.sp)
                         Text("build ${v.versionCode} - ${v.sizeBytes / (1024 * 1024)} MB", color = AerixSurface.textMuted, fontSize = 10.sp)
                     }
+                    val cur = remember(refresh) { BedrockDetector.detect(context) }
+                    if (cur.installed && cur.versionCode == v.versionCode) Text("Installed", color = Color(0xFF4CD964), fontSize = 11.sp)
+                    else TextButton(onClick = {
+                        if (cur.installed && v.versionCode < cur.versionCode) askDowngrade = v
+                        else runCatching { BedrockInstaller.install(context, v) }
+                            .onFailure { Toast.makeText(context, it.message ?: "Could not install", Toast.LENGTH_LONG).show() }
+                    }) { Text("Switch", fontSize = 12.sp) }
                     TextButton(onClick = {
                         runCatching { BedrockVersions.delete(v) }
                             .onFailure { Toast.makeText(context, "Could not remove: ${it.message}", Toast.LENGTH_LONG).show() }
@@ -248,7 +259,16 @@ private fun BedrockVersionsCard() {
                     }) { Text("Remove", fontSize = 12.sp) }
                 }
             }
-            Text("Running these builds inside the launcher is not built yet.", color = AerixSurface.textMuted, fontSize = 11.sp)
+            Text("Switch installs the chosen build through Android's own installer. Only builds signed by the same key as Minecraft from Google Play are accepted.", color = AerixSurface.textMuted, fontSize = 11.sp)
+            askDowngrade?.let { v ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { askDowngrade = null },
+                    title = { Text("Go back to ${v.versionName}?") },
+                    text = { Text("Android cannot install an older build over a newer one, so Minecraft has to be uninstalled first. Back up your worlds before you do this: on many phones, uninstalling also deletes the worlds stored with the app. After it is removed, come back here and tap Switch again.") },
+                    confirmButton = { TextButton(onClick = { askDowngrade = null; BedrockInstaller.uninstall(context) }) { Text("Uninstall Minecraft") } },
+                    dismissButton = { TextButton(onClick = { askDowngrade = null }) { Text("Cancel") } }
+                )
+            }
         }
     }
 }

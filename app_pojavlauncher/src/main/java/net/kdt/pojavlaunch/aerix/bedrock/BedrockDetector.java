@@ -27,7 +27,7 @@ public final class BedrockDetector {
             this.installer = installer;
         }
 
-        /** Bedrock mode is available only for a Play Store copy. */
+        /** Bedrock mode is available for a Play Store copy, or one this launcher installed from a build the player owns. */
         public boolean allowed() {
             return installed && fromPlayStore;
         }
@@ -53,6 +53,6 @@ public final class BedrockDetector {
             // Unknown installer is treated as "not from Play".
         }
         long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? info.getLongVersionCode() : info.versionCode;
-        return new Result(true, PLAY_STORE.equals(installer), info.versionName == null ? "" : info.versionName, code, installer);
+        return new Result(true, PLAY_STORE.equals(installer) || context.getPackageName().equals(installer), info.versionName == null ? "" : info.versionName, code, installer);
     }
 }
