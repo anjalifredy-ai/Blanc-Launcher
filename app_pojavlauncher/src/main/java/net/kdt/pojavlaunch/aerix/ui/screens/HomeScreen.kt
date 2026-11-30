@@ -348,7 +348,7 @@ private fun HomeCharacterStage(
                 Text(if (clean) "CHARACTER" else "YOUR CHARACTER", color = AerixSurface.textSecondary,
                     fontSize = if (clean) 9.sp else 10.sp,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-                Text(account?.username ?: "Aerix", color = AerixSurface.textPrimary,
+                Text(account?.username ?: "Blanc", color = AerixSurface.textPrimary,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Surface(
@@ -822,7 +822,7 @@ private fun AerixAccountHomeCard(accent: Color, onClick: () -> Unit) {
             Icon(painterResource(R.drawable.aerix_ic_person_outlined), contentDescription = null,
                 tint = accent, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f)) {
-                Text(if (signedIn) "Aerix account" else "Sign in to Aerix account",
+                Text(if (signedIn) "Blanc account" else "Sign in to Blanc account",
                     color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text("Minecraft name, skin & cape", color = AerixSurface.textSecondary, fontSize = 10.sp)
             }

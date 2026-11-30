@@ -27,7 +27,7 @@ import java.io.File
  */
 object RecordingLibrary {
     private const val TAG = "AerixRecorder"
-    private const val ALBUM = "Aerix"
+    private const val ALBUM = "Blanc"
 
     /** @return the media URI of a published copy of [file], or null when publishing was impossible. */
     fun publish(context: Context, file: File): Uri? {

@@ -35,7 +35,7 @@ public final class SleepListener {
 
     /** Text and numbers shown in the server list while the server is not running. */
     public static final class Info {
-        public volatile String versionName = "Aerix";
+        public volatile String versionName = "Blanc";
         public volatile int maxPlayers = 20;
         public volatile String motd = "Server is sleeping";
         public volatile String favicon = null;

@@ -113,7 +113,7 @@ fun BlancTopBar(
                 IconAction(R.drawable.aerix_ic_build_outlined, "More", moreOpen, accent, { moreOpen = true })
                 DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                     val items = listOf(
-                        "Aerix Client" to LauncherSection.AERIX_CLIENT,
+                        "Blanc Client" to LauncherSection.AERIX_CLIENT,
                         "Quick tools" to LauncherSection.QUICK_TOOLS,
                         "Instances" to LauncherSection.INSTANCE_SELECTOR,
                         "Files" to LauncherSection.FILES,

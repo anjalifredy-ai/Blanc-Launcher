@@ -651,7 +651,7 @@ private fun ProfileCard(
                                 as android.content.ClipboardManager
                         clipboard.setPrimaryClip(
                             android.content.ClipData.newPlainText(
-                                "Aerix invite",
+                                "Blanc invite",
                                 "aerix-social://friend/$code"
                             )
                         )
@@ -762,12 +762,12 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
         val claiming = action == "claim"
         AlertDialog(
             onDismissRequest = { gameDialog = null },
-            title = { Text(if (claiming) "Choose your Aerix game name" else "Share your game appearance?") },
+            title = { Text(if (claiming) "Choose your Blanc game name" else "Share your game appearance?") },
             text = {
                 if (claiming) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your game name and UUID are public and the name is permanent. You can use an existing offline name to keep its offline UUID. Aerix servers verify your account; Microsoft servers still require Microsoft ownership.")
+                    Text("Your game name and UUID are public and the name is permanent. You can use an existing offline name to keep its offline UUID. Blanc servers verify your account; Microsoft servers still require Microsoft ownership.")
                     SocialGlassInput(value = gameNameDraft, onValueChange = { gameNameDraft = it.take(16) }, label = "Game name", supporting = "3–16 ASCII letters, numbers, or underscores")
-                } else Text("Anyone who knows your game UUID can look up your published skin and cape, and the image URLs include your Aerix user ID. Other players need a compatible client.")
+                } else Text("Anyone who knows your game UUID can look up your published skin and cape, and the image URLs include your Blanc user ID. Other players need a compatible client.")
             },
             confirmButton = {
                 TextButton(enabled = !claiming || gameNameDraft.matches(Regex("^[A-Za-z0-9_]{3,16}$")), onClick = {
@@ -804,10 +804,10 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
         val label = if (kind == SocialBackend.CloudTexture.SKIN) "skin" else "cape"
         AlertDialog(
             onDismissRequest = { cloudAction = null },
-            title = { Text(if (uploading) "Publish $label to Aerix?" else "Apply Aerix profile $label?") },
+            title = { Text(if (uploading) "Publish $label to Blanc?" else "Apply Blanc profile $label?") },
             text = {
                 Text(if (uploading)
-                    "Your selected $label will be uploaded to public Aerix storage and used on your social profile. If game appearance sharing is enabled, compatible players can also see it."
+                    "Your selected $label will be uploaded to public Blanc storage and used on your social profile. If game appearance sharing is enabled, compatible players can also see it."
                 else "This backs up and replaces the selected Minecraft account's local $label. The account and worlds are not changed.")
             },
             confirmButton = {
@@ -831,7 +831,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                                 SocialBackend.publishGameTexture(bytes, owner, kind, slim)
                             cloudBusy = false
                             if (saved && setupFlow && gameAccount?.sharing == false) gameDialog = "share"
-                            Toast.makeText(activity, if (saved) "$label published to your Aerix profile"
+                            Toast.makeText(activity, if (saved) "$label published to your Blanc profile"
                                 else SocialBackend.lastError ?: "Equip a valid custom $label first", Toast.LENGTH_LONG).show()
                         } else {
                             val appearance = SocialBackend.downloadOwnGameTexture(kind)
@@ -890,20 +890,20 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(AerixSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(AerixSpacing.sm)
     ) {
-        SocialPageBar(title = if (setupFlow) "Aerix account" else "Skin & Cape", onBack = onBack)
+        SocialPageBar(title = if (setupFlow) "Blanc account" else "Skin & Cape", onBack = onBack)
         if (setupFlow) Text("Choose a game name, sign in for Minecraft, then select and publish your skin and cape. Enable appearance sharing to show them on compatible servers.", fontSize = 11.sp, color = AerixSurface.textSecondary)
         SocialPanel(Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Aerix game account", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
+                Text("Blanc game account", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
                 if (!SocialBackend.signedIn) {
-                    Text("Sign in to Aerix to create an authenticated game account.", fontSize = 11.sp, color = AerixSurface.textSecondary)
+                    Text("Sign in to Blanc to create an authenticated game account.", fontSize = 11.sp, color = AerixSurface.textSecondary)
                 } else if (!gameLoaded) {
                     Text("Loading game account…", fontSize = 11.sp, color = AerixSurface.textSecondary)
                 } else if (gameError != null) {
                     Text("Could not load game account: $gameError. Reopen this page to retry.", fontSize = 11.sp, color = AerixSurface.textSecondary)
                 } else if (gameAccount == null) {
                     Text("Choose a permanent game name, then sign in as an Aerix-authenticated account.", fontSize = 11.sp, color = AerixSurface.textSecondary)
-                    SocialButton("Choose Aerix game name", filled = false, enabled = !cloudBusy) {
+                    SocialButton("Choose Blanc game name", filled = false, enabled = !cloudBusy) {
                         gameNameDraft = account?.username.orEmpty().take(16)
                         gameDialog = "claim"
                     }
@@ -911,7 +911,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                     val identity = gameAccount!!
                     Text("Name: ${identity.name}  •  ${if (identity.sharing) "Appearance shared" else "Appearance private"}",
                         fontSize = 11.sp, color = AerixSurface.textSecondary)
-                    SocialButton("Sign in with Aerix", filled = false, enabled = !cloudBusy) {
+                    SocialButton("Sign in with Blanc", filled = false, enabled = !cloudBusy) {
                         net.kdt.pojavlaunch.authenticator.AuthType.AERIX.createAuth().createAccount(PojavAccountBridge, "")
                     }
                     SocialButton(if (identity.sharing) "Stop sharing game appearance" else "Share game appearance",
@@ -930,7 +930,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                             }
                         }
                     }
-                    Text("Works on servers configured for Aerix authentication. Microsoft-authenticated servers still require a Microsoft account.",
+                    Text("Works on servers configured for Blanc authentication. Microsoft-authenticated servers still require a Microsoft account.",
                         fontSize = 11.sp, color = AerixSurface.textSecondary)
                 }
             }
@@ -945,7 +945,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
         if (setupFlow && (account.authType != net.kdt.pojavlaunch.authenticator.AuthType.AERIX ||
                 account.source.aerixOwnerId != SocialBackend.myUserId())) {
             SocialPanel(Modifier.fillMaxWidth()) {
-                Text("Tap Sign in with Aerix above to select this game account before choosing a skin or cape.",
+                Text("Tap Sign in with Blanc above to select this game account before choosing a skin or cape.",
                     color = AerixSurface.textSecondary, modifier = Modifier.padding(16.dp))
             }
             return@Column
@@ -974,7 +974,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                     runCatching { skinPicker.launch(arrayOf("image/png")) }
                         .onFailure { skinTarget = null; Toast.makeText(activity, "Unable to open file picker", Toast.LENGTH_SHORT).show() }
                 }
-                Text("Aerix account: publish this skin to your profile or restore it on this device. " +
+                Text("Blanc account: publish this skin to your profile or restore it on this device. " +
                     "Published images are public. Skins published here include your Wide or Slim choice.",
                     fontSize = 11.sp, color = AerixSurface.textSecondary)
                 SocialButton(if (cloudBusy) "Working…" else "Publish current skin", filled = false,
@@ -987,8 +987,8 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Cape", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
                 Text(
-                    if (selectedClient) "Aerix Client uses the selected Client cape below. An imported cape is used by other instances."
-                    else "Import a cape for this account, or choose an Aerix Client cape below.",
+                    if (selectedClient) "Blanc Client uses the selected Client cape below. An imported cape is used by other instances."
+                    else "Import a cape for this account, or choose an Blanc Client cape below.",
                     fontSize = 11.sp, color = AerixSurface.textSecondary
                 )
                 SocialButton("Import cape PNG", filled = false) {
@@ -996,16 +996,16 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                     runCatching { capePicker.launch(arrayOf("image/png")) }
                         .onFailure { capeTarget = null; Toast.makeText(activity, "Unable to open file picker", Toast.LENGTH_SHORT).show() }
                 }
-                Text("Publish or restore your imported cape with your Aerix account. Save or restore the animated Client cape choice separately below.",
+                Text("Publish or restore your imported cape with your Blanc account. Save or restore the animated Client cape choice separately below.",
                     fontSize = 11.sp, color = AerixSurface.textSecondary)
                 SocialButton(if (cloudBusy) "Working…" else "Publish imported cape", filled = false,
                     enabled = SocialBackend.signedIn && !cloudBusy) { cloudAction = "upload-cape" }
                 SocialButton("Apply profile cape", filled = false,
                     enabled = SocialBackend.signedIn && !cloudBusy) { cloudAction = "download-cape" }
-                Text("Aerix Client capes", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
+                Text("Blanc Client capes", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
                 Text("Save or restore your animated Client cape choice separately from the imported cape image.",
                     fontSize = 11.sp, color = AerixSurface.textSecondary)
-                SocialButton("Save Client cape to Aerix", filled = false,
+                SocialButton("Save Client cape to Blanc", filled = false,
                     enabled = SocialBackend.signedIn && gameAccount != null && !cloudBusy) {
                     val owner = SocialBackend.myUserId()
                     if (owner != null) {

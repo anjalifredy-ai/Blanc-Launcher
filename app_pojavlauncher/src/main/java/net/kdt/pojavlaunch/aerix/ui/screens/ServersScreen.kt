@@ -189,7 +189,7 @@ fun ServersScreen(activity: FragmentActivity) {
     }
     deleting?.let { item ->
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Remove server?") },
-            text = { Text("Remove ${item.name} from Aerix's saved list? Your Minecraft worlds and server are not changed.") },
+            text = { Text("Remove ${item.name} from Blanc's saved list? Your Minecraft worlds and server are not changed.") },
             confirmButton = { TextButton(onClick = {
                 save(entries.filterNot { it.id == item.id }); SavedServers.clearBanner(context, item.id); deleting = null
             }) { Text("Remove") } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })

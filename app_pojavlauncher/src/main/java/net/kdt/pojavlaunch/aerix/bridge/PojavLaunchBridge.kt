@@ -90,7 +90,7 @@ object PojavLaunchBridge {
             return
         }
         if (!SocialBackend.signedIn || account.aerixOwnerId != SocialBackend.myUserId()) {
-            Toast.makeText(activity, "Sign in to the Aerix account linked to this player first", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, "Sign in to the Blanc account linked to this player first", Toast.LENGTH_LONG).show()
             return
         }
         if (account.expiresAt > System.currentTimeMillis() + 60_000) {

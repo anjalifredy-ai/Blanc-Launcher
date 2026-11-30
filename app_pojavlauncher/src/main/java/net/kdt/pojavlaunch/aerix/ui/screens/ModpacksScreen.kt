@@ -138,7 +138,7 @@ private fun ModpackFolders(onOpen: (AerixModpack) -> Unit) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            "FROM TEAM AERIX",
+                            "FROM TEAM BLANC",
                             color = accent,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
@@ -306,7 +306,7 @@ private fun ComingSoonFolder() {
                     maxLines = 1
                 )
                 Text(
-                    "The next Team Aerix pack lands here.",
+                    "The next Team Blanc pack lands here.",
                     color = AerixSurface.textSecondary.copy(alpha = 0.7f),
                     fontSize = 11.sp
                 )

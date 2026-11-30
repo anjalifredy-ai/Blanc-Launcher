@@ -168,7 +168,7 @@ object AerixModpackInstaller {
             Layout.UNKNOWN -> {
                 archive.delete()
                 throw IOException(
-                    "This file is not a modpack Aerix can read. It should be a Team Aerix pack " +
+                    "This file is not a modpack Blanc can read. It should be a Team Blanc pack " +
                         "(.zip exported from an instance) or a .mrpack."
                 )
             }
@@ -362,7 +362,7 @@ object AerixModpackInstaller {
             val objectJson = JSONObject(json)
             val versionId = objectJson.optString("versionId")
             MojoInstanceManifest(
-                name = objectJson.optString("name").ifBlank { "Team Aerix pack" },
+                name = objectJson.optString("name").ifBlank { "Team Blanc pack" },
                 versionId = versionId,
                 iconUrl = objectJson.optString("modpackIconUrl")
             )

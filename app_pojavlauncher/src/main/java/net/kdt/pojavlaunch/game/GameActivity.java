@@ -164,9 +164,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             if (!latestLogFile.exists() && !latestLogFile.createNewFile())
                 throw new IOException("Failed to create a new log file");
             Logger.begin(latestLogFile.getAbsolutePath());
-            Logger.appendToLog("Aerix: game activity created; starting launch setup");
+            Logger.appendToLog("Blanc: game activity created; starting launch setup");
             if (archived != null) {
-                Logger.appendToLog("Aerix: kept the log of the previous launch at " + archived.getName()
+                Logger.appendToLog("Blanc: kept the log of the previous launch at " + archived.getName()
                         + " (Settings -> Log, or " + PreviousLaunchLog.ARCHIVE_DIR_NAME + "/)");
             }
         } catch (Throwable error) {
@@ -186,7 +186,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             } catch (RuntimeException error) {
                 // Audio capture is optional; an OEM policy failure must not abort game startup.
                 Log.w("GameActivity", "Audio capture policy unavailable", error);
-                Logger.appendToLog("Aerix: audio capture policy unavailable; continuing game launch");
+                Logger.appendToLog("Blanc: audio capture policy unavailable; continuing game launch");
             }
         }
         String instanceId = getIntent().getStringExtra(INTENT_INSTANCE_ID);
@@ -199,7 +199,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         account = Accounts.getCurrent();
         if(instance == null) {
             LaunchDiagnostics.mark(this, "Instance unavailable");
-            Logger.appendToLog("Aerix: selected instance could not be loaded");
+            Logger.appendToLog("Blanc: selected instance could not be loaded");
             Toast.makeText(this, R.string.instance_dir_missing, Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -470,7 +470,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             mStartupPrepared = true;
         } catch (Throwable e) {
             LaunchDiagnostics.mark(this, "Game setup failed");
-            Logger.appendToLog("Aerix: game setup failed: " + e.getClass().getName());
+            Logger.appendToLog("Blanc: game setup failed: " + e.getClass().getName());
             Tools.showError(this, e, true);
         }
     }
@@ -828,7 +828,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                 net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.currentBitmap(this),
                 net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.getOpacityPercent(),
                 net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.getAnchoredCenter());
-        Logger.appendToLog("Aerix cursor: " + net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.report(this) + "\n");
+        Logger.appendToLog("Blanc cursor: " + net.kdt.pojavlaunch.aerix.client.AerixCursorSkin.INSTANCE.report(this) + "\n");
     }
 
     /**

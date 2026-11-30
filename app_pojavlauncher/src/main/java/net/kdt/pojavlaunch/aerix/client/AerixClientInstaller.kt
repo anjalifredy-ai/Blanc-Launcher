@@ -50,7 +50,7 @@ object AerixClientInstaller {
     private const val TUNED_CLIENT_JVM_ARGS = ""
 
     val availableVersions: List<ClientVersionSpec> = ClientVersions.RELEASES.map { version ->
-        ClientVersionSpec(version, "Aerix Client $version", if (ClientVersions.modern(version))
+        ClientVersionSpec(version, "Blanc Client $version", if (ClientVersions.modern(version))
             "Experimental · Java 25 · cape animation needs device testing · time/weather overrides unavailable" else "Fabric · version-matched optimization mods")
     }
 
@@ -72,7 +72,7 @@ object AerixClientInstaller {
     var modUpdateState by mutableStateOf("")
         private set
 
-    fun instanceNameFor(mcVersion: String): String = "Aerix Client $mcVersion"
+    fun instanceNameFor(mcVersion: String): String = "Blanc Client $mcVersion"
 
     /**
      * Which game folders the launcher manages: the Aerix Client bundle plus Fabric/Quilt-family
@@ -96,7 +96,7 @@ object AerixClientInstaller {
     fun findInstalledClientInstance(mcVersion: String?, list: List<Instance>): Instance? = runCatching {
         if (mcVersion.isNullOrBlank()) {
             list.firstOrNull { it.isAerixClient }
-                ?: list.firstOrNull { it.name?.startsWith("Aerix Client", ignoreCase = true) == true }
+                ?: list.firstOrNull { it.name?.startsWith("Blanc Client", ignoreCase = true) == true }
         } else {
             val expectedName = instanceNameFor(mcVersion)
             list.firstOrNull { inst ->
@@ -283,8 +283,8 @@ object AerixClientInstaller {
             }
             val summary = buildString {
                 append(
-                    if (bridgeOk) "Aerix Client mod written to the instance"
-                    else "Aerix Client mod could NOT be written"
+                    if (bridgeOk) "Blanc Client mod written to the instance"
+                    else "Blanc Client mod could NOT be written"
                 )
                 if (fromPack) append(" · a modpack keeps its own mods: only missing files were added")
                 if (updated.isNotEmpty()) append(" · updated: ").append(updated.joinToString(", "))
@@ -392,8 +392,8 @@ object AerixClientInstaller {
 
                 val capeWarning = runCatching { ensureWaveyCapes(modsDir, mcVersion) }.exceptionOrNull()
                 progressFraction = 0.90f
-                statusHeadline = "Applying Aerix Client Pack & FPS Engine..."
-                statusDetail = "Syncing AERIX CLIENT title, capes & Sodium"
+                statusHeadline = "Applying Blanc Client Pack & FPS Engine..."
+                statusDetail = "Syncing BLANC CLIENT title, capes & Sodium"
                 AerixClientPackGenerator.buildAndApplyToInstance(context, gameDir, mcVersion)
 
                 Instances.setSelectedInstance(clientInstance)

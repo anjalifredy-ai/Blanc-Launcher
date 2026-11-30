@@ -92,7 +92,7 @@ object AerixContribution {
             roleColor = ownerRed,
             logoRes = R.drawable.aerix_contrib_owner,
             duties = listOf(
-                "Writes the launcher: the Aerix shell, its settings and its launcher screens.",
+                "Writes the launcher: the Blanc shell, its settings and its launcher screens.",
                 "Programs the renderer backends and the plugin support that loads them.",
                 "Builds, signs and ships every release.",
                 "Answers the bug reports and fixes what they turn up."
@@ -142,7 +142,7 @@ object AerixContribution {
 fun ContributionScreen(onOpen: (ContributionMember) -> Unit) {
     AerixPage(
         title = "Contribution",
-        subtitle = "The people who build and run Aerix Launcher"
+        subtitle = "The people who build and run Blanc Launcher"
     ) {
         Column(
             modifier = Modifier
@@ -352,7 +352,7 @@ fun ContributionDetailScreen(member: ContributionMember, onBack: () -> Unit) {
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    text = "What they do in Aerix Launcher",
+                    text = "What they do in Blanc Launcher",
                     color = AerixSurface.textSecondary,
                     fontSize = 11.sp
                 )

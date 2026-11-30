@@ -66,7 +66,7 @@ fun AerixClientScreen(activity: FragmentActivity, onBack: () -> Unit) {
     val accent = AerixSurface.accent
 
     AerixPage(
-        title = "Aerix Client",
+        title = "Blanc Client",
         subtitle = null,
         trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -280,7 +280,7 @@ fun AerixClientScreen(activity: FragmentActivity, onBack: () -> Unit) {
                                         res.onSuccess {
                                             Toast.makeText(
                                                 activity,
-                                                "Aerix Client ${spec.mcVersion} ready!",
+                                                "Blanc Client ${spec.mcVersion} ready!",
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }.onFailure { err ->

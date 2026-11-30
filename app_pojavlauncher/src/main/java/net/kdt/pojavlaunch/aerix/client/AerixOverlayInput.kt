@@ -65,7 +65,7 @@ object AerixOverlayInput {
         if (isTooEarly(nowMs)) {
             dismissedTaps++
             lastDismissedDeltaMs = armedAtUptimeMs - nowMs
-            log("Aerix overlay: ignored an outside tap " + (armedAtUptimeMs - nowMs) +
+            log("Blanc overlay: ignored an outside tap " + (armedAtUptimeMs - nowMs) +
                 "ms before the menu could be dismissed (device reported the opening tap twice)")
             return false
         }
@@ -77,7 +77,7 @@ object AerixOverlayInput {
         if (isTooEarly(nowMs)) {
             dismissedKeys++
             lastDismissedDeltaMs = armedAtUptimeMs - nowMs
-            log("Aerix overlay: ignored a back/escape keypress " + (armedAtUptimeMs - nowMs) +
+            log("Blanc overlay: ignored a back/escape keypress " + (armedAtUptimeMs - nowMs) +
                 "ms after the menu opened")
             return false
         }

@@ -453,7 +453,7 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
 
 private fun colorFor(line: String): Color = when {
     line.startsWith(">") -> Color(0xFF7FD6FF)
-    line.startsWith("[Aerix]") -> Color(0xFFB7A9FF)
+    line.startsWith("[Blanc]") -> Color(0xFFB7A9FF)
     line.contains("ERROR", true) || line.contains("Exception") || line.contains("FATAL") -> Color(0xFFFF7B7B)
     line.contains("WARN", true) -> Color(0xFFE8C46A)
     line.contains("Done (") || line.contains("joined the game") -> Color(0xFF7DE58F)

@@ -247,7 +247,7 @@ public class GameRunner {
                  !account.aerixOwnerId.equals(net.kdt.pojavlaunch.aerix.social.SocialBackend.myUserId()) ||
                  account.expiresAt <= System.currentTimeMillis() ||
                  account.accessToken == null || !account.accessToken.matches("[0-9a-f]{64}"))) {
-            throw new java.io.IOException("Sign in to your Aerix account and renew the game session before launching");
+            throw new java.io.IOException("Sign in to your Blanc account and renew the game session before launching");
         }
         int freeDeviceMemory = Tools.getFreeDeviceMemory(activity);
         int localeString;

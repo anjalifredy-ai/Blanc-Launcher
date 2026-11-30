@@ -44,7 +44,7 @@ fun AerixAccountSetupScreen(activity: FragmentActivity, onBack: () -> Unit) {
         Surface(shape = RoundedCornerShape(20.dp), color = AerixSurface.panelRaised,
             border = BorderStroke(1.dp, AerixSurface.border), modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Aerix account", color = AerixSurface.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
+                Text("Blanc account", color = AerixSurface.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp)
                 Text("Sign in or create an account with Google. Then choose your Minecraft name, skin and cape.", color = AerixSurface.textSecondary, fontSize = 13.sp)
                 Button(onClick = {
                     if (!SocialBackend.beginGoogleSignIn(activity, true))
@@ -53,7 +53,7 @@ fun AerixAccountSetupScreen(activity: FragmentActivity, onBack: () -> Unit) {
                 OutlinedButton(onClick = { AerixNav.navigate(LauncherSection.SOCIALS) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Use email instead")
                 }
-                Text("Your Aerix account works on servers configured for Aerix authentication. Microsoft-only servers require a Microsoft account; skins depend on the server and game version.", color = AerixSurface.textSecondary, fontSize = 11.sp)
+                Text("Your Blanc account works on servers configured for Blanc authentication. Microsoft-only servers require a Microsoft account; skins depend on the server and game version.", color = AerixSurface.textSecondary, fontSize = 11.sp)
                 OutlinedButton(onClick = onBack) { Text("Back") }
             }
         }

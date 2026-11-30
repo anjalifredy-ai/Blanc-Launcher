@@ -16,7 +16,7 @@ public final class LaunchDiagnostics {
     public static void mark(Context context, String stage) {
         try {
             File file = new File(context.getFilesDir(), FILE_NAME);
-            String text = "Aerix launch status\nTime (UTC milliseconds): " + System.currentTimeMillis()
+            String text = "Blanc launch status\nTime (UTC milliseconds): " + System.currentTimeMillis()
                     + "\nLast stage: " + stage + "\n"
                     + "This is a startup breadcrumb, not a crash diagnosis.\n";
             try (FileOutputStream output = new FileOutputStream(file, false)) {

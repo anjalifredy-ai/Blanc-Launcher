@@ -4123,7 +4123,7 @@ object SocialBackend {
                 return@withContext null
             }
             if (expectedUserId != null && (me != expectedUserId || ownerHeaders(expectedUserId)?.get("Authorization") != "Bearer $token")) {
-                lastError = "Your Aerix account changed; try again."
+                lastError = "Your Blanc account changed; try again."
                 return@withContext null
             }
             val path = "$me/${folder}-${System.currentTimeMillis()}.$extension"
@@ -4167,7 +4167,7 @@ object SocialBackend {
             (JsonParser.parseString(String(decoded, Charsets.UTF_8)) as JsonObject).stringOrNull("sub")
         }.getOrNull()
         if (userId != expectedOwner || subject != expectedOwner) {
-            lastError = "Your Aerix account changed; try again."
+            lastError = "Your Blanc account changed; try again."
             return null
         }
         return mapOf("Authorization" to "Bearer $token")
@@ -4194,7 +4194,7 @@ object SocialBackend {
     suspend fun claimGameAccount(name: String, expectedOwner: String): AerixGameAccount? = attempt {
         ensureToken()
         if (!signedIn || userId != expectedOwner) {
-            lastError = "Your Aerix account changed; try again."
+            lastError = "Your Blanc account changed; try again."
             return@attempt null
         }
         val headers = ownerHeaders(expectedOwner) ?: return@attempt null
@@ -4205,7 +4205,7 @@ object SocialBackend {
     suspend fun setGameSharing(enabled: Boolean, expectedOwner: String): Boolean = attempt {
         ensureToken()
         if (!signedIn || userId != expectedOwner) {
-            lastError = "Your Aerix account changed; try again."
+            lastError = "Your Blanc account changed; try again."
             return@attempt false
         }
         val headers = ownerHeaders(expectedOwner) ?: return@attempt false
@@ -4255,7 +4255,7 @@ object SocialBackend {
         }
         val owner = myUserId()
         if (!signedIn || owner == null || owner != expectedOwner) {
-            lastError = "Your Aerix account changed; sign in and try again."
+            lastError = "Your Blanc account changed; sign in and try again."
             return false
         }
         val folder = when (kind) {
@@ -4266,7 +4266,7 @@ object SocialBackend {
         val saved = attempt {
             ensureToken()
             if (userId != owner) {
-                lastError = "Your Aerix account changed; try again."
+                lastError = "Your Blanc account changed; try again."
                 return@attempt false
             }
             val headers = ownerHeaders(owner) ?: return@attempt false
@@ -4276,7 +4276,7 @@ object SocialBackend {
                 addProperty("p_slim", slim)
             }
             val saved = call("POST", "$PROJECT_URL/rest/v1/rpc/aerix_publish_game_texture", body.toString(), extraHeaders = headers)?.asBoolean == true
-            if (!saved && lastError == null) lastError = "Could not update your Aerix profile."
+            if (!saved && lastError == null) lastError = "Could not update your Blanc profile."
             saved
         } ?: false
         if (saved) loadMyProfile()
@@ -4289,23 +4289,23 @@ object SocialBackend {
         ensureToken()
         val owner = userId
         if (!signedIn || owner == null) {
-            lastError = "Sign in to your Aerix account first."
+            lastError = "Sign in to your Blanc account first."
             return@withContext null
         }
         val profile = loadMyProfile()
         if (userId != owner) {
-            lastError = "Your Aerix account changed; try again."
+            lastError = "Your Blanc account changed; try again."
             return@withContext null
         }
         val url = if (kind == CloudTexture.SKIN) profile?.skinUrl else profile?.capeUrl
         if (url.isNullOrBlank()) {
-            lastError = "There is no ${kind.name.lowercase()} on your Aerix profile yet."
+            lastError = "There is no ${kind.name.lowercase()} on your Blanc profile yet."
             return@withContext null
         }
         val allowed = "$PROJECT_URL/storage/v1/object/public/social-media/$owner/"
         if (!url.startsWith(allowed) || url.substring(allowed.length).contains('/') ||
             url.contains('?') || url.contains('#') || url.contains('%')) {
-            lastError = "The profile image is not stored in your Aerix account."
+            lastError = "The profile image is not stored in your Blanc account."
             return@withContext null
         }
         try {
@@ -4327,7 +4327,7 @@ object SocialBackend {
                 }
                 val bytes = out.toByteArray()
                 if (!validGameTexturePng(bytes, kind)) throw java.io.IOException("Invalid Minecraft PNG")
-                if (userId != owner) throw java.io.IOException("Your Aerix account changed; try again")
+                if (userId != owner) throw java.io.IOException("Your Blanc account changed; try again")
                 val filename = url.substring(allowed.length)
                 val slim = when {
                     kind != CloudTexture.SKIN -> null

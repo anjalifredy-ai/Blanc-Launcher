@@ -911,23 +911,23 @@ private fun FamousClientRectangleMenu(
 
                     Text(
                         text = when (subPage) {
-                            ClientMenuSubPage.GRID -> "AERIX CLIENT"
-                            ClientMenuSubPage.CAPES -> "AERIX CLIENT  ·  CAPES"
-                            ClientMenuSubPage.CROSSHAIRS -> "AERIX CLIENT  ·  CROSSHAIR"
-                            ClientMenuSubPage.PERFORMANCE -> "AERIX CLIENT  ·  PERFORMANCE"
-                            ClientMenuSubPage.UTILITY -> "AERIX CLIENT  ·  UTILITIES"
-                            ClientMenuSubPage.INFORMATION -> "AERIX CLIENT  ·  HUD INFORMATION"
-                            ClientMenuSubPage.WAYPOINTS -> "AERIX CLIENT  ·  WAYPOINTS"
-                            ClientMenuSubPage.VISUALS -> "AERIX CLIENT  ·  VISUALS"
-                            ClientMenuSubPage.GAME_OPTIONS -> "AERIX CLIENT  ·  GAME OPTIONS"
-                            ClientMenuSubPage.CHAT_SHORTCUTS -> "AERIX CLIENT  ·  CHAT SHORTCUTS"
-                            ClientMenuSubPage.AIM -> "AERIX CLIENT  ·  AIM"
-                            ClientMenuSubPage.PACKS -> "AERIX CLIENT  ·  RESOURCE PACKS"
-                            ClientMenuSubPage.KEY_PROFILES -> "AERIX CLIENT  ·  KEYBIND PROFILES"
-                            ClientMenuSubPage.TRANSFER -> "AERIX CLIENT  ·  IMPORT / EXPORT"
-                            ClientMenuSubPage.GALLERY -> "AERIX CLIENT  ·  SCREENSHOTS"
-                            ClientMenuSubPage.WORLD_SHARING -> "AERIX CLIENT  ·  WORLD SHARING"
-                            ClientMenuSubPage.SOCIALS -> "AERIX CLIENT  ·  CHATS"
+                            ClientMenuSubPage.GRID -> "BLANC CLIENT"
+                            ClientMenuSubPage.CAPES -> "BLANC CLIENT  ·  CAPES"
+                            ClientMenuSubPage.CROSSHAIRS -> "BLANC CLIENT  ·  CROSSHAIR"
+                            ClientMenuSubPage.PERFORMANCE -> "BLANC CLIENT  ·  PERFORMANCE"
+                            ClientMenuSubPage.UTILITY -> "BLANC CLIENT  ·  UTILITIES"
+                            ClientMenuSubPage.INFORMATION -> "BLANC CLIENT  ·  HUD INFORMATION"
+                            ClientMenuSubPage.WAYPOINTS -> "BLANC CLIENT  ·  WAYPOINTS"
+                            ClientMenuSubPage.VISUALS -> "BLANC CLIENT  ·  VISUALS"
+                            ClientMenuSubPage.GAME_OPTIONS -> "BLANC CLIENT  ·  GAME OPTIONS"
+                            ClientMenuSubPage.CHAT_SHORTCUTS -> "BLANC CLIENT  ·  CHAT SHORTCUTS"
+                            ClientMenuSubPage.AIM -> "BLANC CLIENT  ·  AIM"
+                            ClientMenuSubPage.PACKS -> "BLANC CLIENT  ·  RESOURCE PACKS"
+                            ClientMenuSubPage.KEY_PROFILES -> "BLANC CLIENT  ·  KEYBIND PROFILES"
+                            ClientMenuSubPage.TRANSFER -> "BLANC CLIENT  ·  IMPORT / EXPORT"
+                            ClientMenuSubPage.GALLERY -> "BLANC CLIENT  ·  SCREENSHOTS"
+                            ClientMenuSubPage.WORLD_SHARING -> "BLANC CLIENT  ·  WORLD SHARING"
+                            ClientMenuSubPage.SOCIALS -> "BLANC CLIENT  ·  CHATS"
                         },
                         color = Color.White,
                         fontSize = 15.sp,
@@ -1806,14 +1806,14 @@ private fun ClientKeyProfilesPage(gameDir: File?) {
 @Composable
 private fun ClientAimPage() {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Touch multiplier applies only while looking in Aerix Client; your launcher setting is unchanged.",
+        Text("Touch multiplier applies only while looking in Blanc Client; your launcher setting is unchanged.",
             color = LiquidCrystalPalette.TextSecondary, fontSize = 11.sp)
         ClientInformationToggle("Enable touch aim multiplier", AerixClientStore.touchAimEnabled) { AerixClientStore.touchAimEnabled = it }
         Text("Touch aim  ${"%.2f".format(AerixClientStore.touchAimMultiplier)}×", color = Color.White, fontSize = 11.sp)
         Slider(value = AerixClientStore.touchAimMultiplier, onValueChange = {
             AerixClientStore.touchAimMultiplier = it; AerixClientStore.persist()
         }, valueRange = 0.25f..2f)
-        ClientInformationToggle("Enable Aerix gyroscope", AerixClientStore.gyroAdsEnabled) { AerixClientStore.gyroAdsEnabled = it }
+        ClientInformationToggle("Enable Blanc gyroscope", AerixClientStore.gyroAdsEnabled) { AerixClientStore.gyroAdsEnabled = it }
         Text("Gyro aim  ${"%.2f".format(AerixClientStore.gyroSensitivity)}×", color = Color.White, fontSize = 11.sp)
         Slider(value = AerixClientStore.gyroSensitivity.coerceIn(0.25f, 2f), onValueChange = {
             AerixClientStore.gyroSensitivity = it; AerixClientStore.persist()
@@ -1836,7 +1836,7 @@ private fun ClientAimPage() {
         ClientInformationToggle("Perspective · F5", AerixClientStore.quickPerspectiveEnabled) { AerixClientStore.quickPerspectiveEnabled = it }
         ClientInformationToggle("Screenshot · F2", AerixClientStore.quickScreenshotEnabled) { AerixClientStore.quickScreenshotEnabled = it }
         ClientInformationToggle("Hitboxes · F3+B", AerixClientStore.quickHitboxesEnabled) { AerixClientStore.quickHitboxesEnabled = it }
-        Text("Gyro requires a supported sensor. Avoid enabling both Aerix and launcher gyro at once.",
+        Text("Gyro requires a supported sensor. Avoid enabling both Blanc and launcher gyro at once.",
             color = LiquidCrystalPalette.TextMuted, fontSize = 10.sp)
     }
 }
@@ -3209,7 +3209,7 @@ private fun OledAfkScreen(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "AERIX CLIENT · OLED AFK",
+                text = "BLANC CLIENT · OLED AFK",
                 color = LiquidCrystalPalette.CrimsonPrimary.copy(alpha = 0.65f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -3275,7 +3275,7 @@ private fun CrimsonBootSplash() {
                     )
                     Column {
                         Text(
-                            text = "AERIX CLIENT",
+                            text = "BLANC CLIENT",
                             color = LiquidCrystalPalette.CrimsonGlow,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold

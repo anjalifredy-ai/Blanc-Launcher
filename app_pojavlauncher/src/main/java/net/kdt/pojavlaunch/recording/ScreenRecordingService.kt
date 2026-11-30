@@ -43,7 +43,7 @@ import java.util.concurrent.TimeUnit
  */
 class ScreenRecordingService : Service() {
     private val main = Handler(Looper.getMainLooper())
-    private val thread = HandlerThread("Aerix screen recorder")
+    private val thread = HandlerThread("Blanc screen recorder")
     private lateinit var worker: Handler
 
     private var projection: MediaProjection? = null

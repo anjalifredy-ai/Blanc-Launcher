@@ -20,10 +20,10 @@ class AerixBackgroundLogin : BackgroundLogin {
     override fun createAccount(listener: LoginListener, code: String) {
         PojavApplication.sExecutorService.execute {
             try {
-                val owner = SocialBackend.myUserId() ?: throw IOException("Sign in to Aerix first")
+                val owner = SocialBackend.myUserId() ?: throw IOException("Sign in to Blanc first")
                 val session = runBlocking { SocialBackend.issueGameSession(owner) }
-                    ?: throw IOException(SocialBackend.lastError ?: "Could not start an Aerix game session")
-                if (SocialBackend.myUserId() != owner) throw IOException("Aerix account changed")
+                    ?: throw IOException(SocialBackend.lastError ?: "Could not start an Blanc game session")
+                if (SocialBackend.myUserId() != owner) throw IOException("Blanc account changed")
                 val existing = Accounts.load().accounts.firstOrNull { it.authType == AuthType.AERIX && it.aerixOwnerId == owner }
                 val account = existing ?: Accounts.create { acc -> fill(acc, owner, session) }
                 if (existing != null) { fill(account, owner, session); account.save() }
@@ -37,12 +37,12 @@ class AerixBackgroundLogin : BackgroundLogin {
     override fun refreshAccount(listener: LoginListener, account: Account) {
         PojavApplication.sExecutorService.execute {
             try {
-                val owner = account.aerixOwnerId ?: throw IOException("Aerix account needs to be added again")
-                if (SocialBackend.myUserId() != owner) throw IOException("Sign in to the Aerix account linked to this player")
+                val owner = account.aerixOwnerId ?: throw IOException("Blanc account needs to be added again")
+                if (SocialBackend.myUserId() != owner) throw IOException("Sign in to the Blanc account linked to this player")
                 val session = runBlocking { SocialBackend.issueGameSession(owner) }
-                    ?: throw IOException(SocialBackend.lastError ?: "Could not renew the Aerix game session")
+                    ?: throw IOException(SocialBackend.lastError ?: "Could not renew the Blanc game session")
                 if (SocialBackend.myUserId() != owner || session.name != account.username ||
-                    !session.profileId.equals(account.profileId, ignoreCase = true)) throw IOException("Aerix identity changed")
+                    !session.profileId.equals(account.profileId, ignoreCase = true)) throw IOException("Blanc identity changed")
                 fill(account, owner, session)
                 account.save()
                 Tools.runOnUiThread { listener.onLoginDone(account) }

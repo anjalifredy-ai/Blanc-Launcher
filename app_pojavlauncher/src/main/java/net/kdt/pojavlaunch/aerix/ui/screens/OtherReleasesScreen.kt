@@ -56,7 +56,7 @@ internal fun OtherReleasesScreen(activity: FragmentActivity, navigate: (Launcher
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("FROM TEAM AERIX", color = accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text("FROM TEAM BLANC", color = accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Text("Our other new releases", color = AerixSurface.textPrimary,
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("More than a launcher. Explore our mods, modpacks, resource packs, shaders and world saves here as we release them.",
@@ -131,7 +131,7 @@ private fun TeamReleaseCard(activity: FragmentActivity, project: TeamRelease, na
                 if (opening) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(12.dp)) }
                 Text(if (opening) "Opening CurseForge project…" else "View & download in Discover")
             }
-            Text("Opens this exact project in Aerix's CurseForge detail page. Review live files and choose your Minecraft instance before installing.",
+            Text("Opens this exact project in Blanc's CurseForge detail page. Review live files and choose your Minecraft instance before installing.",
                 style = MaterialTheme.typography.bodyMedium, color = AerixSurface.textSecondary)
         }
     }

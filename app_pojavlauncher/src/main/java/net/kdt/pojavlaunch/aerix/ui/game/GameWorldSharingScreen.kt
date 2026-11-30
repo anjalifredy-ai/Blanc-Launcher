@@ -131,7 +131,7 @@ fun GameWorldSharingScreen(
         AlertDialog(
             onDismissRequest = { stopConfirmation = false },
             title = { Text("Stop public sharing?") },
-            text = { Text("Aerix will return to your game and send /e4all stop through Minecraft chat. Check the chat response to confirm the relay stopped. This only works while gameplay is active in your hosted world.") },
+            text = { Text("Blanc will return to your game and send /e4all stop through Minecraft chat. Check the chat response to confirm the relay stopped. This only works while gameplay is active in your hosted world.") },
             confirmButton = { TextButton(onClick = {
                 stopConfirmation = false
                 if (!Platform.isGrabbing()) {
@@ -155,7 +155,7 @@ fun GameWorldSharingScreen(
         AlertDialog(
             onDismissRequest = { confirmation = false },
             title = { Text("Enable world sharing?") },
-            text = { Text("Aerix will download e4all 2.3.0${if (target.loader == "fabric") " and Fabric API if needed" else ""}. After restarting, opening a world to LAN can publish a temporary address through e4mc's third-party relay. Anyone with the address can try to join.\n\nKeep Online Mode on for account authentication; offline mode lets people impersonate usernames.${if (target.sharedData) "\n\nThis instance uses shared data: its mods folder may also be used by other instances." else ""}") },
+            text = { Text("Blanc will download e4all 2.3.0${if (target.loader == "fabric") " and Fabric API if needed" else ""}. After restarting, opening a world to LAN can publish a temporary address through e4mc's third-party relay. Anyone with the address can try to join.\n\nKeep Online Mode on for account authentication; offline mode lets people impersonate usernames.${if (target.sharedData) "\n\nThis instance uses shared data: its mods folder may also be used by other instances." else ""}") },
             confirmButton = { TextButton(onClick = {
                 confirmation = false
                 busy = true

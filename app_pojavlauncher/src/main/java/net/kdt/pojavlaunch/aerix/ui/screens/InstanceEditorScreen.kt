@@ -1237,7 +1237,7 @@ private fun InstanceContentPane(
     optimizeTarget?.let { target ->
         AlertDialog(onDismissRequest = { if (!optimizing) optimizeTarget = null },
             title = { Text("Make a smaller pack copy?") },
-            text = { Text("Aerix will create a separate copy with smaller large menu textures. Animated textures stay unchanged, and the original pack is kept. If the copy still crashes, the cause may be something else. Select only the copy in Minecraft, not both.") },
+            text = { Text("Blanc will create a separate copy with smaller large menu textures. Animated textures stay unchanged, and the original pack is kept. If the copy still crashes, the cause may be something else. Select only the copy in Minecraft, not both.") },
             confirmButton = { TextButton(enabled = !optimizing, onClick = {
                 optimizing = true
                 scope.launch {

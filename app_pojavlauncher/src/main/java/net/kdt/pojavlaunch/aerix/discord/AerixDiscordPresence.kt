@@ -55,7 +55,7 @@ import java.util.UUID
  *      (`1402418491272986635`, with automatic cascade fallback to `356875570916753438` and then
  *      Aerix's ID `1563812135744839771` if a mobile client rejects external catalog IDs) so
  *      tapping the card on Discord opens Minecraft's native full-screen Game Profile sheet while
- *      displaying `"via Aerix Launcher"` and the Aerix badge.
+ *      displaying `"via Blanc Launcher"` and the Aerix badge.
  * 3. **Exit cleanup**:
  *    - Send an explicit clear before disconnecting, without a delayed alarm that wakes the app.
  *      Android may freeze or kill the process before a one-minute timer can fire.
@@ -70,7 +70,7 @@ object AerixDiscordPresence {
     private const val MAX_ASSET_URL_LEN = 256
 
     /** Official clickable destinations & artwork for Aerix Rich Presence cards. */
-    const val AERIX_WEBSITE_URL = "https://entitybrian69-bit.github.io/Aerix-launcher/"
+    const val AERIX_WEBSITE_URL = "https://github.com/anjalifredy-ai/Blanc-Launcher"
     const val AERIX_DISCORD_URL = "https://discord.gg/RS7q9KaCm6"
     const val AERIX_LOGO_URL =
         "https://raw.githubusercontent.com/entitybrian69-bit/Aerix-launcher/4a3b1c37a8d4838eaa5cb8933610db7fb6efdec5/assets/aerix-logo.png"
@@ -944,11 +944,11 @@ object AerixDiscordPresence {
         val usingMinecraftProfile = isMinecraftCatalogId(connectedAppId)
         val clickable = AerixPreferences.discordClickableLinks
 
-        val cardName = if (usingMinecraftProfile) "Minecraft" else "Aerix Launcher"
+        val cardName = if (usingMinecraftProfile) "Minecraft" else "Blanc Launcher"
         // status_display_type: 0 = Name ("Playing Minecraft"), 2 = Details ("In the launcher" / "Playing Minecraft 1.21")
         val statusDisplayType = if (usingMinecraftProfile) 0 else 2
-        val effectiveDetails = if (usingMinecraftProfile && !details.contains("Aerix", ignoreCase = true)) {
-            "$details · via Aerix Launcher"
+        val effectiveDetails = if (usingMinecraftProfile && !details.contains("Blanc", ignoreCase = true)) {
+            "$details · via Blanc Launcher"
         } else {
             details
         }
@@ -983,16 +983,16 @@ object AerixDiscordPresence {
         val validPackIcon = activeModpackIconUrl?.takeIf { clickable && inGameMode && isValidHttpAssetUrl(it) }
         if (validPackIcon != null) {
             assets.put("large_image", validPackIcon)
-            assets.put("large_text", "$state · Aerix Launcher")
+            assets.put("large_text", "$state · Blanc Launcher")
             assets.put("small_image", AERIX_LOGO_URL)
-            assets.put("small_text", "Aerix Launcher — Tap to join Discord")
+            assets.put("small_text", "Blanc Launcher — Tap to join Discord")
         } else {
             assets.put("large_image", AERIX_LOGO_URL)
             assets.put("large_text", if (usingMinecraftProfile)
-                "Aerix Launcher — Minecraft Java Edition on Android" else "Aerix Launcher — Official Website & Info")
+                "Blanc Launcher — Minecraft Java Edition on Android" else "Blanc Launcher — Official Website & Info")
             if (usingMinecraftProfile) {
                 assets.put("small_image", AERIX_LOGO_URL)
-                assets.put("small_text", "Powered by Aerix Launcher")
+                assets.put("small_text", "Powered by Blanc Launcher")
             }
         }
         if (clickable) {
@@ -1004,13 +1004,8 @@ object AerixDiscordPresence {
                 val buttons = JSONArray()
                     .put(
                         JSONObject()
-                            .put("label", "About Aerix Launcher")
+                            .put("label", "About Blanc Launcher")
                             .put("url", AERIX_WEBSITE_URL)
-                    )
-                    .put(
-                        JSONObject()
-                            .put("label", "Join Aerix Discord")
-                            .put("url", AERIX_DISCORD_URL)
                     )
                 activity.put("buttons", buttons)
             }
@@ -1126,13 +1121,13 @@ object AerixDiscordPresence {
         const val LIBRARY = "Browsing instances"
         const val DISCOVER = "Browsing versions"
         const val CREATE_INSTANCE = "Creating an instance"
-        const val MODPACKS = "Browsing Aerix modpacks"
+        const val MODPACKS = "Browsing Blanc modpacks"
         const val SETTINGS = "In settings"
         const val ACCOUNTS = "Managing accounts"
         const val FILES = "In the file browser"
         const val ABOUT = "Reading about the launcher"
         const val SOCIALS = "Chatting in Socials"
-        const val AERIX_CLIENT = "Configuring Aerix Client 1.16.5"
+        const val AERIX_CLIENT = "Configuring Blanc Client 1.16.5"
         const val GENERIC = "Browsing"
 
         fun stateFor(section: String?): String = when (section?.uppercase()) {
@@ -1154,7 +1149,7 @@ object AerixDiscordPresence {
 
 /**
  * The Discord application the presence is published under, registered once for the project as
- * "Aerix Launcher" (Developer Portal → New Application). Its name is the title on the card, so it
+ * "Blanc Launcher" (Developer Portal → New Application). Its name is the title on the card, so it
  * has to be this application and not a per-user one: every install shows the same card with no
  * setup. A user can still override it in Settings → Launcher; blank means "use this".
  */

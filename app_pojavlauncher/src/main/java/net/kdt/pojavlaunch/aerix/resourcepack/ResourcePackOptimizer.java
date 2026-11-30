@@ -65,7 +65,7 @@ public final class ResourcePackOptimizer {
             if (resized == 0 && !repaired) throw new IOException("No oversized static menu textures or repairable metadata were found");
             String stem=original.getName().substring(0,original.getName().length()-4);
             for (int i=0; i<1000; i++) {
-                File candidate=new File(dir, stem + " - Aerix mobile" + (i == 0 ? "" : " " + (i+1)) + ".zip");
+                File candidate=new File(dir, stem + " - Blanc mobile" + (i == 0 ? "" : " " + (i+1)) + ".zip");
                 if (candidate.createNewFile()) { target=candidate; break; }
             }
             if (target == null) throw new IOException("Could not choose a new file name");

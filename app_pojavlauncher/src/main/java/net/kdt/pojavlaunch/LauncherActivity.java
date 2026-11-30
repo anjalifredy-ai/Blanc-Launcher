@@ -213,7 +213,7 @@ public class LauncherActivity extends BaseActivity {
         if (!data.startsWith(net.kdt.pojavlaunch.aerix.social.SocialBackend.OAUTH_REDIRECT)) return;
         net.kdt.pojavlaunch.aerix.social.SocialBackend.attach(getApplicationContext());
         boolean pending = net.kdt.pojavlaunch.aerix.social.SocialBackend.completeBrowserSession(data, success ->
-                Toast.makeText(getApplicationContext(), success ? "Signed in to Aerix" : "Google sign-in did not complete",
+                Toast.makeText(getApplicationContext(), success ? "Signed in to Blanc" : "Google sign-in did not complete",
                         Toast.LENGTH_LONG).show());
         if (!pending) Toast.makeText(this, "Sign-in did not complete; please try again", Toast.LENGTH_LONG).show();
     }

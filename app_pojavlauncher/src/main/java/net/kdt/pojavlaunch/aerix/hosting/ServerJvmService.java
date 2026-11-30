@@ -140,7 +140,7 @@ public class ServerJvmService extends Service {
             if (!log.createNewFile() && !log.isFile()) throw new IOException("cannot create the console log");
 
             ExitActivity.setQuietExitHandler((code, isSignal) -> {
-                Logger.appendToLog("[Aerix] The Java program exited with code " + code + (isSignal ? " (signal)" : "") + ".\n");
+                Logger.appendToLog("[Blanc] The Java program exited with code " + code + (isSignal ? " (signal)" : "") + ".\n");
                 writeExit(exitFile, code, isSignal);
             });
 
@@ -151,13 +151,13 @@ public class ServerJvmService extends Service {
 
             int ramMb = installArgs != null ? 1024 : server.ramMb;
             ramMb = LaunchMemory.clamp(context, ramMb);
-            Logger.appendToLog("[Aerix] Starting " + (installArgs != null ? "installer" : server.software.displayName + " " + server.mcVersion)
+            Logger.appendToLog("[Blanc] Starting " + (installArgs != null ? "installer" : server.software.displayName + " " + server.mcVersion)
                     + " with Java " + runtime.javaVersion + ", " + ramMb + " MB\n");
             List<String> classpath = new ArrayList<>(plan.classpath);
             JavaRunner.startJvm(runtime, new ArrayList<>(plan.jvmArgs), classpath, plan.mainClass, new ArrayList<>(plan.appArgs), ramMb);
             // startJvm returns normally when the program's main thread and every other thread finished
             // (the JVM shut down by itself, e.g. an installer finishing). That is a clean exit.
-            Logger.appendToLog("[Aerix] The Java program finished.\n");
+            Logger.appendToLog("[Blanc] The Java program finished.\n");
             writeExit(exitFile, 0, false);
             Process.killProcess(Process.myPid());
         } catch (Throwable error) {

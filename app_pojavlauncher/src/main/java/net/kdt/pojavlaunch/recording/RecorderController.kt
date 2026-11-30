@@ -282,7 +282,7 @@ class RecorderController @JvmOverloads constructor(private val activity: Activit
                 }
                 "Off: the video is built from the game's own frames, so the buttons stay on screen, stay " +
                     "tappable, and never appear in the recording. If this device refuses to hand its " +
-                    "frames back, Aerix falls back to not drawing them while the recording runs - they " +
+                    "frames back, Blanc falls back to not drawing them while the recording runs - they " +
                     "still take touches, like the transparency slider at 0%." + path
             }
         }

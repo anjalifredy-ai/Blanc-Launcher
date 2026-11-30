@@ -336,7 +336,7 @@ private fun FontStylesTab(activity: FragmentActivity) {
                     Column(Modifier.weight(1f)) {
                         Text(choice.label, fontFamily = previewFamily, fontSize = 16.sp,
                             color = AerixSurface.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Aerix Launcher · Aa 123", fontFamily = previewFamily, fontSize = 12.sp,
+                        Text("Blanc Launcher · Aa 123", fontFamily = previewFamily, fontSize = 12.sp,
                             color = AerixSurface.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     RadioButton(selected = active, onClick = { AerixFonts.select(activity, choice) },
@@ -469,7 +469,7 @@ private fun RendererTabContent(activity: FragmentActivity) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Aerix Launcher v${BuildConfig.VERSION_NAME} \u2022 Built by entitybrian",
+                        text = "Blanc Launcher v${BuildConfig.VERSION_NAME} \u2022 Built by entitybrian",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = AerixSurface.textPrimary
@@ -1786,7 +1786,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                     AboutRowCard(
                         iconRes = R.drawable.ic_aerix_mark,
                         iconTint = Color.Unspecified,
-                        title = "Aerix Launcher",
+                        title = "Blanc Launcher",
                         subtitle = "Launcher Version: ${BuildConfig.VERSION_NAME}",
                         actions = {
                             AboutPillButton("Check for Updates", accent) {
@@ -1805,7 +1805,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                         iconRes = R.drawable.aerix_img_avatar_entitybrian,
                         iconTint = Color.Unspecified,
                         title = "entitybrian",
-                        subtitle = "Owner and maintainer of Aerix Launcher.",
+                        subtitle = "Owner and maintainer of Blanc Launcher.",
                         actions = {
                             AboutPillButton("GitHub profile", accent) {
                                 PojavNavigator.openUrl(activity, "https://github.com/entitybrian69-bit")

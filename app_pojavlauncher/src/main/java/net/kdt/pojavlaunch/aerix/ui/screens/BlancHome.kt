@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -138,8 +139,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                         }
                         PromoCard("Blanc Realms", "Play with friends anytime", "JOIN", listOf(Color(0xFF3B1FA8), Color(0xFF6D3FF0)), Modifier.height(54.dp)) { navigate(LauncherSection.REALMS) }
                         PromoCard("Wardrobe", "1000+ skins and looks", "OPEN", listOf(Color(0xFF1F7A4A), Color(0xFF2FA865)), Modifier.height(54.dp)) { navigate(LauncherSection.WARDROBE) }
-                        Text("POPULAR SERVERS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp, start = 2.dp))
-                        POPULAR.forEach { ServerRow(it, Modifier.weight(1f)) { navigate(LauncherSection.SERVERS) } }
+                        MyServers(true, navigate)
                     }
                 }
             } else {
@@ -148,7 +148,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                     ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(40.dp), pickInstance, addProfile)
                     features(Modifier.fillMaxWidth().height(84.dp))
                     PromoCard("Blanc Realms", "Play with friends anytime", "JOIN", listOf(Color(0xFF3B1FA8), Color(0xFF6D3FF0)), Modifier.height(56.dp)) { navigate(LauncherSection.REALMS) }
-                    POPULAR.forEach { ServerRow(it, Modifier.height(48.dp)) { navigate(LauncherSection.SERVERS) } }
+                    MyServers(false, navigate)
                 }
             }
         }
@@ -237,12 +237,28 @@ private fun ProfileSlots(instances: List<net.kdt.pojavlaunch.aerix.bridge.AerixI
 }
 
 private class PopularServer(val name: String, val address: String, val colors: List<Color>)
-private val POPULAR = listOf(
-    PopularServer("Hypixel", "mc.hypixel.net", listOf(Color(0xFFB7791F), Color(0xFF7A4B0E))),
-    PopularServer("Mineplex", "mineplex.com", listOf(Color(0xFFD9822B), Color(0xFF8A4A12))),
-    PopularServer("MCC Island", "play.mccisland.net", listOf(Color(0xFF3B8E5A), Color(0xFF1F5A38))),
-    PopularServer("DonutSMP", "donutsmp.net", listOf(Color(0xFF2B7BE0), Color(0xFF1B4C96)))
+private val SERVER_TINTS = listOf(
+    listOf(Color(0xFF6D3FF0), Color(0xFF3B1FA8)), listOf(Color(0xFF2B7BE0), Color(0xFF1B4C96)),
+    listOf(Color(0xFFC084FC), Color(0xFF7C3AED)), listOf(Color(0xFF1FB89A), Color(0xFF0E7C6B))
 )
+
+/** The player's own saved servers, newest additions as they appear in the Servers screen. */
+@Composable
+private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val saved = remember { net.kdt.pojavlaunch.aerix.servers.SavedServers.load(ctx).take(4) }
+    Text("YOUR SERVERS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp, start = 2.dp))
+    if (saved.isEmpty()) {
+        val rm = if (wide) Modifier.weight(1f) else Modifier.height(56.dp)
+        Box(
+            rm.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(14.dp))
+                .clickable { navigate(LauncherSection.SERVERS) },
+            contentAlignment = Alignment.Center
+        ) { Text("+  Add your first server", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+    } else saved.forEachIndexed { i, sv ->
+        ServerRow(PopularServer(sv.name, sv.address, SERVER_TINTS[i % SERVER_TINTS.size]), if (wide) Modifier.weight(1f) else Modifier.height(48.dp)) { navigate(LauncherSection.SERVERS) }
+    }
+}
 
 @Composable
 private fun PromoCard(title: String, sub: String, action: String, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
@@ -277,7 +293,7 @@ private fun ServerRow(s: PopularServer, modifier: Modifier, onClick: () -> Unit)
             Text(s.name, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(s.address, color = Blanc.dim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("\u25CF", color = Color(0xFF4ADE80), fontSize = 10.sp)
+        Text("\u203A", color = Blanc.dim, fontSize = 18.sp)
     }
 }
 

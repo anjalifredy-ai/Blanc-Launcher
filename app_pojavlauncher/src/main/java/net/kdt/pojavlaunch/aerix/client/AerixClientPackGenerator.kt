@@ -106,14 +106,14 @@ object AerixClientPackGenerator {
                 {
                   "pack": {
                     "pack_format": $packFmt$modernRange,
-                    "description": "\u00a7c\u2726 Aerix Client $mcVersion \u00a78\u00b7 Crimson Performance"
+                    "description": "\u00a7c\u2726 Blanc Client $mcVersion \u00a78\u00b7 Crimson Performance"
                   }
                 }
             """.trimIndent()
             putText(zos, "pack.mcmeta", mcmeta)
             putBitmap(zos, "pack.png", buildPackIcon(context))
 
-            // 1. Title Screen: Replace "MINECRAFT JAVA EDITION" with "AERIX CLIENT" + Misty Forest Background
+            // 1. Title Screen: Replace "MINECRAFT JAVA EDITION" with "BLANC CLIENT" + Misty Forest Background
             if (AerixClientStore.packCustomMainMenu) {
                 val logoBmp = if (packFmt >= 13) {
                     buildAerixTitleLogoModern(context)
@@ -123,7 +123,7 @@ object AerixClientPackGenerator {
                 putBitmap(zos, "assets/minecraft/textures/gui/title/minecraft.png", logoBmp)
                 putBitmap(zos, "assets/minecraft/textures/gui/title/minceraft.png", logoBmp)
 
-                // Transparent edition.png so vanilla "JAVA EDITION" never appears over "AERIX CLIENT"
+                // Transparent edition.png so vanilla "JAVA EDITION" never appears over "BLANC CLIENT"
                 val emptyEdition = Bitmap.createBitmap(128, 16, Bitmap.Config.ARGB_8888)
                 emptyEdition.eraseColor(Color.TRANSPARENT)
                 putBitmap(zos, "assets/minecraft/textures/gui/title/edition.png", emptyEdition)
@@ -148,11 +148,11 @@ object AerixClientPackGenerator {
                     zos,
                     "assets/minecraft/texts/splashes.txt",
                     listOf(
-                        "✦ Aerix Client!",
+                        "✦ Blanc Client!",
                         "Crimson & Obsidian!",
                         "Maximum Mobile FPS!",
                         "Waving 3D Animated Capes!",
-                        "Powered by Aerix Launcher!"
+                        "Powered by Blanc Launcher!"
                     ).joinToString("\n")
                 )
             }
@@ -269,7 +269,7 @@ object AerixClientPackGenerator {
     fun applySodiumAndModConfigs(@Suppress("UNUSED_PARAMETER") instanceGameDir: File) = Unit
 
     /* ═══════════════════════════════════════════════════════════════════════
-     * 1. TITLE SCREEN "AERIX CLIENT" LOGO BUILDERS (EXACT LEGACY & MODERN UV)
+     * 1. TITLE SCREEN "BLANC CLIENT" LOGO BUILDERS (EXACT LEGACY & MODERN UV)
      * ═══════════════════════════════════════════════════════════════════════ */
 
     /** Draw the supplied A and handwritten wordmark on the Minecraft title's 44px strip. */

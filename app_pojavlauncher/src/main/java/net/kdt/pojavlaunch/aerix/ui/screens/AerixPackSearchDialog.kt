@@ -92,11 +92,11 @@ internal fun packClientProfile(owner: ClientOwnerPage): PackClientProfile = when
         withClientNote = "FastClient is an instance of its own, so this pack keeps the mods it ships with."
     )
     else -> PackClientProfile(
-        clientName = "Aerix Client",
+        clientName = "Blanc Client",
         loader = "fabric",
         minecraftVersions = ClientVersions.RELEASES.toList(),
         canJoinThePack = true,
-        withClientNote = "With client adds the Aerix Client mod and the Fabric API only - the pack keeps every " +
+        withClientNote = "With client adds the Blanc Client mod and the Fabric API only - the pack keeps every " +
             "mod it ships with, and no optimization mods are put in beside them."
     )
 }

@@ -237,7 +237,7 @@ public class HostService extends Service implements SleepListener.Host {
 
     private void hostLog(HostedServer s, String line) {
         try (java.io.FileWriter w = new java.io.FileWriter(new File(store.dir(s.id), "aerix-host.log"), true)) {
-            w.write("[Aerix] " + line + "\n");
+            w.write("[Blanc] " + line + "\n");
         } catch (IOException ignored) {
             // Diagnostics only.
         }
