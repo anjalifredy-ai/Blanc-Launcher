@@ -1,5 +1,7 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
@@ -178,8 +180,7 @@ private fun BedrockHome(detection: BedrockDetector.Result, navigate: (LauncherSe
                     ) { Text("OPEN HOSTING", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp) }
                 }
                 else -> {
-                    BedrockInfoCard("Resource packs", "Browsing and installing Bedrock resource packs is not built yet. Bedrock has no open pack catalogue like Modrinth, so a legal source has to be chosen first.")
-                    BedrockInfoCard("Shaders", "Same as resource packs: not built yet.")
+                    BedrockBrowse()
                 }
             }
         }
@@ -271,4 +272,53 @@ private fun BedrockVersionsCard() {
             }
         }
     }
+}
+
+private val BEDROCK_EXTS = setOf("mcpack", "mcaddon", "mcworld", "mctemplate")
+
+/** Bedrock has no open catalogue, so this opens the official CurseForge Bedrock pages and sends downloaded files to Minecraft. */
+@Composable
+private fun BedrockBrowse() {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = (uri.lastPathSegment ?: "pack").substringAfterLast('/').substringAfterLast(':').replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext !in BEDROCK_EXTS) { Toast.makeText(context, "Choose a .mcpack, .mcaddon, .mcworld or .mctemplate file", Toast.LENGTH_LONG).show(); return@rememberLauncherForActivityResult }
+        runCatching {
+            val dir = java.io.File(context.cacheDir, "updates/bedrock").apply { mkdirs() }
+            val f = java.io.File(dir, name)
+            context.contentResolver.openInputStream(uri)!!.use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+            val shared = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".updates", f)
+            val open = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(shared, "application/octet-stream")
+                .setPackage(BedrockDetector.PACKAGE).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(open)
+        }.onFailure { Toast.makeText(context, "Could not open it in Minecraft: ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+    fun web(url: String) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    BedrockInfoCard("Find content", "Bedrock content comes from the official CurseForge Bedrock pages. Download a file there, then tap Import below and Minecraft adds it.")
+    listOf(
+        Triple("Add-ons", "Mobs, items and gameplay changes", "https://www.curseforge.com/minecraft-bedrock/addons"),
+        Triple("Texture packs", "Resource packs for Bedrock", "https://www.curseforge.com/minecraft-bedrock/texture-packs"),
+        Triple("Worlds and maps", "Adventure maps and builds", "https://www.curseforge.com/minecraft-bedrock/maps"),
+        Triple("Skins", "Skin packs", "https://www.curseforge.com/minecraft-bedrock/skins")
+    ).forEach { (t, sub, url) ->
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(16.dp))
+                .clickable { web(url) }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(BedrockBrush), contentAlignment = Alignment.Center) { Text("\u2193", color = Color.White, fontWeight = FontWeight.Black) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(sub, color = Blanc.dim, fontSize = 11.sp)
+            }
+            Text("OPEN", color = Color(0xFF6FE3C8), fontSize = 11.sp, fontWeight = FontWeight.Black)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(BedrockBrush).clickable { picker.launch(arrayOf("*/*")) }.padding(16.dp),
+        horizontalArrangement = Arrangement.Center
+    ) { Text("IMPORT INTO MINECRAFT", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 1.sp) }
 }
