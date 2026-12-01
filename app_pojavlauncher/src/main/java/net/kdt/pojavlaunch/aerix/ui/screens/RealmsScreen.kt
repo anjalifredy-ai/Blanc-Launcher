@@ -214,11 +214,16 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                 Text("Fast play for far friends with low ping. Everyone installs the free ZeroTier app and joins one network.", color = Blanc.dim, fontSize = 11.sp)
                 OutlinedTextField(netId, { netId = it.trim(); context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).edit().putString("zt", netId).apply() },
                     singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("16-character Network ID") })
-                Pill("OPEN ZEROTIER", true) {
+                Pill("JOIN NETWORK IN ZEROTIER", true) {
                     val pm = context.packageManager
-                    val launch = pm.getLaunchIntentForPackage("com.zerotier.one")
-                    runCatching {
-                        context.startActivity((launch ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.zerotier.one"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    val installed = pm.getLaunchIntentForPackage("com.zerotier.one") != null
+                    val i = when {
+                        !installed -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.zerotier.one"))
+                        netId.length == 16 -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse("zerotier://join/$netId")).setPackage("com.zerotier.one")
+                        else -> pm.getLaunchIntentForPackage("com.zerotier.one")!!
+                    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(i) }.onFailure {
+                        runCatching { context.startActivity(pm.getLaunchIntentForPackage("com.zerotier.one")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                 }
                 Pill("COPY INVITE FOR FRIENDS", false) {
