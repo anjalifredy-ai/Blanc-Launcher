@@ -1787,30 +1787,35 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                         iconRes = R.drawable.ic_aerix_mark,
                         iconTint = Color.Unspecified,
                         title = "Blanc Launcher",
-                        subtitle = "Launcher Version: ${BuildConfig.VERSION_NAME}",
+                        subtitle = "Made by REMON  ·  Version ${BuildConfig.VERSION_NAME}",
                         actions = {
                             AboutPillButton("Check for Updates", accent) {
                                 showUpdateDialog = true
                             }
                             AboutPillButton("Project Link", accent) {
-                                PojavNavigator.openUrl(activity, "https://github.com/entitybrian69-bit/Aerix-launcher")
-                            }
-                            AboutPillButton("Discord", accent) {
-                                PojavNavigator.openDiscord(activity)
+                                PojavNavigator.openUrl(activity, "https://github.com/anjalifredy-ai/Blanc-Launcher")
                             }
                         }
                     )
 
                     AboutRowCard(
-                        iconRes = R.drawable.aerix_img_avatar_entitybrian,
+                        iconRes = R.drawable.ic_aerix_mark,
                         iconTint = Color.Unspecified,
-                        title = "entitybrian",
-                        subtitle = "Owner and maintainer of Blanc Launcher.",
+                        title = "REMON",
+                        subtitle = "Made by REMON. Creator and maintainer of Blanc Launcher.",
                         actions = {
                             AboutPillButton("GitHub profile", accent) {
-                                PojavNavigator.openUrl(activity, "https://github.com/entitybrian69-bit")
+                                PojavNavigator.openUrl(activity, "https://github.com/anjalifredy-ai")
                             }
                         }
+                    )
+
+                    AboutRowCard(
+                        iconRes = R.drawable.ic_aerix_mark,
+                        iconTint = Color.Unspecified,
+                        title = "Credits",
+                        subtitle = "Based on Aerix Launcher and PojavLauncher (LGPL-3.0). Minecraft is a trademark of Mojang AB; Blanc is not affiliated with Mojang or Microsoft.",
+                        actions = {}
                     )
                 }
             }

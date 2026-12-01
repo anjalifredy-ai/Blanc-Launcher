@@ -29,7 +29,7 @@ def versionParts = AERIX_VERSION_NAME.split('\\.').collect { it.toInteger() }
 if (versionParts[1] >= 100 || versionParts[2] >= 100) throw new GradleException('Minor/patch must be below 100')
 def AERIX_VERSION_CODE = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 // Debug testing APKs advance monotonically on every build so installing a new debug APK over an
-// existing net.al.aerixlauncher.debug install never fails with
+// existing net.remon.blanc.debug install never fails with
 // INSTALL_FAILED_VERSION_DOWNGRADE ("App not installed as package appears to be invalid").
 def AERIX_DEBUG_VERSION_CODE = ((long) (System.currentTimeMillis() / 1000L) - 1700000000L).toInteger()
 
@@ -133,7 +133,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "net.al.aerixlauncher"
+        applicationId "net.remon.blanc"
         minSdkVersion 23
         targetSdkVersion 36
         versionCode AERIX_VERSION_CODE
@@ -196,8 +196,8 @@ android {
             resValue "string", "app_name", "Blanc Launcher (Debug)"
             resValue "string", "app_short_name", "Blanc Launcher (Debug)"
             resValue "string", "aerix_app_label", "Blanc Launcher (Debug)"
-            resValue 'string', 'application_package', 'net.al.aerixlauncher.debug'
-            resValue 'string', 'storageProviderAuthorities', 'net.al.aerixlauncher.scoped.gamefolder.debug'
+            resValue 'string', 'application_package', 'net.remon.blanc.debug'
+            resValue 'string', 'storageProviderAuthorities', 'net.remon.blanc.scoped.gamefolder.debug'
         }
         // Aerix Nightly is the testing channel. It keeps the debug applicationId, signing key and
         // versionCode, so it installs over an existing debug build and behaves exactly like it.
@@ -229,8 +229,8 @@ android {
             resValue "string", "app_name", "Blanc Launcher"
             resValue "string", "app_short_name", "Blanc Launcher"
             resValue "string", "aerix_app_label", "Blanc Launcher"
-            resValue 'string', 'application_package', 'net.al.aerixlauncher'
-            resValue 'string', 'storageProviderAuthorities', 'net.al.aerixlauncher.scoped.gamefolder'
+            resValue 'string', 'application_package', 'net.remon.blanc'
+            resValue 'string', 'storageProviderAuthorities', 'net.remon.blanc.scoped.gamefolder'
         }
         gplay {
             initWith release
@@ -244,8 +244,8 @@ android {
             resValue "string", "app_name", "Blanc Launcher (Nightly)"
             resValue "string", "app_short_name", "Blanc Launcher (Nightly)"
             resValue "string", "aerix_app_label", "Blanc Launcher (Nightly)"
-            resValue 'string', 'application_package', 'net.al.aerixlauncher.pub'
-            resValue 'string', 'storageProviderAuthorities', 'net.al.aerixlauncher.pub.scoped.gamefolder'
+            resValue 'string', 'application_package', 'net.remon.blanc.pub'
+            resValue 'string', 'storageProviderAuthorities', 'net.remon.blanc.pub.scoped.gamefolder'
             matchingFallbacks += List.of("release")
         }
     }
