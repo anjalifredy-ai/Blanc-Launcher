@@ -59,6 +59,13 @@ import net.kdt.pojavlaunch.aerix.multiplayer.RoomCode
 import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 import java.net.ServerSocket
 
+/** This phone's address on the local network (Wi-Fi or hotspot), or null. */
+private fun localIp(): String? = runCatching {
+    java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
+        .flatMap { it.inetAddresses.toList() }
+        .firstOrNull { it is java.net.Inet4Address && it.isSiteLocalAddress }?.hostAddress
+}.getOrNull()
+
 private class Realm(val name: String, val slots: Int, val serverId: String, val version: String)
 
 private fun loadRealms(c: Context): List<Realm> =
@@ -134,6 +141,13 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
         }
     }
     fun join(addr: String) {
+        val direct = addr.trim()
+        if (Regex("""^[A-Za-z0-9.\-]+:\d{2,5}$""").matches(direct) || Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(direct)) {
+            // A same-network address (like 192.168.1.5:25565) needs no relay: connect straight to it.
+            rememberJoined(context, direct); joined = joinedRealms(context)
+            PojavLaunchBridge.play(activity, if (direct.contains(':')) direct else "$direct:25565")
+            return
+        }
         if (RoomCode.decode(addr) == null) { toast("Not a valid realm address. Example: myrealm-1A4S6.blanc"); return }
         val port = runCatching { ServerSocket(0).use { it.localPort } }.getOrDefault(25599)
         send(Intent(context, MultiplayerService::class.java).setAction(MultiplayerService.ACTION_JOIN)
@@ -168,6 +182,8 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                         else -> st.lowercase()
                     }, color = Blanc.dim, fontSize = 11.sp)
                     if (mine && st != HostStatus.OFF && addr == null) Text(status.message.ifBlank { "Getting your address..." }, color = Blanc.amber, fontSize = 11.sp)
+                    val lan = remember(st) { localIp() }
+                    if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:25565", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     if (addr != null) {
                         Text(addr, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Pill("COPY ADDRESS", false) {
@@ -186,7 +202,7 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
             }
             Card(Modifier.fillMaxWidth(), "JOIN A REALM") {
                 OutlinedTextField(address, { address = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("myrealm-1A4S6.blanc") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
+                    placeholder = { Text("myrealm-1A4S6.blanc or 192.168.1.5:25565") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
                 Pill("JOIN REALM", true) { join(address) }
                 joined.forEach { a ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).clickable { join(a) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
