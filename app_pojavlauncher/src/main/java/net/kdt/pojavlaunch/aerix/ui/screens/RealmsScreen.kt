@@ -111,11 +111,15 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
         scope.launch {
             val res = withContext(Dispatchers.IO) {
                 runCatching {
-                    val all = ServerCatalog.versions(ServerSoftware.VANILLA)
                     val mine = PojavInstanceBridge.selected?.versionId
-                    val v = if (mine != null && mine in all) mine else all.first()
-                    val srv = store.create(n, ServerSoftware.VANILLA, v, true)
-                    srv.maxPlayers = slots.toInt(); srv.onlineMode = false; srv.autoSleep = false; srv.tunnelEnabled = true
+                    // Paper is much lighter on a phone than the plain server, so use it when it has the version.
+                    val paper = runCatching { ServerCatalog.versions(ServerSoftware.PAPER) }.getOrDefault(emptyList())
+                    val soft: ServerSoftware
+                    val v: String
+                    if (paper.isNotEmpty()) { soft = ServerSoftware.PAPER; v = if (mine != null && mine in paper) mine else paper.first() }
+                    else { val all = ServerCatalog.versions(ServerSoftware.VANILLA); soft = ServerSoftware.VANILLA; v = if (mine != null && mine in all) mine else all.first() }
+                    val srv = store.create(n, soft, v, true)
+                    srv.maxPlayers = slots.toInt(); srv.viewDistance = 5; srv.onlineMode = false; srv.autoSleep = false; srv.tunnelEnabled = true
                     store.save(srv)
                     Realm(n, slots.toInt(), srv.id, v)
                 }
