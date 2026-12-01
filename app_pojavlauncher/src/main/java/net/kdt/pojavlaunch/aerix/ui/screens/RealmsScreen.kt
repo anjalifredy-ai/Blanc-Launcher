@@ -60,6 +60,13 @@ import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 import java.net.ServerSocket
 
 /** This phone's address on the local network (Wi-Fi or hotspot), or null. */
+private fun vpnIp(): String? = runCatching {
+    java.net.NetworkInterface.getNetworkInterfaces().toList()
+        .filter { it.isUp && !it.isLoopback && (it.name.startsWith("zt") || it.name.startsWith("tun")) }
+        .flatMap { it.inetAddresses.toList() }
+        .firstOrNull { it is java.net.Inet4Address }?.hostAddress
+}.getOrNull()
+
 private fun localIp(): String? = runCatching {
     java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
         .flatMap { it.inetAddresses.toList() }
@@ -183,6 +190,8 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     }, color = Blanc.dim, fontSize = 11.sp)
                     if (mine && st != HostStatus.OFF && addr == null) Text(status.message.ifBlank { "Getting your address..." }, color = Blanc.amber, fontSize = 11.sp)
                     val lan = remember(st) { localIp() }
+                    val vpn = remember(st) { vpnIp() }
+                    if (mine && st != HostStatus.OFF && vpn != null) Text("Friends network (ZeroTier): $vpn:25565", color = Color(0xFF6FE3C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:25565", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     if (addr != null) {
                         Text(addr, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
@@ -198,6 +207,24 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                         scope.launch(Dispatchers.IO) { runCatching { HostClient.stopHosting(context, r.serverId); store.delete(r.serverId) } }
                         realms = realms.filter { it.serverId != r.serverId }; saveRealms(context, realms)
                     }
+                }
+            }
+            var netId by remember { mutableStateOf(context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).getString("zt", "").orEmpty()) }
+            Card(Modifier.fillMaxWidth(), "FRIENDS NETWORK (ZEROTIER)") {
+                Text("Fast play for far friends with low ping. Everyone installs the free ZeroTier app and joins one network.", color = Blanc.dim, fontSize = 11.sp)
+                OutlinedTextField(netId, { netId = it.trim(); context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).edit().putString("zt", netId).apply() },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("16-character Network ID") })
+                Pill("OPEN ZEROTIER", true) {
+                    val pm = context.packageManager
+                    val launch = pm.getLaunchIntentForPackage("com.zerotier.one")
+                    runCatching {
+                        context.startActivity((launch ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.zerotier.one"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+                Pill("COPY INVITE FOR FRIENDS", false) {
+                    val invite = "Join my Blanc realm: 1) Install ZeroTier One. 2) Add network " + (netId.ifBlank { "<network id>" }) +
+                        " and connect. 3) In Blanc Launcher > Realms > Join, enter my ZeroTier address with :25565"
+                    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Invite", invite)); toast("Invite copied")
                 }
             }
             Card(Modifier.fillMaxWidth(), "JOIN A REALM") {
