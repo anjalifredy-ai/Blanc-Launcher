@@ -191,8 +191,10 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     if (mine && st != HostStatus.OFF && addr == null) Text(status.message.ifBlank { "Getting your address..." }, color = Blanc.amber, fontSize = 11.sp)
                     val lan = remember(st) { localIp() }
                     val vpn = remember(st) { vpnIp() }
-                    if (mine && st != HostStatus.OFF && vpn != null) Text("Friends network (ZeroTier): $vpn:25565", color = Color(0xFF6FE3C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:25565", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (mine && st != HostStatus.OFF && vpn != null) Text("Friends network (ZeroTier): $vpn:25565  (tap to copy)", color = Color(0xFF6FE3C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$vpn:25565")); toast("Copied $vpn:25565") })
+                    if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:25565  (tap to copy)", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$lan:25565")); toast("Copied $lan:25565") })
                     if (addr != null) {
                         Text(addr, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Pill("COPY ADDRESS", false) {
