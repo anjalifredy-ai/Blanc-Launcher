@@ -92,6 +92,14 @@ private fun rememberJoined(c: Context, a: String) {
     c.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).edit().putString("joined", l.joinToString(";")).apply()
 }
 
+private fun worldRealms(c: Context): List<Pair<String, String>> =
+    c.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).getString("wlist", "").orEmpty()
+        .split(";").mapNotNull { e -> e.split("|").takeIf { it.isNotEmpty() && it[0].isNotBlank() }?.let { it[0] to it.getOrElse(1) { "" } } }
+
+private fun saveWorldRealms(c: Context, l: List<Pair<String, String>>) {
+    c.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).edit().putString("wlist", l.joinToString(";") { it.first + "|" + it.second }).apply()
+}
+
 @Composable
 fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) {
     val context = LocalContext.current
@@ -104,8 +112,18 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
     var address by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var ports by remember { mutableStateOf(emptyMap<String, Int>()) }
+    var wrealms by remember { mutableStateOf(worldRealms(context)) }
+    var wname by remember { mutableStateOf("") }
+    var live by remember { mutableStateOf<String?>(null) }
+    var active by remember { mutableStateOf(context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).getString("active", "").orEmpty()) }
+    var showServer by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
+            live = withContext(Dispatchers.IO) { runCatching { readE4(java.io.File(net.kdt.pojavlaunch.Tools.DIR_GAME_HOME, "latestlog.txt")) }.getOrNull() }
+            val l = live
+            if (l != null && active.isNotEmpty() && wrealms.any { it.first == active && it.second != l }) {
+                wrealms = wrealms.map { if (it.first == active) it.first to l else it }; saveWorldRealms(context, wrealms)
+            }
             status = withContext(Dispatchers.IO) { HostClient.status(context) }
             ports = withContext(Dispatchers.IO) { loadRealms(context).associate { r -> r.serverId to (runCatching { HostClient.store(context).get(r.serverId)?.frontPort }.getOrNull() ?: 25565) } }
             delay(1500)
@@ -178,16 +196,49 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
             Column {
                 Text("BLANC REALMS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
                 Text("Your own realm", color = Blanc.ivory, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                Text("A real server on your phone. No LAN step: friends join and land straight in the world.", color = Blanc.dim, fontSize = 11.sp)
+                Text("Share your own world with friends over the internet. Start the realm, open your world to LAN, and send the address.", color = Blanc.dim, fontSize = 11.sp)
             }
-            Card(Modifier.fillMaxWidth(), "CREATE REALM") {
+            Card(Modifier.fillMaxWidth(), "NEW WORLD REALM") {
+                OutlinedTextField(wname, { wname = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Realm name") })
+                Text("Uses your selected instance. Fabric instances get e4mc world sharing automatically.", color = Blanc.dim, fontSize = 11.sp)
+                Pill("CREATE REALM", true) {
+                    val n = wname.trim()
+                    if (n.isEmpty()) toast("Give your realm a name") else {
+                        wrealms = listOf(n to "") + wrealms.filter { it.first != n }; saveWorldRealms(context, wrealms); wname = ""
+                    }
+                }
+            }
+            wrealms.forEach { (rn, last) ->
+                val on = active == rn && live != null
+                Card(Modifier.fillMaxWidth(), rn.uppercase()) {
+                    val shown = if (on) live else last.ifBlank { null }
+                    if (shown != null) {
+                        Text(shown, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black,
+                            modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", shown)); toast("Copied") })
+                        Text(if (on) "Live now. Friends paste this in JOIN A REALM." else "Last address. It changes each time you start the realm.", color = if (on) Color(0xFF6FE3C8) else Blanc.dim, fontSize = 11.sp)
+                        Pill("COPY ADDRESS", false) {
+                            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", shown)); toast("Copied")
+                        }
+                    } else Text("Not started yet. Tap START REALM, then Esc > Open to LAN in your world.", color = Blanc.dim, fontSize = 11.sp)
+                    Pill("START REALM", true) {
+                        active = rn; context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).edit().putString("active", rn).apply()
+                        scope.launch {
+                            ensureE4all()?.let { toast(it) }
+                            PojavLaunchBridge.play(activity)
+                        }
+                    }
+                    Pill("DELETE", false) { wrealms = wrealms.filter { it.first != rn }; saveWorldRealms(context, wrealms) }
+                }
+            }
+            Pill(if (showServer) "HIDE DEDICATED SERVER" else "ADVANCED: DEDICATED SERVER", false) { showServer = !showServer }
+            if (showServer) Card(Modifier.fillMaxWidth(), "CREATE REALM") {
                 OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Realm name") })
                 Text("Player slots: ${slots.toInt()}", color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Slider(slots, { slots = it }, valueRange = 2f..MultiplayerService.MAX_REALM_SLOTS.toFloat())
                 Text("Uses the version of your selected instance. Offline accounts can join.", color = Blanc.dim, fontSize = 11.sp)
                 Pill(if (busy) "CREATING..." else "CREATE REALM", true) { create() }
             }
-            realms.forEach { r ->
+            if (showServer) realms.forEach { r ->
                 val fp = ports[r.serverId] ?: 25565
                 val mine = status.serverId == r.serverId
                 val st = if (mine) status.state else HostStatus.OFF
@@ -226,7 +277,7 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
             ZeroTierCard(::toast)
             Card(Modifier.fillMaxWidth(), "JOIN A REALM") {
                 OutlinedTextField(address, { address = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("myrealm-1A4S6.blanc or 192.168.1.5:25565") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
+                    placeholder = { Text("xyz.e4mc.link or myrealm-1A4S6.blanc") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
                 Pill("JOIN REALM", true) { join(address) }
                 joined.forEach { a ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).clickable { join(a) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

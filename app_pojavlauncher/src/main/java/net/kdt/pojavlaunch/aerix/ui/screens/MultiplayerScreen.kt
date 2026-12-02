@@ -79,7 +79,7 @@ private fun rememberWorld(context: Context, code: String) {
 }
 
 /** Latest e4mc address the game logged ("Domain assigned: xyz.e4mc.link"), or null once the share ended. */
-private fun readE4(file: File): String? {
+internal fun readE4(file: File): String? {
     if (!file.isFile) return null
     val text = java.io.RandomAccessFile(file, "r").use { raf ->
         val start = (raf.length() - 300_000L).coerceAtLeast(0L)
@@ -92,6 +92,18 @@ private fun readE4(file: File): String? {
         net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.addressEvent(l)?.let { address = it }
     }
     return address
+}
+
+/** Makes sure the selected Fabric instance has e4mc world sharing. Returns a short note when it just installed it. */
+internal suspend fun ensureE4all(): String? = withContext(Dispatchers.IO) {
+    runCatching {
+        val inst = net.kdt.pojavlaunch.instances.Instances.loadSelectedInstance()
+        val id = inst?.versionId.orEmpty()
+        if (inst != null && id.startsWith("fabric-loader-") && !net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installedIn(inst.gameDirectory)) {
+            net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", id.substringAfterLast('-'), inst.gameDirectory)
+            "e4mc installed"
+        } else null
+    }.getOrNull()
 }
 
 @Composable
