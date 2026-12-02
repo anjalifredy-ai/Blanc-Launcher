@@ -342,6 +342,10 @@ object PojavCreateInstanceBridge {
             }
         }
         if (instance != null && loader == AerixLoader.FABRIC && gameVersion == BLANC_MOD_MC) installBlancMod(instance.gameDirectory)
+        // Lithium, FerriteCore and ModernFix: more FPS and less memory use, no GPU requirements.
+        if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
+            runCatching { net.kdt.pojavlaunch.aerix.worldshare.PerfModsInstaller.install(instance.gameDirectory, gameVersion) }
+        }
         // World sharing (e4mc) rides along too, so "Open to LAN" gives an internet address straight away.
         if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
             runCatching {
