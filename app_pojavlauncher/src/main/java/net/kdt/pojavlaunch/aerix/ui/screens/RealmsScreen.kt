@@ -103,8 +103,13 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
     var slots by remember { mutableFloatStateOf(10f) }
     var address by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var ports by remember { mutableStateOf(emptyMap<String, Int>()) }
     LaunchedEffect(Unit) {
-        while (true) { status = withContext(Dispatchers.IO) { HostClient.status(context) }; delay(1500) }
+        while (true) {
+            status = withContext(Dispatchers.IO) { HostClient.status(context) }
+            ports = withContext(Dispatchers.IO) { loadRealms(context).associate { r -> r.serverId to (runCatching { HostClient.store(context).get(r.serverId)?.frontPort }.getOrNull() ?: 25565) } }
+            delay(1500)
+        }
     }
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
     fun send(i: Intent) = ContextCompat.startForegroundService(context, i)
@@ -178,6 +183,7 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                 Pill(if (busy) "CREATING..." else "CREATE REALM", true) { create() }
             }
             realms.forEach { r ->
+                val fp = ports[r.serverId] ?: 25565
                 val mine = status.serverId == r.serverId
                 val st = if (mine) status.state else HostStatus.OFF
                 val port = if (mine) status.publicAddress.substringAfterLast(':', "").toIntOrNull() else null
@@ -191,10 +197,10 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     if (mine && st != HostStatus.OFF && addr == null) Text(status.message.ifBlank { "Getting your address..." }, color = Blanc.amber, fontSize = 11.sp)
                     val lan = remember(st) { localIp() }
                     val vpn = remember(st) { vpnIp() }
-                    if (mine && st != HostStatus.OFF && vpn != null) Text("Friends network (ZeroTier): $vpn:25565  (tap to copy)", color = Color(0xFF6FE3C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$vpn:25565")); toast("Copied $vpn:25565") })
-                    if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:25565  (tap to copy)", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$lan:25565")); toast("Copied $lan:25565") })
+                    if (mine && st != HostStatus.OFF && vpn != null) Text("Friends network (ZeroTier): $vpn:$fp  (tap to copy)", color = Color(0xFF6FE3C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$vpn:$fp")); toast("Copied $vpn:$fp") })
+                    if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:$fp  (tap to copy)", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$lan:$fp")); toast("Copied $lan:$fp") })
                     if (addr != null) {
                         Text(addr, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Pill("COPY ADDRESS", false) {
@@ -202,6 +208,7 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                         }
                         Pill("PLAY IN MY REALM", true) { join(addr) }
                     }
+                    if (mine && st != HostStatus.OFF && st != HostStatus.ERROR) Pill("PLAY ON THIS PHONE", true) { join("127.0.0.1:$fp") }
                     if (st == HostStatus.OFF || !mine) Pill("TURN ON", true) { turnOn(r) }
                     else if (st == HostStatus.ERROR) Pill("RETRY", true) { turnOn(r) }
                     else Pill("TURN OFF", false) { HostClient.stopHosting(context, r.serverId) }
