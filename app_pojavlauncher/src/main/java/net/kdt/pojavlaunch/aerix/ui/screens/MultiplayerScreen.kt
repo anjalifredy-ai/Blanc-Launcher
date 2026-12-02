@@ -133,7 +133,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                     cb.setPrimaryClip(ClipData.newPlainText("World code", mp.code)); toast("Code copied")
                 }
                 if (mp.mode == "host" && mp.lanPort > 0) {
-                    val vpn = vpnIp()
+                    val vpn = vpnIp().orEmpty()
                     Card(Modifier.fillMaxWidth(), "FRIENDS NETWORK (ZEROTIER)") {
                         if (vpn.isNotEmpty()) {
                             val addr = "$vpn:${mp.lanPort}"
