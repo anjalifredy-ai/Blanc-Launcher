@@ -160,6 +160,11 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
             PojavLaunchBridge.play(activity, if (direct.contains(':')) direct else "$direct:25565")
             return
         }
+        if (net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.isJoinAddress(direct) && !direct.endsWith(".blanc")) {
+            rememberJoined(context, direct); joined = joinedRealms(context)
+            PojavLaunchBridge.play(activity, direct)
+            return
+        }
         if (RoomCode.decode(addr) == null) { toast("Not a valid realm address. Example: myrealm-1A4S6.blanc"); return }
         val port = runCatching { ServerSocket(0).use { it.localPort } }.getOrDefault(25599)
         send(Intent(context, MultiplayerService::class.java).setAction(MultiplayerService.ACTION_JOIN)

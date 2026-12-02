@@ -342,6 +342,14 @@ object PojavCreateInstanceBridge {
             }
         }
         if (instance != null && loader == AerixLoader.FABRIC && gameVersion == BLANC_MOD_MC) installBlancMod(instance.gameDirectory)
+        // World sharing (e4mc) rides along too, so "Open to LAN" gives an internet address straight away.
+        if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
+            runCatching {
+                kotlinx.coroutines.runBlocking {
+                    net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", gameVersion, instance.gameDirectory)
+                }
+            }
+        }
         if (instance != null) {
             if (icon != null) {
                 instance.encodeNewIcon(icon)

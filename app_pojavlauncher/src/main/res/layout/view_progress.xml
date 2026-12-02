@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-        android:layout_margin="6dp" android:orientation="vertical" android:padding="10dp"
+        android:layout_margin="6dp" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="7dp" android:paddingBottom="7dp"
         android:background="@drawable/aerix_download_dock_bg"
         app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintTop_toTopOf="parent">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-            <ImageView android:id="@+id/dock_icon" android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp"
-                android:background="@drawable/aerix_download_control_bg" android:src="@drawable/aerix_ic_cloud_download" android:tint="#D6E4ED" android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/dock_icon" android:layout_width="32dp" android:layout_height="32dp" android:padding="8dp"
+                android:background="@drawable/aerix_download_control_bg" android:src="@drawable/aerix_ic_cloud_download" android:tint="#C7B8FF" android:importantForAccessibility="no" />
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:layout_marginEnd="10dp" android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-                    <TextView android:id="@+id/dock_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="16sp" android:textStyle="bold" android:textColor="#EDF4FA" android:maxLines="1" android:ellipsize="end" />
-                    <TextView android:id="@+id/dock_percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#C7C2FF" android:textSize="16sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/dock_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="13sp" android:textStyle="bold" android:textColor="#F4EEFF" android:maxLines="1" android:ellipsize="end" />
+                    <TextView android:id="@+id/dock_percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#C7B8FF" android:textSize="13sp" android:textStyle="bold" />
                 </LinearLayout>
-                <ProgressBar android:id="@+id/dock_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="6dp" android:layout_marginBottom="6dp" android:max="100" android:progressDrawable="@drawable/aerix_download_progress" android:indeterminateTint="#8B86FF" />
+                <ProgressBar android:id="@+id/dock_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:max="100" android:progressDrawable="@drawable/aerix_download_progress" android:indeterminateTint="#8B5CF6" />
                 <LinearLayout android:id="@+id/dock_metadata" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-                    <TextView android:id="@+id/dock_status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="12sp" android:textColor="#BDCCD7" android:maxLines="1" android:ellipsize="end" />
-                    <TextView android:id="@+id/dock_speed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textSize="12sp" android:textColor="#BDCCD7" />
-                    <TextView android:id="@+id/dock_eta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textSize="12sp" android:textColor="#BDCCD7" />
+                    <TextView android:id="@+id/dock_status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="10sp" android:textColor="#A99BD6" android:maxLines="1" android:ellipsize="end" />
+                    <TextView android:id="@+id/dock_speed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textSize="10sp" android:textColor="#A99BD6" />
+                    <TextView android:id="@+id/dock_eta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textSize="10sp" android:textColor="#A99BD6" />
                 </LinearLayout>
             </LinearLayout>
-            <ImageButton android:id="@+id/dock_pause" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/aerix_download_control_bg" android:src="@android:drawable/ic_media_pause" android:tint="#DAE7EF" android:padding="13dp" android:contentDescription="@string/dock_pause" android:visibility="gone" />
-            <ImageButton android:id="@+id/dock_cancel" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:background="@drawable/aerix_download_control_bg" android:src="@android:drawable/ic_menu_close_clear_cancel" android:tint="#DAE7EF" android:padding="13dp" android:contentDescription="@string/dock_cancel" android:visibility="gone" />
-            <ImageButton android:id="@+id/progress_flip_arrow" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:background="@drawable/aerix_download_control_bg" android:src="@drawable/spinner_arrow" android:tint="#DAE7EF" android:padding="15dp" android:contentDescription="@string/dock_show_tasks" />
+            <ImageButton android:id="@+id/dock_pause" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/aerix_download_control_bg" android:src="@android:drawable/ic_media_pause" android:tint="#E4DAFF" android:padding="9dp" android:contentDescription="@string/dock_pause" android:visibility="gone" />
+            <ImageButton android:id="@+id/dock_cancel" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginStart="6dp" android:background="@drawable/aerix_download_control_bg" android:src="@android:drawable/ic_menu_close_clear_cancel" android:tint="#E4DAFF" android:padding="9dp" android:contentDescription="@string/dock_cancel" android:visibility="gone" />
+            <ImageButton android:id="@+id/progress_flip_arrow" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginStart="6dp" android:background="@drawable/aerix_download_control_bg" android:src="@drawable/spinner_arrow" android:tint="#E4DAFF" android:padding="10dp" android:contentDescription="@string/dock_show_tasks" />
         </LinearLayout>
-        <ScrollView android:id="@+id/dock_task_scroll" android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginTop="12dp" android:visibility="gone" android:fillViewport="false">
+        <ScrollView android:id="@+id/dock_task_scroll" android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginTop="8dp" android:visibility="gone" android:fillViewport="false">
             <LinearLayout android:id="@+id/progress_linear_layout" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         </ScrollView>
     </LinearLayout>

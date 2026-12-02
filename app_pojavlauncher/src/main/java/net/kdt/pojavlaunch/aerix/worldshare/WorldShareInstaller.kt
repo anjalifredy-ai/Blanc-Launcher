@@ -111,11 +111,16 @@ object WorldShareInstaller {
     }
 
     /** Installs for the captured game directory. Existing mods are never removed or replaced. */
-    suspend fun install(target: GameDownloadTarget): String = withContext(Dispatchers.IO) {
+    suspend fun install(target: GameDownloadTarget): String =
+        installFor(target.loader, target.mcVersion, target.gameDirectory, target.versionLabel)
+
+    fun installedIn(gameDir: File): Boolean = jars(File(gameDir, "mods")).any { "e4all" in ids(it) || "e4mc" in ids(it) }
+
+    suspend fun installFor(loader: String?, mcVersion: String?, gameDirectory: File?, versionLabel: String = mcVersion ?: "?"): String = withContext(Dispatchers.IO) {
         if (!supportsArm64()) throw IOException("e4all's Android build requires a 64-bit ARM game runtime.")
-        val asset = WorldSharePolicy.asset(target.loader, target.mcVersion)
-            ?: throw IOException("No supported Android e4all release for ${target.versionLabel}.")
-        val gameDir = target.gameDirectory ?: throw IOException("The running instance directory is unavailable.")
+        val asset = WorldSharePolicy.asset(loader, mcVersion)
+            ?: throw IOException("No supported Android e4all release for $versionLabel.")
+        val gameDir = gameDirectory ?: throw IOException("The running instance directory is unavailable.")
         val mods = File(gameDir, "mods")
         if (!mods.isDirectory && !mods.mkdirs()) throw IOException("Cannot create the instance mods folder.")
         val existing = jars(mods)
@@ -123,7 +128,7 @@ object WorldShareInstaller {
         if ("e4all" in allIds) throw IOException("e4all is already installed. Restart Minecraft if it was just added.")
         if ("e4mc" in allIds || "e4mc_minecraft" in allIds) throw IOException("e4mc is already installed. Remove the conflict manually before adding e4all.")
         val downloads = mutableListOf<Download>()
-        if (target.loader == "fabric" && "fabric-api" !in allIds) downloads += fabricApi(target.mcVersion!!)
+        if (loader == "fabric" && "fabric-api" !in allIds) downloads += fabricApi(mcVersion!!)
         downloads += Download(RELEASE + asset, asset, "SHA-256", digests.getValue(asset))
         val temps = mutableListOf<File>()
         val placed = mutableListOf<File>()

@@ -50,6 +50,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.kdt.pojavlaunch.Tools
 import net.kdt.pojavlaunch.aerix.bridge.PojavInstanceBridge
@@ -77,14 +78,33 @@ private fun rememberWorld(context: Context, code: String) {
     context.getSharedPreferences("blanc_mp", Context.MODE_PRIVATE).edit().putString("recent", list.joinToString(";")).apply()
 }
 
+/** Latest e4mc address the game logged ("Domain assigned: xyz.e4mc.link"), or null once the share ended. */
+private fun readE4(file: File): String? {
+    if (!file.isFile) return null
+    val text = java.io.RandomAccessFile(file, "r").use { raf ->
+        val start = (raf.length() - 300_000L).coerceAtLeast(0L)
+        raf.seek(start)
+        val b = ByteArray((raf.length() - start).toInt()); raf.readFully(b); String(b, Charsets.UTF_8)
+    }
+    var address: String? = null
+    text.lineSequence().forEach { l ->
+        if (net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.endedEvent(l)) address = null
+        net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.addressEvent(l)?.let { address = it }
+    }
+    return address
+}
+
 @Composable
 fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) {
     val context = LocalContext.current
     var mp by remember { mutableStateOf(MpState()) }
     var recent by remember { mutableStateOf(recents(context)) }
     var codeText by remember { mutableStateOf("") }
+    var e4 by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(Unit) {
         while (true) {
+            e4 = withContext(Dispatchers.IO) { runCatching { readE4(File(Tools.DIR_GAME_HOME, "latestlog.txt")) }.getOrNull() }
             mp = withContext(Dispatchers.IO) { readMp(context) }
             delay(1000)
         }
@@ -99,13 +119,29 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
         if (selected == null) { toast("Create or pick an instance first"); return }
         val log = File(Tools.DIR_GAME_HOME, "latestlog.txt").absolutePath
         send(Intent(context, MultiplayerService::class.java).setAction(MultiplayerService.ACTION_HOST).putExtra(MultiplayerService.EXTRA_LOG, log))
-        PojavLaunchBridge.play(activity)
+        scope.launch {
+            // Fabric instances get e4mc world sharing before the game starts (a no-op if it is already there).
+            val note = withContext(Dispatchers.IO) {
+                runCatching {
+                    val inst = net.kdt.pojavlaunch.instances.Instances.loadSelectedInstance()
+                    val id = inst?.versionId.orEmpty()
+                    if (inst != null && id.startsWith("fabric-loader-") && !net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installedIn(inst.gameDirectory)) {
+                        net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", id.substringAfterLast('-'), inst.gameDirectory)
+                        "e4mc installed"
+                    } else null
+                }.getOrNull()
+            }
+            if (note != null) toast(note)
+            PojavLaunchBridge.play(activity)
+        }
     }
 
     fun join(raw: String) {
         val code = raw.trim()
-        if (Regex("""^[0-9.]+:[0-9]{2,5}$""").matches(code) || Regex("""^[0-9]{1,3}(\.[0-9]{1,3}){3}$""").matches(code)) {
-            PojavLaunchBridge.play(activity, if (code.contains(":")) code else "$code:25565"); return
+        val isIp = Regex("""^[0-9.]+:[0-9]{2,5}$""").matches(code) || Regex("""^[0-9]{1,3}(\.[0-9]{1,3}){3}$""").matches(code)
+        if (isIp || net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.isJoinAddress(code)) {
+            rememberWorld(context, code); recent = recents(context)
+            PojavLaunchBridge.play(activity, if (isIp && !code.contains(":")) "$code:25565" else code); return
         }
         if (RoomCode.decode(code) == null) { toast("That code is not valid. Example: 1A4S6."); return }
         val port = runCatching { ServerSocket(0).use { it.localPort } }.getOrDefault(25599)
@@ -144,6 +180,20 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                                     cb.setPrimaryClip(ClipData.newPlainText("Address", addr)); toast("Address copied")
                                 })
                         } else Text("Join your ZeroTier network below to get an address.", color = Blanc.amber, fontSize = 11.sp)
+                    }
+                }
+                e4?.let { addr ->
+                    Card(Modifier.fillMaxWidth(), "PUBLIC ADDRESS (e4mc)") {
+                        Text("Works from anywhere, no VPN. Friends paste this in JOIN A WORLD. It changes every time you host.", color = Blanc.dim, fontSize = 11.sp)
+                        Text(addr, color = Blanc.ivory, fontSize = 18.sp, fontWeight = FontWeight.Black,
+                            modifier = Modifier.clickable {
+                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cb.setPrimaryClip(ClipData.newPlainText("Address", addr)); toast("Address copied")
+                            })
+                        Pill("COPY ADDRESS", true) {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cb.setPrimaryClip(ClipData.newPlainText("Address", addr)); toast("Address copied")
+                        }
                     }
                 }
                 ZeroTierCard(::toast)

@@ -164,10 +164,12 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
             status.setText(getContext().getString(R.string.dock_size, done, total));
             speed.setText(getContext().getString(R.string.dock_speed, rate));
             speed.setVisibility(VISIBLE);
-            if (rate > 0 && total > done && !Double.isInfinite(rate) && !Double.isNaN(rate) && !Double.isInfinite(total) && !Double.isNaN(total)) {
+            if (rate >= 0.05 && total > done && !Double.isInfinite(rate) && !Double.isNaN(rate) && !Double.isInfinite(total) && !Double.isNaN(total)) {
                 long seconds = (long) Math.ceil((total - done) / rate);
-                eta.setText(getContext().getString(R.string.dock_eta, seconds / 60, seconds % 60));
-                eta.setVisibility(getWidth() >= dp(600) ? VISIBLE : GONE);
+                if (seconds < 6 * 3600) {
+                    eta.setText(getContext().getString(R.string.dock_eta, seconds / 60, seconds % 60));
+                    eta.setVisibility(getWidth() >= dp(600) ? VISIBLE : GONE);
+                }
             }
         }
         expand.setContentDescription(getContext().getString(taskScroll.getVisibility() == VISIBLE ? R.string.dock_hide_tasks : R.string.dock_show_tasks)
