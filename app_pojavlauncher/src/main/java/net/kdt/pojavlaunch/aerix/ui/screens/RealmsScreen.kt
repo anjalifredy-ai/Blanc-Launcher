@@ -60,7 +60,7 @@ import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 import java.net.ServerSocket
 
 /** This phone's address on the local network (Wi-Fi or hotspot), or null. */
-private fun vpnIp(): String? = runCatching {
+internal fun vpnIp(): String? = runCatching {
     java.net.NetworkInterface.getNetworkInterfaces().toList()
         .filter { it.isUp && !it.isLoopback && (it.name.startsWith("zt") || it.name.startsWith("tun")) }
         .flatMap { it.inetAddresses.toList() }
@@ -218,7 +218,28 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     }
                 }
             }
-            var netId by remember { mutableStateOf(context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).getString("zt", "").orEmpty()) }
+            ZeroTierCard(::toast)
+            Card(Modifier.fillMaxWidth(), "JOIN A REALM") {
+                OutlinedTextField(address, { address = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("myrealm-1A4S6.blanc or 192.168.1.5:25565") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
+                Pill("JOIN REALM", true) { join(address) }
+                joined.forEach { a ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).clickable { join(a) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Blanc.hero), contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 11.sp) }
+                        Spacer(Modifier.width(10.dp))
+                        Text(a, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("JOIN", color = Blanc.violet, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ZeroTierCard(toast: (String) -> Unit) {
+    val context = LocalContext.current
+    var netId by remember { mutableStateOf(context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).getString("zt", "").orEmpty()) }
             Card(Modifier.fillMaxWidth(), "FRIENDS NETWORK (ZEROTIER)") {
                 Text("Fast play for far friends with low ping. Everyone installs the free ZeroTier app and joins one network.", color = Blanc.dim, fontSize = 11.sp)
                 OutlinedTextField(netId, { netId = it.trim(); context.getSharedPreferences("blanc_realms", Context.MODE_PRIVATE).edit().putString("zt", netId).apply() },
@@ -241,19 +262,4 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Invite", invite)); toast("Invite copied")
                 }
             }
-            Card(Modifier.fillMaxWidth(), "JOIN A REALM") {
-                OutlinedTextField(address, { address = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("myrealm-1A4S6.blanc or 192.168.1.5:25565") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
-                Pill("JOIN REALM", true) { join(address) }
-                joined.forEach { a ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).clickable { join(a) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Blanc.hero), contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 11.sp) }
-                        Spacer(Modifier.width(10.dp))
-                        Text(a, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("JOIN", color = Blanc.violet, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    }
-                }
-            }
-        }
-    }
 }

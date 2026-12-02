@@ -40,6 +40,7 @@ public final class MultiplayerService extends Service {
     public static final int MAX_PLAYERS = 10;
     public static final int MAX_REALM_SLOTS = 50;
     private volatile int maxPlayers = MAX_PLAYERS;
+    private volatile int lanPortSeen;
     private static final int NOTIFICATION_ID = 7410;
 
     private final Object lock = new Object();
@@ -94,7 +95,7 @@ public final class MultiplayerService extends Service {
         int players = proxy == null ? 0 : proxy.connections();
         synchronized (lock) {
             text = "mode=" + mode + "\nstate=" + state + "\ncode=" + code + "\nplayers=" + players
-                    + "\nmax=" + maxPlayers + "\nmessage=" + message.replace('\n', ' ') + "\n";
+                    + "\nmax=" + maxPlayers + "\nlanport=" + lanPortSeen + "\nmessage=" + message.replace('\n', ' ') + "\n";
         }
         try (FileOutputStream out = new FileOutputStream(stateFile(this))) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
@@ -192,6 +193,7 @@ public final class MultiplayerService extends Service {
     }
 
     private void openTunnel(int lanPort) {
+        lanPortSeen = lanPort;
         stopWork();
         watching = true;
         set("CONNECTING", "Opening your world to friends...");

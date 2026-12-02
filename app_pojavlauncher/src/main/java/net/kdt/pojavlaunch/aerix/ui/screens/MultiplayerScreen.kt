@@ -60,13 +60,13 @@ import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 import java.io.File
 import java.net.ServerSocket
 
-internal class MpState(val mode: String = "", val state: String = "OFF", val code: String = "", val players: Int = 0, val max: Int = 10, val message: String = "")
+internal class MpState(val mode: String = "", val state: String = "OFF", val code: String = "", val players: Int = 0, val max: Int = 10, val message: String = "", val lanPort: Int = 0)
 
 internal fun readMp(context: Context): MpState {
     val f = MultiplayerService.stateFile(context)
     if (!f.isFile) return MpState()
     val m = f.readLines().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
-    return MpState(m["mode"] ?: "", m["state"] ?: "OFF", m["code"] ?: "", m["players"]?.toIntOrNull() ?: 0, m["max"]?.toIntOrNull() ?: 10, m["message"] ?: "")
+    return MpState(m["mode"] ?: "", m["state"] ?: "OFF", m["code"] ?: "", m["players"]?.toIntOrNull() ?: 0, m["max"]?.toIntOrNull() ?: 10, m["message"] ?: "", m["lanport"]?.toIntOrNull() ?: 0)
 }
 
 private fun recents(context: Context): List<String> =
@@ -102,7 +102,11 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
         PojavLaunchBridge.play(activity)
     }
 
-    fun join(code: String) {
+    fun join(raw: String) {
+        val code = raw.trim()
+        if (Regex("""^[0-9.]+:[0-9]{2,5}$""").matches(code) || Regex("""^[0-9]{1,3}(\.[0-9]{1,3}){3}$""").matches(code)) {
+            PojavLaunchBridge.play(activity, if (code.contains(":")) code else "$code:25565"); return
+        }
         if (RoomCode.decode(code) == null) { toast("That code is not valid. Example: 1A4S6."); return }
         val port = runCatching { ServerSocket(0).use { it.localPort } }.getOrDefault(25599)
         send(
@@ -128,6 +132,21 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cb.setPrimaryClip(ClipData.newPlainText("World code", mp.code)); toast("Code copied")
                 }
+                if (mp.mode == "host" && mp.lanPort > 0) {
+                    val vpn = vpnIp()
+                    Card(Modifier.fillMaxWidth(), "FRIENDS NETWORK (ZEROTIER)") {
+                        if (vpn.isNotEmpty()) {
+                            val addr = "$vpn:${mp.lanPort}"
+                            Text("Give this address to friends on your ZeroTier network. They paste it in JOIN A WORLD.", color = Blanc.dim, fontSize = 11.sp)
+                            Text(addr, color = Blanc.ivory, fontSize = 18.sp, fontWeight = FontWeight.Black,
+                                modifier = Modifier.clickable {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cb.setPrimaryClip(ClipData.newPlainText("Address", addr)); toast("Address copied")
+                                })
+                        } else Text("Join your ZeroTier network below to get an address.", color = Blanc.amber, fontSize = 11.sp)
+                    }
+                }
+                ZeroTierCard(::toast)
                 val hostCard: @Composable (Modifier) -> Unit = { mod ->
                     Card(mod, "HOST A WORLD") {
                         Text("Pick the instance, then tap Start. Open your world and choose Esc > Open to LAN > Start LAN World. A short code like 1A4S6 appears in the notification.", color = Blanc.dim, fontSize = 11.sp)
@@ -150,7 +169,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                     Card(mod, "JOIN A WORLD") {
                         OutlinedTextField(
                             codeText, { codeText = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("word-word-word-word-word") },
+                            placeholder = { Text("1A4S6 or 10.x.x.x:port") },
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None)
                         )
                         Pill("JOIN", true) { join(codeText) }
