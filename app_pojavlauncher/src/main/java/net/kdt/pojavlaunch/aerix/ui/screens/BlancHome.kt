@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -246,7 +248,23 @@ private val SERVER_TINTS = listOf(
 @Composable
 private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val saved = remember { net.kdt.pojavlaunch.aerix.servers.SavedServers.load(ctx).take(4) }
+    val saved = remember { net.kdt.pojavlaunch.aerix.servers.SavedServers.load(ctx).take(5) }
+    // Each server's own icon and player count, straight from its status ping (never bundled artwork).
+    val live = remember { androidx.compose.runtime.mutableStateMapOf<String, LiveServer>() }
+    LaunchedEffect(saved) {
+        saved.forEach { sv ->
+            launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val st = net.kdt.pojavlaunch.aerix.servers.ServerStatusClient.ping(net.kdt.pojavlaunch.aerix.servers.ServerAddress.parse(sv.address), null, 3500)
+                    val icon = st.favicon?.substringAfter("base64,", "")?.takeIf { it.isNotEmpty() }?.let {
+                        val b = android.util.Base64.decode(it, android.util.Base64.DEFAULT)
+                        android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
+                    }
+                    live[sv.id] = LiveServer(st.online, icon)
+                }
+            }
+        }
+    }
     Text("YOUR SERVERS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp, start = 2.dp))
     if (saved.isEmpty()) {
         val rm = if (wide) Modifier.weight(1f) else Modifier.height(56.dp)
@@ -256,7 +274,7 @@ private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> 
             contentAlignment = Alignment.Center
         ) { Text("+  Add your first server", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
     } else saved.forEachIndexed { i, sv ->
-        ServerRow(PopularServer(sv.name, sv.address, SERVER_TINTS[i % SERVER_TINTS.size]), if (wide) Modifier.weight(1f) else Modifier.height(48.dp)) { navigate(LauncherSection.SERVERS) }
+        ServerRow(PopularServer(sv.name, sv.address, SERVER_TINTS[i % SERVER_TINTS.size]), if (wide) Modifier.weight(1f) else Modifier.height(48.dp), live[sv.id]) { navigate(LauncherSection.SERVERS) }
     }
 }
 
@@ -279,21 +297,29 @@ private fun PromoCard(title: String, sub: String, action: String, colors: List<C
 }
 
 @Composable
-private fun ServerRow(s: PopularServer, modifier: Modifier, onClick: () -> Unit) {
+private class LiveServer(val online: Int?, val icon: androidx.compose.ui.graphics.ImageBitmap?)
+
+@Composable
+private fun ServerRow(s: PopularServer, modifier: Modifier, live: LiveServer? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier.fillMaxWidth().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).clickable(onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(s.colors)), contentAlignment = Alignment.Center) {
-            Text(s.name.take(1), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(s.colors)), contentAlignment = Alignment.Center) {
+            if (live?.icon != null) androidx.compose.foundation.Image(live.icon, s.name, Modifier.fillMaxSize())
+            else Text(s.name.take(1), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black)
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(s.name, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(s.address, color = Blanc.dim, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("\u203A", color = Blanc.dim, fontSize = 18.sp)
+        if (live?.online != null) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF3DDC84)))
+            Spacer(Modifier.width(5.dp))
+            Text("${live.online}", color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        } else Text("\u203A", color = Blanc.dim, fontSize = 18.sp)
     }
 }
 
