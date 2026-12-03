@@ -469,7 +469,7 @@ private fun RendererTabContent(activity: FragmentActivity) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Blanc Launcher v${BuildConfig.VERSION_NAME} \u2022 Built by entitybrian",
+                        text = "Blanc Launcher v${BuildConfig.VERSION_NAME} \u2022 Built by REMON",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = AerixSurface.textPrimary
@@ -1769,7 +1769,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
         contentPadding = PaddingValues(bottom = AerixSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AerixSpacing.md)
     ) {
-        // Card 1: Aerix Launcher + entitybrian + Discord (Screenshot 5 top card)
+        // Card 1: Blanc Launcher + REMON (Screenshot 5 top card)
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),

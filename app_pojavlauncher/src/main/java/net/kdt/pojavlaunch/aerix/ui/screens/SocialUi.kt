@@ -329,7 +329,7 @@ fun SocialTag(text: String, tint: Color = AerixThemeManager.currentAccent(), mod
 
 /**
  * Verified account badge:
- * - `(OWNER)` in crimson red (`entitybrian69@gmail.com`)
+ * - `(OWNER)` in crimson red (`owner@blanc.invalid`)
  * - `(CO-OWNER)` in sky blue (`kushaladhikari982648@gmail.com`)
  */
 @Composable

@@ -85,8 +85,8 @@ object AerixContribution {
 
     val members: List<ContributionMember> = listOf(
         ContributionMember(
-            id = "entitybrian",
-            name = "Entitybrian",
+            id = "remon",
+            name = "REMON",
             role = "Owner",
             title = "Developer / Programmer",
             roleColor = ownerRed,

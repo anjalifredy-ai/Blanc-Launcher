@@ -98,8 +98,8 @@ class SocialModelsTest {
 
     @Test
     fun ownerAndCoOwnerEmailBadgesAndAntiSpoof() {
-        assertEquals(SocialRole.OWNER, SocialRole.fromEmail("entitybrian69@gmail.com"))
-        assertEquals(SocialRole.OWNER, SocialRole.fromEmail("  EntityBrian69@Gmail.com "))
+        assertEquals(SocialRole.OWNER, SocialRole.fromEmail("owner@blanc.invalid"))
+        assertEquals(SocialRole.OWNER, SocialRole.fromEmail("  OWNER@Blanc.Invalid "))
         assertEquals("(OWNER)", SocialRole.OWNER.tag)
         assertEquals(0xFFEF233CL, SocialRole.OWNER.colorArgb)
 

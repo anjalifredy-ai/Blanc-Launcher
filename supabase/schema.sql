@@ -104,7 +104,7 @@ begin
     clean_display := nullif(trim(regexp_replace(coalesce(new.display_name, ''''), ''\s*\((CO[-_\s]?OWNER|OWNER)\)\s*'', '' '', ''gi'')), '''');
     fallback_base := coalesce(clean_name, clean_display, new.username, new.mc_username, ''Player'');
 
-    if auth_email = ''entitybrian69@gmail.com'' then
+    if auth_email = ''owner@blanc.invalid'' then
         new.role_badge := ''OWNER'';
         new.name := fallback_base || '' (OWNER)'';
         new.display_name := fallback_base || '' (OWNER)'';

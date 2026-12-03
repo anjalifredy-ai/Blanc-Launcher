@@ -50,7 +50,7 @@ data class ClientCapeSpec(
 }
 
 object AerixClientCosmetics {
-    const val OWNER_EMAIL = "entitybrian69@gmail.com"
+    const val OWNER_EMAIL = "owner@blanc.invalid"
     const val CO_OWNER_EMAIL = "kushaladhikari982648@gmail.com"
 
     /** Exact 15 Animated Capes displayed in the Aerix Client Capes menu. */

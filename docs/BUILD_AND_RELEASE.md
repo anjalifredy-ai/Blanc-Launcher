@@ -8,10 +8,10 @@ APK is only built when the owner asks for a release and confirms it.
 | | |
 |---|---|
 | Release tag | `debug-latest` (prerelease on GitHub Releases) |
-| Direct APK | `https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/debug-latest/Aerix-Nightly.apk` |
+| Direct APK | `https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/debug-latest/Aerix-Nightly.apk` |
 | Commit-stamped APK | `Aerix-Nightly-<commit>.apk` on the same release |
-| Checksum | `https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/debug-latest/Aerix-Nightly.apk.sha256` |
-| Build info | `https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/debug-latest/NIGHTLY_BUILD.txt` (commit, versionCode, sha256) |
+| Checksum | `https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/debug-latest/Aerix-Nightly.apk.sha256` |
+| Build info | `https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/debug-latest/NIGHTLY_BUILD.txt` (commit, versionCode, sha256) |
 | CI workflow | **Aerix Nightly (testing)** (`aerix-debug.yml`) |
 | CI artifact | `aerix-nightly-apk` |
 | Source | this branch (`version.properties` = `2.3.2`) |

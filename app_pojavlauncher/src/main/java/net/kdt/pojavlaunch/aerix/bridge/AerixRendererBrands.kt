@@ -36,7 +36,7 @@ object AerixRendererBrands {
         "com.entitybrian.emesis" to RendererBrand(
             name = "Emesis Renderer",
             description = "A super performative renderer only made to out match and out perform " +
-                "other renderers supporting all devices and versions made by Entitybrian",
+                "other renderers supporting all devices and versions made by Blanc",
             logoRes = R.drawable.aerix_logo_emesis
         ),
         "np.proton.renderer.powervr" to RendererBrand(

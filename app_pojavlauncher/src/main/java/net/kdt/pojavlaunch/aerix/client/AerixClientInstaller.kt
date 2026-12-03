@@ -43,7 +43,7 @@ data class ClientModEntry(
 object AerixClientInstaller {
 
     private const val USER_AGENT =
-        "entitybrian69-bit/Aerix-launcher/aerix-client (https://github.com/entitybrian69-bit/Aerix-launcher)"
+        "anjalifredy-ai/Blanc-Launcher/aerix-client (https://github.com/anjalifredy-ai/Blanc-Launcher)"
 
     // JVM defaults adapt to the actual heap and runtime. Do not force large fixed G1 regions
     // or blanket GC flags on mobile; preserve custom flags on existing instances.

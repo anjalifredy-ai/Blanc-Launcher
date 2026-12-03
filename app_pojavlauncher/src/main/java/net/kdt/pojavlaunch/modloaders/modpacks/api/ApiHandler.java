@@ -81,7 +81,7 @@ public class ApiHandler {
         conn.setInstanceFollowRedirects(headers == null || !headers.containsKey("x-api-key"));
         conn.setRequestProperty("Accept", "application/json");
         conn.setRequestProperty("User-Agent", "AerixLauncher/" + BuildConfig.VERSION_NAME +
-                " (+https://github.com/entitybrian69-bit/Aerix-launcher)");
+                " (+https://github.com/anjalifredy-ai/Blanc-Launcher)");
         addHeaders(conn, headers);
     }
 

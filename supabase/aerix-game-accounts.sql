@@ -118,7 +118,7 @@ begin
     if p_cape_id is null or p_cape_id not in ('crimson_sovereign','phantom_obsidian','blood_moon','inferno_dragon','crimson_storm','ender_vortex','aurora_drift','cyber_matrix','cosmic_nebula','glacier_shards','sakura_wind','golden_monarch','sculk_pulse','owner_crimson','coowner_celestial') then raise exception 'Unknown cape'; end if;
     if p_cape_id in ('owner_crimson','coowner_celestial') then
         select lower(email) into user_email from auth.users where id = uid and email_confirmed_at is not null;
-        if user_email is null or (p_cape_id = 'owner_crimson' and user_email <> 'entitybrian69@gmail.com') or (p_cape_id = 'coowner_celestial' and user_email <> 'kushaladhikari982648@gmail.com') then raise exception 'Cape is locked'; end if;
+        if user_email is null or (p_cape_id = 'owner_crimson' and user_email <> 'owner@blanc.invalid') or (p_cape_id = 'coowner_celestial' and user_email <> 'kushaladhikari982648@gmail.com') then raise exception 'Cape is locked'; end if;
     end if;
     update public.aerix_game_accounts set client_cape_id = p_cape_id where owner_id = uid;
     return found;

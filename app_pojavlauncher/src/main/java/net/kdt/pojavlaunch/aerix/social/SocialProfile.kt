@@ -23,7 +23,7 @@ import java.util.Locale
 /**
  * Official Aerix Launcher staff/founder role tags bound strictly to verified account emails.
  *
- * - `entitybrian69@gmail.com` -> `(OWNER)` in crimson red beside any name they choose.
+ * - `owner@blanc.invalid` -> `(OWNER)` in crimson red beside any name they choose.
  * - `kushaladhikari982648@gmail.com` -> `(CO-OWNER)` in sky blue beside any name they choose.
  */
 enum class SocialRole(
@@ -35,7 +35,7 @@ enum class SocialRole(
     OWNER(
         key = "OWNER",
         tag = "(OWNER)",
-        email = "entitybrian69@gmail.com",
+        email = "owner@blanc.invalid",
         colorArgb = 0xFFEF233CL // Crimson red
     ),
     CO_OWNER(

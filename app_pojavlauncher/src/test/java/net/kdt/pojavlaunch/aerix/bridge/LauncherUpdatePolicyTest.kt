@@ -13,7 +13,7 @@ class LauncherUpdatePolicyTest {
             add("assets", JsonArray().apply {
                 names.forEach { name -> add(JsonObject().apply {
                     addProperty("name", name); addProperty("size", 1024)
-                    addProperty("browser_download_url", url ?: "https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/$tag/$name")
+                    addProperty("browser_download_url", url ?: "https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/$tag/$name")
                     if (digest != null) addProperty("digest", digest)
                 }) }
             })
@@ -47,17 +47,17 @@ class LauncherUpdatePolicyTest {
         LauncherUpdatePolicy.release(metadata("Aerix-Launcher.apk", prerelease = true), false)
     }
     @Test fun onlyOfficialHttpsReleaseAssetsAreTrusted() {
-        assertTrue(LauncherUpdatePolicy.trustedAsset("https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/v1.1.4/Aerix-Launcher.apk"))
-        listOf("http://github.com/entitybrian69-bit/Aerix-launcher/releases/download/v1.1.4/app.apk",
-            "https://github.com.evil.example/entitybrian69-bit/Aerix-launcher/releases/download/v1.1.4/app.apk",
+        assertTrue(LauncherUpdatePolicy.trustedAsset("https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/v1.1.4/Aerix-Launcher.apk"))
+        listOf("http://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/v1.1.4/app.apk",
+            "https://github.com.evil.example/anjalifredy-ai/Blanc-Launcher/releases/download/v1.1.4/app.apk",
             "https://github.com/other/repo/releases/download/v1.1.4/app.apk",
-            "https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/../../other/app.apk",
-            "https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/%2e%2e/other/app.apk").forEach {
+            "https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/../../other/app.apk",
+            "https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/%2e%2e/other/app.apk").forEach {
             assertFalse(it, LauncherUpdatePolicy.trustedAsset(it))
         }
     }
     @Test(expected = IllegalArgumentException::class) fun wrongReleaseUrlIsRejected() {
-        LauncherUpdatePolicy.release(metadata("Aerix-Launcher.apk", url = "https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/v1.0.0/Aerix-Launcher.apk"), false)
+        LauncherUpdatePolicy.release(metadata("Aerix-Launcher.apk", url = "https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/v1.0.0/Aerix-Launcher.apk"), false)
     }
     @Test fun optionalSha256DigestIsPreserved() {
         val hash = "ab".repeat(32)

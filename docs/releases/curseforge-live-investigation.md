@@ -4,7 +4,7 @@ User's 1.3.4 screenshot still shows Discover → Mods → CurseForge → “Unab
 
 ## Live evidence
 
-[Metadata probe run 39406846815](https://github.com/entitybrian69-bit/Aerix-launcher/actions/runs/39406846815), source `35addb8dcc89e3f078fd14ca978f09a203973095`:
+[Metadata probe run 39406846815](https://github.com/anjalifredy-ai/Blanc-Launcher/actions/runs/39406846815), source `35addb8dcc89e3f078fd14ca978f09a203973095`:
 
 ```json
 {"build_key_present": false, "mirror_exact_search": {"result": "http_error", "status": 503}, "mirror_minimal_search": {"result": "http_error", "status": 503}, "official": {"result": "not_configured"}}
@@ -35,7 +35,7 @@ Compared the checked-in 1.1.2 baseline (`1a12183`), 1.3.3 release (`784c0a8`) an
 
 ### Live old-versus-new client comparison
 
-[Run 39408551801](https://github.com/entitybrian69-bit/Aerix-launcher/actions/runs/39408551801), comparison source `b19b2b2`:
+[Run 39408551801](https://github.com/anjalifredy-ai/Blanc-Launcher/actions/runs/39408551801), comparison source `b19b2b2`:
 
 ```json
 {"baseline_1_1_2":{"http_status":503,"valid_list":false},"current_1_3_4":{"valid_list":false},"release_1_3_3":{"http_status":503,"valid_list":false}}
@@ -53,7 +53,7 @@ Local Python regression suite: 7 tests passed. No launcher production code chang
 
 ## After user saved repository secret
 
-User confirmed saving a replacement secret. [Live verification run 39410404439](https://github.com/entitybrian69-bit/Aerix-launcher/actions/runs/39410404439), source `7f986a9`, reported:
+User confirmed saving a replacement secret. [Live verification run 39410404439](https://github.com/anjalifredy-ai/Blanc-Launcher/actions/runs/39410404439), source `7f986a9`, reported:
 
 ```json
 {"build_key_present":true,"mirror_exact_search":{"result":"http_error","status":503},"mirror_minimal_search":{"result":"http_error","status":503},"official":{"result":"http_error","status":403}}

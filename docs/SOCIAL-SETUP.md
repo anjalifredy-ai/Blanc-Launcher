@@ -38,9 +38,9 @@ Run them in this order, each time in **SQL Editor → New query → paste → Ru
 Raw links, tap any of them and use GitHub's copy icon:
 
 ```
-https://github.com/entitybrian69-bit/Aerix-launcher/raw/arena/e95bf452-aerix-launcher/supabase/step1-tables.sql
-https://github.com/entitybrian69-bit/Aerix-launcher/raw/arena/e95bf452-aerix-launcher/supabase/step2-functions.sql
-https://github.com/entitybrian69-bit/Aerix-launcher/raw/arena/e95bf452-aerix-launcher/supabase/step3-policies.sql
+https://github.com/anjalifredy-ai/Blanc-Launcher/raw/arena/e95bf452-aerix-launcher/supabase/step1-tables.sql
+https://github.com/anjalifredy-ai/Blanc-Launcher/raw/arena/e95bf452-aerix-launcher/supabase/step2-functions.sql
+https://github.com/anjalifredy-ai/Blanc-Launcher/raw/arena/e95bf452-aerix-launcher/supabase/step3-policies.sql
 ```
 
 Each one finishes with **Success. No rows returned.** Warnings about something already existing are
@@ -167,7 +167,7 @@ works with any email. Part 2 only adds the Google button on top.
 > that is a separate app ID and is not updated by this APK.
 
 1. Tap the APK link I send →
-   `https://github.com/entitybrian69-bit/Aerix-launcher/releases/download/debug-latest/Aerix-Nightly.apk`
+   `https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/debug-latest/Aerix-Nightly.apk`
 2. When Android says this same-package app is already installed, choose **Update / Install anyway**. Do **not**
    uninstall your normal **Aerix Launcher**. An older debug app under `net.kdt.pojavlaunch.debug` is a
    different package; keep it until you have imported any data you need.
