@@ -123,6 +123,11 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
             val l = live
             if (l != null && active.isNotEmpty() && wrealms.any { it.first == active && it.second != l }) {
                 wrealms = wrealms.map { if (it.first == active) it.first to l else it }; saveWorldRealms(context, wrealms)
+                val nm = active
+                launch(Dispatchers.IO) {
+                    val r = net.kdt.pojavlaunch.aerix.cloud.BlancCloud.publish(context, nm, l)
+                    if (r == "taken") withContext(Dispatchers.Main) { Toast.makeText(context, "${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(nm)}.blanc is already taken. Rename the realm.", Toast.LENGTH_LONG).show() }
+                }
             }
             status = withContext(Dispatchers.IO) { HostClient.status(context) }
             ports = withContext(Dispatchers.IO) { loadRealms(context).associate { r -> r.serverId to (runCatching { HostClient.store(context).get(r.serverId)?.frontPort }.getOrNull() ?: 25565) } }
@@ -183,6 +188,16 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
             PojavLaunchBridge.play(activity, direct)
             return
         }
+        if (RoomCode.decode(addr) == null && net.kdt.pojavlaunch.aerix.cloud.BlancCloud.validName(direct)) {
+            scope.launch {
+                val real = withContext(Dispatchers.IO) { net.kdt.pojavlaunch.aerix.cloud.BlancCloud.resolve(direct) }
+                if (real == null) toast("No live realm called ${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(direct)}.blanc") else {
+                    rememberJoined(context, direct); joined = joinedRealms(context)
+                    PojavLaunchBridge.play(activity, real)
+                }
+            }
+            return
+        }
         if (RoomCode.decode(addr) == null) { toast("Not a valid realm address. Example: myrealm-1A4S6.blanc"); return }
         val port = runCatching { ServerSocket(0).use { it.localPort } }.getOrDefault(25599)
         send(Intent(context, MultiplayerService::class.java).setAction(MultiplayerService.ACTION_JOIN)
@@ -212,6 +227,9 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                 val on = active == rn && live != null
                 Card(Modifier.fillMaxWidth(), rn.uppercase()) {
                     val shown = if (on) live else last.ifBlank { null }
+                    Text("${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(rn)}.blanc", color = Color(0xFFB7A9FF), fontSize = 15.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", "${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(rn)}.blanc")); toast("Copied") })
+                    Text("Stable name. Friends can always join with this while the realm is live.", color = Blanc.dim, fontSize = 11.sp)
                     if (shown != null) {
                         Text(shown, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black,
                             modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", shown)); toast("Copied") })
