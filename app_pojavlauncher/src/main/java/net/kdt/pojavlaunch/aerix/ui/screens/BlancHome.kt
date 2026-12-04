@@ -296,7 +296,6 @@ private fun PromoCard(title: String, sub: String, action: String, colors: List<C
     }
 }
 
-@Composable
 private class LiveServer(val online: Int?, val icon: androidx.compose.ui.graphics.ImageBitmap?)
 
 @Composable
