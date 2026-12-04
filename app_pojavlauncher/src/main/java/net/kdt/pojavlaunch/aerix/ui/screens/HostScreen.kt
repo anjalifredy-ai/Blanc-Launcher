@@ -517,6 +517,11 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
             }
             if (status.tunnel.isNotBlank() && shared.isNotEmpty()) Text("Tunnel: ${status.tunnel}", color = AerixSurface.textMuted, fontSize = 10.sp)
             Text("On this device: localhost:${server.frontPort}", color = AerixSurface.textMuted, fontSize = 10.sp)
+            // Always-available addresses, even when the internet tunnels are down.
+            val lan = remember { runCatching { localIp() }.getOrNull().orEmpty() }
+            if (lan.isNotEmpty()) Text("Same Wi-Fi or hotspot: $lan:${server.frontPort}", color = AerixSurface.textSecondary, fontSize = 11.sp)
+            val vpn = remember { runCatching { vpnIp() }.getOrNull().orEmpty() }
+            if (vpn.isNotEmpty()) Text("ZeroTier network: $vpn:${server.frontPort}", color = AerixSurface.textSecondary, fontSize = 11.sp)
         }
     }
 }

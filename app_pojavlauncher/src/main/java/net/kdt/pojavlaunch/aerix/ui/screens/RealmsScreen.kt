@@ -67,7 +67,7 @@ internal fun vpnIp(): String? = runCatching {
         .firstOrNull { it is java.net.Inet4Address }?.hostAddress
 }.getOrNull()
 
-private fun localIp(): String? = runCatching {
+internal fun localIp(): String? = runCatching {
     java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
         .flatMap { it.inetAddresses.toList() }
         .firstOrNull { it is java.net.Inet4Address && it.isSiteLocalAddress }?.hostAddress

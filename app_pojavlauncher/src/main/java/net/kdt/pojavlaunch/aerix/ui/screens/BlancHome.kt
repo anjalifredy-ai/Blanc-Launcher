@@ -248,7 +248,7 @@ private val SERVER_TINTS = listOf(
 @Composable
 private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val saved = remember { net.kdt.pojavlaunch.aerix.servers.SavedServers.load(ctx).take(5) }
+    val saved = remember { net.kdt.pojavlaunch.aerix.servers.SavedServers.load(ctx) }
     // Each server's own icon and player count, straight from its status ping (never bundled artwork).
     val live = remember { androidx.compose.runtime.mutableStateMapOf<String, LiveServer>() }
     LaunchedEffect(saved) {
@@ -273,8 +273,16 @@ private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> 
                 .clickable { navigate(LauncherSection.SERVERS) },
             contentAlignment = Alignment.Center
         ) { Text("+  Add your first server", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-    } else saved.forEachIndexed { i, sv ->
-        ServerRow(PopularServer(sv.name, sv.address, SERVER_TINTS[i % SERVER_TINTS.size]), if (wide) Modifier.weight(1f) else Modifier.height(48.dp), live[sv.id]) { navigate(LauncherSection.SERVERS) }
+    } else {
+        // Fixed-height rows in a scrolling list: any number of servers stays readable instead of being squeezed.
+        Column(
+            (if (wide) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            saved.forEachIndexed { i, sv ->
+                ServerRow(PopularServer(sv.name, sv.address, SERVER_TINTS[i % SERVER_TINTS.size]), Modifier.height(56.dp), live[sv.id]) { navigate(LauncherSection.SERVERS) }
+            }
+        }
     }
 }
 
