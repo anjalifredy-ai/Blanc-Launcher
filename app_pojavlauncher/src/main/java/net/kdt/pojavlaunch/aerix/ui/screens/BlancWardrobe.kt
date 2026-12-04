@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
@@ -88,24 +89,31 @@ fun BlancWardrobe(activity: FragmentActivity) {
     var offset by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     val saved = remember { PojavAccountBridge.loadSavedSkinPresets(context) }
-    val tabs = listOf("Library", "Saved", "Find player")
+    val tabs = listOf("Library", "Customize", "Saved", "Find player")
+    var cTone by remember { mutableIntStateOf(0) }
+    var cHair by remember { mutableIntStateOf(1) }
+    var cShirt by remember { mutableIntStateOf(0) }
+    var cPants by remember { mutableIntStateOf(0) }
+    var cAccent by remember { mutableIntStateOf(0) }
 
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_SHORT).show()
-    fun equipGenerated(n: Int) {
+    fun equipBitmap(id: String, label: String, make: () -> Bitmap) {
         val acc = account ?: run { toast("Add an account first"); return }
         busy = true
         Thread {
-            val file = File(PojavAccountBridge.skinsDirectory(), "blanc-$n.png")
-            val bmp = skinFor(n)
+            val file = File(PojavAccountBridge.skinsDirectory(), "$id.png")
+            val bmp = make()
             FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             val preview = PojavAccountBridge.renderSkinBodyPreview(bmp).asImageBitmap()
             activity.runOnUiThread {
-                PojavAccountBridge.equipSkinPreset(context, acc, AerixSkinPreset("blanc-$n", "Blanc #$n", file, preview)) { ok ->
+                PojavAccountBridge.equipSkinPreset(context, acc, AerixSkinPreset(id, label, file, preview)) { ok ->
                     busy = false; toast(if (ok) "Skin equipped" else "Could not equip skin")
                 }
             }
         }.start()
     }
+
+    fun equipGenerated(n: Int) = equipBitmap("blanc-$n", "Blanc #$n") { skinFor(n) }
 
     Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x448B5CF6), Color.Transparent), radius = 900f))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -154,7 +162,36 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 }
                             }
                         }
-                        1 -> LazyVerticalGrid(
+                        1 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Build your own look. Pick every part, then Equip.", color = Blanc.dim, fontSize = 12.sp)
+                            val rows = listOf(
+                                Triple("Skin tone", tones, cTone), Triple("Hair", hairs, cHair), Triple("Shirt", shirts, cShirt),
+                                Triple("Pants", pants, cPants), Triple("Accent", accents, cAccent)
+                            )
+                            rows.forEachIndexed { r, (label, list, cur) ->
+                                Text(label, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    list.forEachIndexed { i, c ->
+                                        Box(
+                                            Modifier.size(34.dp).clip(CircleShape).background(Color(c))
+                                                .border(BorderStroke(if (i == cur) 2.5.dp else 1.dp, if (i == cur) Blanc.violet else Blanc.line), CircleShape)
+                                                .clickable { when (r) { 0 -> cTone = i; 1 -> cHair = i; 2 -> cShirt = i; 3 -> cPants = i; else -> cAccent = i } }
+                                        )
+                                    }
+                                }
+                            }
+                            val custom = { PojavAccountBridge.generateSkinBitmap(tones[cTone], hairs[cHair], 0xFF1B2A41.toInt(), shirts[cShirt], accents[cAccent], shirts[cShirt], pants[cPants], 0xFF222222.toInt()) }
+                            val prev = remember(cTone, cHair, cShirt, cPants, cAccent) { PojavAccountBridge.renderSkinBodyPreview(custom()).asImageBitmap() }
+                            Image(prev, null, Modifier.height(170.dp).fillMaxWidth(), contentScale = ContentScale.Fit)
+                            Text(
+                                if (busy) "..." else "EQUIP THIS LOOK", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
+                                modifier = Modifier.clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) {
+                                    equipBitmap("blanc-custom-$cTone$cHair$cShirt$cPants$cAccent", "My look", custom)
+                                }.padding(horizontal = 28.dp, vertical = 12.dp)
+                            )
+                            Spacer(Modifier.height(60.dp))
+                        }
+                        2 -> LazyVerticalGrid(
                             columns = GridCells.Adaptive(92.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {

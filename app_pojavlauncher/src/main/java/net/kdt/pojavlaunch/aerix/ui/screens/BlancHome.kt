@@ -97,7 +97,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
 
     val features: @Composable (Modifier) -> Unit = { mod ->
         Row(mod, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NewsTile("COSMETICS", "1000+ looks", listOf(Color(0xFF7B2FF7), Color(0xFFC084FC)), Modifier.weight(1f)) { navigate(LauncherSection.WARDROBE) }
+            NewsTile("COSMETICS", "Build your look", listOf(Color(0xFF7B2FF7), Color(0xFFC084FC)), Modifier.weight(1f)) { navigate(LauncherSection.WARDROBE) }
             NewsTile("REALMS", "Join anytime", listOf(Color(0xFF2B5BE0), Color(0xFF7C9CFF)), Modifier.weight(1f)) { navigate(LauncherSection.REALMS) }
             NewsTile("HOSTING", "Own server", listOf(Color(0xFF4B1FA8), Color(0xFF8B5CF6)), Modifier.weight(1f)) { navigate(LauncherSection.HOST) }
             Column(
@@ -123,7 +123,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
             if (maxWidth >= 560.dp) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1.6f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Hero(selected, account, Modifier.weight(1f).fillMaxWidth(), play, editionSwitch, { navigate(LauncherSection.VERSIONS) }, addProfile)
+                        Hero(selected, account, Modifier.weight(1f).fillMaxWidth(), play, editionSwitch, { navigate(LauncherSection.INSTANCE_SELECTOR) }, addProfile)
                         ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(38.dp), pickInstance, addProfile)
                         features(Modifier.fillMaxWidth().height(80.dp))
                     }
@@ -146,7 +146,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                 }
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Hero(selected, account, Modifier.fillMaxWidth().height(300.dp), play, editionSwitch, { navigate(LauncherSection.VERSIONS) }, addProfile)
+                    Hero(selected, account, Modifier.fillMaxWidth().height(300.dp), play, editionSwitch, { navigate(LauncherSection.INSTANCE_SELECTOR) }, addProfile)
                     ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(40.dp), pickInstance, addProfile)
                     features(Modifier.fillMaxWidth().height(84.dp))
                     PromoCard("Blanc Realms", "Play with friends anytime", "JOIN", listOf(Color(0xFF3B1FA8), Color(0xFF6D3FF0)), Modifier.height(56.dp)) { navigate(LauncherSection.REALMS) }
