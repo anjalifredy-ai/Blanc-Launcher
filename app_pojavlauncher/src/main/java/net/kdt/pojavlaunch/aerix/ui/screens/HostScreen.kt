@@ -424,9 +424,54 @@ private fun HostDetail(initial: HostedServer, globalStatus: HostStatus, logoRevi
 @Composable
 private fun AddressCard(server: HostedServer, status: HostStatus) {
     val context = LocalContext.current
+    var e4 by remember(server.id) { mutableStateOf<String?>(null) }
+    var e4Busy by remember { mutableStateOf(false) }
+    LaunchedEffect(server.id) {
+        while (true) {
+            e4 = withContext(Dispatchers.IO) {
+                runCatching {
+                    var a: String? = null
+                    HostClient.consoleTail(context, server.id, 64 * 1024).lineSequence().forEach { l ->
+                        if (net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.endedEvent(l)) a = null
+                        net.kdt.pojavlaunch.aerix.worldshare.WorldSharePolicy.addressEvent(l)?.let { a = it }
+                    }
+                    a
+                }.getOrNull()
+            }
+            kotlinx.coroutines.delay(3000)
+        }
+    }
     Surface(shape = RoundedCornerShape(14.dp), color = Blanc.card, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Join address", color = AerixSurface.textMuted, fontSize = 11.sp)
+            Text("Join address 1: e4mc.link (fast)", color = AerixSurface.textMuted, fontSize = 11.sp)
+            val fast = e4
+            if (fast != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(fast, color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cb.setPrimaryClip(ClipData.newPlainText("Minecraft server address", fast))
+                        Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show()
+                    }) { Text("Copy") }
+                }
+            } else if (server.software == net.kdt.pojavlaunch.aerix.hosting.ServerSoftware.FABRIC) {
+                Text("Not active yet. Add e4mc to this Fabric server, then restart it.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                TextButton(enabled = !e4Busy, onClick = {
+                    e4Busy = true
+                    Thread {
+                        val msg = runCatching {
+                            kotlinx.coroutines.runBlocking {
+                                net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", server.mcVersion, HostClient.store(context).dir(server.id))
+                            }
+                            "e4mc added. Restart the server."
+                        }.getOrElse { "Could not add e4mc: ${it.message}" }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { e4Busy = false; Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+                    }.start()
+                }) { Text(if (e4Busy) "Adding..." else "ADD E4MC") }
+            } else {
+                Text("e4mc needs a Fabric server. Paper can't use it. Create the server with Fabric to get this address.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+            }
+            Text("Join address 2: bore.pub (slower)", color = AerixSurface.textMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             val shared = status.publicAddress
             if (shared.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
