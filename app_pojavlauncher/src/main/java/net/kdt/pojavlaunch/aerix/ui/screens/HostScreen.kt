@@ -441,8 +441,33 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
             kotlinx.coroutines.delay(3000)
         }
     }
+    // Keep the server's stable name.blanc pointing at its newest address (fast e4mc one if there is one, else bore).
+    val best = e4 ?: status.publicAddress.takeIf { it.isNotEmpty() }
+    var cloudNote by remember(server.id) { mutableStateOf("") }
+    LaunchedEffect(server.id, best) {
+        if (best != null) cloudNote = withContext(Dispatchers.IO) {
+            when (net.kdt.pojavlaunch.aerix.cloud.BlancCloud.publish(context, server.name, best)) {
+                "taken" -> "Name taken. Rename the server to get its .blanc name."
+                null -> ""
+                else -> "ok"
+            }
+        }
+    }
     Surface(shape = RoundedCornerShape(14.dp), color = Blanc.card, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (cloudNote == "ok") {
+                val stable = "${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(server.name)}.blanc"
+                Text("Stable name (never changes)", color = AerixSurface.textMuted, fontSize = 11.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stable, color = AerixSurface.textPrimary, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cb.setPrimaryClip(ClipData.newPlainText("Minecraft server name", stable))
+                        Toast.makeText(context, "Name copied", Toast.LENGTH_SHORT).show()
+                    }) { Text("Copy") }
+                }
+                Text("Friends paste this in Realms > JOIN A REALM.", color = AerixSurface.textSecondary, fontSize = 11.sp)
+            } else if (cloudNote.isNotEmpty()) Text(cloudNote, color = AerixSurface.textSecondary, fontSize = 11.sp)
             Text("Join address 1: e4mc.link (fast)", color = AerixSurface.textMuted, fontSize = 11.sp)
             val fast = e4
             if (fast != null) {
