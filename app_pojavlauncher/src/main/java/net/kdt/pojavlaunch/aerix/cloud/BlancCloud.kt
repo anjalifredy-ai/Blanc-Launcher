@@ -40,4 +40,31 @@ object BlancCloud {
 
     /** The realm's latest address, or null if the name is unknown or we are offline. */
     fun resolve(name: String): String? = rpc("blanc_resolve", JSONObject().put("p_name", slug(name)))
+
+    class PublicServer(val name: String, val address: String)
+
+    /** Opt this name in or out of the public list shown on every player's Home. */
+    fun setListed(c: Context, name: String, listed: Boolean): String? =
+        rpc("blanc_set_listed", JSONObject().put("p_name", slug(name)).put("p_token", token(c)).put("p_listed", listed))
+
+    /** Servers that opted in and were online recently. Empty when offline. */
+    fun list(): List<PublicServer> = runCatching {
+        val raw = rpcRaw("blanc_list", JSONObject()) ?: return@runCatching emptyList()
+        val a = org.json.JSONArray(raw)
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            val n = o.optString("name"); val ad = o.optString("address")
+            if (n.isNotEmpty() && ad.isNotEmpty()) PublicServer(n, ad) else null
+        }
+    }.getOrDefault(emptyList())
+
+    private fun rpcRaw(fn: String, body: JSONObject): String? = runCatching {
+        val c = URL("$URL_BASE/rest/v1/rpc/$fn").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"; c.connectTimeout = 6000; c.readTimeout = 8000; c.doOutput = true
+        c.setRequestProperty("apikey", KEY); c.setRequestProperty("Authorization", "Bearer $KEY")
+        c.setRequestProperty("Content-Type", "application/json")
+        c.outputStream.use { it.write(body.toString().toByteArray()) }
+        if (c.responseCode !in 200..299) return@runCatching null
+        c.inputStream.bufferedReader().readText()
+    }.getOrNull()
 }

@@ -453,9 +453,24 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
             }
         }
     }
+    // Public listing: opt-in, and a heartbeat every 2 minutes keeps it on other players' Home while the server is up.
+    val listPrefs = remember { context.getSharedPreferences("blanc_cloud", Context.MODE_PRIVATE) }
+    var listed by remember(server.id) { mutableStateOf(listPrefs.getBoolean("listed_" + server.id, false)) }
+    LaunchedEffect(server.id, best, listed, cloudNote) {
+        if (best != null && cloudNote == "ok") {
+            withContext(Dispatchers.IO) { net.kdt.pojavlaunch.aerix.cloud.BlancCloud.setListed(context, server.name, listed) }
+            while (listed) {
+                kotlinx.coroutines.delay(120_000)
+                withContext(Dispatchers.IO) { net.kdt.pojavlaunch.aerix.cloud.BlancCloud.publish(context, server.name, best) }
+            }
+        }
+    }
     Surface(shape = RoundedCornerShape(14.dp), color = Blanc.card, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (cloudNote == "ok") {
+                SettingSwitch("Show on everyone's Home", "Other Blanc players see ${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(server.name)}.blanc and can join in one tap while your server is online.", listed) {
+                    listed = it; listPrefs.edit().putBoolean("listed_" + server.id, it).apply()
+                }
                 val stable = "${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(server.name)}.blanc"
                 Text("Stable name (never changes)", color = AerixSurface.textMuted, fontSize = 11.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {

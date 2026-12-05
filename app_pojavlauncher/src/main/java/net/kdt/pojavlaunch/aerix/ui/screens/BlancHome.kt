@@ -266,21 +266,38 @@ private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> 
         }
     }
     Text("YOUR SERVERS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp, start = 2.dp))
-    if (saved.isEmpty()) {
-        val rm = if (wide) Modifier.weight(1f) else Modifier.height(56.dp)
-        Box(
-            rm.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(14.dp))
-                .clickable { navigate(LauncherSection.SERVERS) },
-            contentAlignment = Alignment.Center
-        ) { Text("+  Add your first server", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-    } else {
-        // Fixed-height rows in a scrolling list: any number of servers stays readable instead of being squeezed.
-        Column(
-            (if (wide) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+    // Servers other Blanc players chose to list publicly (name.blanc, kept fresh by their heartbeat).
+    val pub = remember { androidx.compose.runtime.mutableStateListOf<net.kdt.pojavlaunch.aerix.cloud.BlancCloud.PublicServer>() }
+    LaunchedEffect(Unit) {
+        val got = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { net.kdt.pojavlaunch.aerix.cloud.BlancCloud.list() }
+        pub.clear(); pub.addAll(got)
+    }
+    Column(
+        (if (wide) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (saved.isEmpty()) {
+            Box(
+                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(14.dp))
+                    .clickable { navigate(LauncherSection.SERVERS) },
+                contentAlignment = Alignment.Center
+            ) { Text("+  Add your first server", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+        } else {
             saved.forEachIndexed { i, sv ->
                 ServerRow(PopularServer(sv.name, sv.address, SERVER_TINTS[i % SERVER_TINTS.size]), Modifier.height(56.dp), live[sv.id]) { navigate(LauncherSection.SERVERS) }
+            }
+        }
+        if (pub.isNotEmpty()) {
+            Text("PUBLIC SERVERS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
+            pub.forEachIndexed { i, ps ->
+                ServerRow(PopularServer(ps.name + ".blanc", ps.address, SERVER_TINTS[(i + 2) % SERVER_TINTS.size]), Modifier.height(56.dp), null) {
+                    val cur = net.kdt.pojavlaunch.aerix.servers.SavedServers.load(ctx)
+                    if (cur.none { it.address.equals(ps.address, true) }) {
+                        net.kdt.pojavlaunch.aerix.servers.SavedServers.save(ctx, cur + net.kdt.pojavlaunch.aerix.servers.SavedServer(net.kdt.pojavlaunch.aerix.servers.SavedServers.newId(), ps.name + ".blanc", ps.address))
+                        android.widget.Toast.makeText(ctx, "Added " + ps.name + ".blanc to your servers", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    navigate(LauncherSection.SERVERS)
+                }
             }
         }
     }
