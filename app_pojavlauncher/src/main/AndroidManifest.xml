@@ -55,6 +55,7 @@
         android:networkSecurityConfig="@xml/netconfig"
         android:enableOnBackInvokedCallback="false"
         tools:ignore="UnusedAttribute">
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/blanc_admob_app_id" />
         <activity
             android:name="net.kdt.pojavlaunch.MissingStorageActivity"
             android:exported="false"

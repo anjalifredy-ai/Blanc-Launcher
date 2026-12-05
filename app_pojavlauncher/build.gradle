@@ -457,6 +457,8 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
     implementation 'androidx.datastore:datastore-preferences:1.1.1'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    // Loading-screen banner (Google test ids until real ones are put in res/values/blanc_ads.xml).
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
 
 
     implementation 'javax.annotation:javax.annotation-api:1.3.2'

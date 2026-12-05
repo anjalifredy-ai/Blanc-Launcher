@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google's public TEST ids: they show clearly marked test ads and never earn money.
+         For real ads, replace both with your own AdMob App ID and Banner Ad Unit ID. -->
+    <string name="blanc_admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="blanc_admob_banner_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
+</resources>

@@ -550,6 +550,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             // and the Aerix menu button stay usable and visible the whole time.
             net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.attach(mControlLayout);
         }
+        if (mControlLayout != null) net.kdt.pojavlaunch.aerix.ads.BlancAds.attach(mControlLayout);
     }
 
     @Override
@@ -674,6 +675,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         // Nothing of ours outlives the activity: if the player backs out during the boot, the
         // wallpaper goes with the screen.
         net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.detach();
+        net.kdt.pojavlaunch.aerix.ads.BlancAds.detach();
         if (mAerixClientOverlay != null) mAerixClientOverlay.onHostDestroy();
         // The loopback endpoint that gave the game its profile and skin is done with the game.
         net.kdt.pojavlaunch.aerix.bridge.AerixSkinServer.stop();
@@ -994,6 +996,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         updateFpsViewVisibility();
         // The game window is here: the wallpaper, and anything decoding it, goes now.
         net.kdt.pojavlaunch.aerix.loading.AerixLoadingWallpaper.detach();
+        net.kdt.pojavlaunch.aerix.ads.BlancAds.detach();
         if (mAerixClientOverlay != null) mAerixClientOverlay.onGlWindowReady();
     }
 
