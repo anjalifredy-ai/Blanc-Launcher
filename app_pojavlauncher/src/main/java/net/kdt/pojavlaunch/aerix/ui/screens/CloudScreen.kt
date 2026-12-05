@@ -1,0 +1,143 @@
+package net.kdt.pojavlaunch.aerix.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.kdt.pojavlaunch.aerix.cloud.CloudServer
+import net.kdt.pojavlaunch.aerix.cloud.CloudState
+import net.kdt.pojavlaunch.aerix.cloud.PteroClient
+import net.kdt.pojavlaunch.aerix.ui.LauncherSection
+
+private const val PREFS = "blanc_cloud_panel"
+
+/** Your own cloud servers (any host that runs a Pterodactyl panel): list, start, stop, console, address. */
+@Composable
+fun CloudScreen(navigate: (LauncherSection) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val scope = rememberCoroutineScope()
+    var url by remember { mutableStateOf(prefs.getString("url", "").orEmpty()) }
+    var key by remember { mutableStateOf(prefs.getString("key", "").orEmpty()) }
+    var servers by remember { mutableStateOf<List<CloudServer>>(emptyList()) }
+    var connected by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val states = remember { mutableStateMapOf<String, CloudState>() }
+    val logs = remember { mutableStateMapOf<String, String>() }
+    val cmds = remember { mutableStateMapOf<String, String>() }
+
+    fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
+    fun connect() {
+        busy = true
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching { val b = PteroClient.normalize(url); b to PteroClient.list(b, key.trim()) }
+            }
+            busy = false
+            r.onSuccess { (b, l) ->
+                url = b; servers = l; connected = true
+                prefs.edit().putString("url", b).putString("key", key.trim()).apply()
+                if (l.isEmpty()) toast("Connected, but this account has no servers")
+            }.onFailure { connected = false; toast(it.message ?: "Could not connect") }
+        }
+    }
+    LaunchedEffect(Unit) { if (url.isNotEmpty() && key.isNotEmpty()) connect() }
+    LaunchedEffect(connected, servers) {
+        while (connected) {
+            servers.forEach { sv ->
+                withContext(Dispatchers.IO) { runCatching { PteroClient.state(url, key, sv.id) }.getOrNull() }?.let { states[sv.id] = it }
+            }
+            delay(5000)
+        }
+    }
+    fun act(id: String, what: () -> Unit) {
+        scope.launch { withContext(Dispatchers.IO) { runCatching(what) }.onFailure { toast(it.message ?: "Failed") } }
+    }
+    fun copy(t: String) {
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", t)); toast("Copied")
+    }
+
+    Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x448B5CF6), Color.Transparent), radius = 900f))) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
+                Text("BLANC CLOUD", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
+                Text("Your cloud servers", color = Blanc.ivory, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text("Connect your own account on a Minecraft host that uses a Pterodactyl panel. Start, stop and manage your server from here.", color = Blanc.dim, fontSize = 11.sp)
+            }
+            if (!connected) Card(Modifier.fillMaxWidth(), "CONNECT YOUR PANEL") {
+                OutlinedTextField(url, { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("https://panel.yourhost.com") })
+                OutlinedTextField(key, { key = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("API key (ptlc_...)") }, visualTransformation = PasswordVisualTransformation())
+                Text("Get the key in your panel: Account > API Credentials. The key stays on this phone and is only sent to your panel.", color = Blanc.dim, fontSize = 11.sp)
+                Pill(if (busy) "CONNECTING..." else "CONNECT", true) { if (!busy && url.isNotBlank() && key.isNotBlank()) connect() }
+            } else {
+                servers.forEach { sv ->
+                    val st = states[sv.id]
+                    val on = st?.state == "running"
+                    Card(Modifier.fillMaxWidth(), sv.name.uppercase()) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Box(Modifier.size(9.dp).clip(CircleShape).background(if (on) Color(0xFF3DDC84) else if (st == null) Blanc.dim else Color(0xFFFFB454)))
+                            Text("  " + (st?.state ?: "checking...") + (if (on && st != null) "  ·  ${st.memoryMb} MB" else ""), color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        if (sv.address.isNotEmpty()) Text(sv.address, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable { copy(sv.address) })
+                        Pill(if (on) "STOP" else "START", !on) { act(sv.id) { PteroClient.power(url, key, sv.id, if (on) "stop" else "start") } }
+                        Pill("RESTART", false) { act(sv.id) { PteroClient.power(url, key, sv.id, "restart") } }
+                        OutlinedTextField(cmds[sv.id].orEmpty(), { cmds[sv.id] = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Console command (say hi, op Steve)") })
+                        Pill("SEND COMMAND", false) {
+                            val c = cmds[sv.id].orEmpty().trim()
+                            if (c.isNotEmpty()) { act(sv.id) { PteroClient.command(url, key, sv.id, c) }; cmds[sv.id] = "" }
+                        }
+                        Pill(if (logs.containsKey(sv.id)) "REFRESH LOG" else "SHOW LOG", false) {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { runCatching { PteroClient.log(url, key, sv.id) } }
+                                    .onSuccess { logs[sv.id] = it }.onFailure { toast(it.message ?: "Could not read the log") }
+                            }
+                        }
+                        logs[sv.id]?.let { Text(it, color = Blanc.ivory, fontSize = 10.sp, fontFamily = FontFamily.Monospace) }
+                    }
+                }
+                Pill("DISCONNECT", false) {
+                    connected = false; servers = emptyList(); states.clear(); logs.clear(); key = ""
+                    prefs.edit().remove("key").apply()
+                }
+            }
+            Text("Blanc only talks to a panel you connect yourself. It never creates accounts or servers for you.", color = Blanc.dim, fontSize = 10.sp)
+        }
+    }
+}

@@ -204,6 +204,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                             LauncherSection.WARDROBE -> net.kdt.pojavlaunch.aerix.ui.screens.BlancWardrobe(activity)
                             LauncherSection.VERSIONS -> net.kdt.pojavlaunch.aerix.ui.screens.BlancVersions(activity, navigate)
                             LauncherSection.REALMS -> net.kdt.pojavlaunch.aerix.ui.screens.RealmsScreen(activity, navigate)
+                            LauncherSection.CLOUD -> net.kdt.pojavlaunch.aerix.ui.screens.CloudScreen(navigate)
             LauncherSection.MULTIPLAYER -> net.kdt.pojavlaunch.aerix.ui.screens.MultiplayerScreen(activity, navigate)
                             LauncherSection.MODPACKS -> ModpacksScreen(navigate)
                             LauncherSection.SOCIALS -> SocialsScreen(activity) { AerixNav.finishTo(LauncherSection.HOME) }
