@@ -50,9 +50,16 @@ object FalixClient {
         return (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             val id = idOf(o); if (id.isEmpty()) return@mapNotNull null
-            CloudServer(id, o.optString("name", "Server"), addressOf(o))
+            CloudServer(id, o.optString("name", "Server"), addressOf(o).ifEmpty { portsAddress(key, id) })
         }
     }
+
+    /** Public join address from GET /servers/{id}/ports ("display_address"), or empty if unavailable. */
+    private fun portsAddress(key: String, id: String): String = runCatching {
+        val d = JSONObject(call(key, "GET", "/servers/$id/ports")).opt("data")
+        val arr = when (d) { is JSONArray -> d; is JSONObject -> d.optJSONArray("items") ?: d.optJSONArray("ports") ?: JSONArray(); else -> JSONArray() }
+        (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("display_address")?.takeIf { a -> a.isNotEmpty() && a != "null" } }.firstOrNull().orEmpty()
+    }.getOrDefault("")
 
     fun state(key: String, id: String): CloudState {
         val d = JSONObject(call(key, "GET", "/servers/$id/status")).opt("data")
