@@ -15,7 +15,7 @@ public final class HostedServer {
     public String mcVersion = "";
     public boolean onlineMode = true;
     public int maxPlayers = 10;
-    public int ramMb = 2048;
+    public int ramMb = 1280;
     /** Port players (or the tunnel) connect to. Held by the always-on listener. */
     public int frontPort = 25565;
     /** Loopback port the real server binds to while awake. */

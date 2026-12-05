@@ -34,6 +34,8 @@ public final class LaunchPlanner {
         // the start time on a phone). Unknown flags on a given runtime are ignored instead of stopping the JVM.
         plan.jvmArgs.add("-XX:+IgnoreUnrecognizedVMOptions");
         plan.jvmArgs.add("-Xshare:auto");
+        // Minecraft's hardware probe (oshi/JNA) trips over the launcher's own older JNA library and spams the log.
+        plan.jvmArgs.add("-Djna.nosys=true");
     }
 
     /** The plan for running the installed server in [dir]. Throws if the install is missing or unrecognised. */
