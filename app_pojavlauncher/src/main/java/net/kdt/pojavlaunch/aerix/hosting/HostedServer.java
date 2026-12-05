@@ -29,6 +29,8 @@ public final class HostedServer {
     public int viewDistance = 6;
     public String seed = "";
     public boolean autoSleep = true;
+    /** Freeze the idle server in memory (instant wake) instead of stopping it (about a minute to start). */
+    public boolean fastSleep = true;
     public int idleMinutes = 5;
     public boolean tunnelEnabled = true;
     public String relayHost = "bore.pub";
@@ -64,6 +66,7 @@ public final class HostedServer {
         o.addProperty("viewDistance", viewDistance);
         o.addProperty("seed", seed);
         o.addProperty("autoSleep", autoSleep);
+        o.addProperty("fastSleep", fastSleep);
         o.addProperty("idleMinutes", idleMinutes);
         o.addProperty("tunnelEnabled", tunnelEnabled);
         o.addProperty("relayHost", relayHost);
@@ -98,6 +101,7 @@ public final class HostedServer {
         s.viewDistance = num(o, "viewDistance", s.viewDistance);
         s.seed = str(o, "seed", s.seed);
         s.autoSleep = bool(o, "autoSleep", s.autoSleep);
+        s.fastSleep = bool(o, "fastSleep", s.fastSleep);
         s.idleMinutes = num(o, "idleMinutes", s.idleMinutes);
         s.tunnelEnabled = bool(o, "tunnelEnabled", s.tunnelEnabled);
         s.relayHost = str(o, "relayHost", s.relayHost);

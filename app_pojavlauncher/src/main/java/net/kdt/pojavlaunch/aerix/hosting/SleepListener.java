@@ -31,6 +31,9 @@ public final class SleepListener {
     public interface Host {
         /** A player tried to join while the server was not running. Return true if a start was begun. */
         boolean onWakeRequested(String playerName);
+
+        /** True when a joining player should be held for a moment (the server wakes in about a second) instead of kicked. */
+        default boolean holdLogin() { return false; }
     }
 
     /** Text and numbers shown in the server list while the server is not running. */
@@ -164,7 +167,7 @@ public final class SleepListener {
         if (handshake.nextState == 1) {
             answerStatus(in, out, handshake.protocol);
         } else if (handshake.nextState == 2 || handshake.nextState == 3) {
-            answerLogin(in, out);
+            answerLogin(in, out, first, client);
         }
     }
 
@@ -184,7 +187,7 @@ public final class SleepListener {
         }
     }
 
-    private void answerLogin(InputStream in, OutputStream out) throws IOException {
+    private void answerLogin(InputStream in, OutputStream out, McProtocol.Frame handshakeFrame, Socket client) throws IOException {
         McProtocol.Frame loginStart = McProtocol.readFrame(in);
         String name = "player";
         if (loginStart != null && loginStart.id == 0x00) {
@@ -193,12 +196,40 @@ public final class SleepListener {
             } catch (IOException ignored) {}
         }
         String kick;
+        boolean hold;
         if (mode == Mode.STARTING) {
             kick = info.startingKick;
+            hold = host.holdLogin();
         } else {
             boolean began = false;
             try { began = host.onWakeRequested(name); } catch (RuntimeException ignored) {}
             kick = began ? info.sleepingKick : info.startingKick;
+            hold = began && host.holdLogin();
+        }
+        if (hold && loginStart != null) {
+            // Fast wake: keep this very login waiting, then replay it to the server the moment it answers.
+            long end = System.currentTimeMillis() + 12_000;
+            while (running && mode != Mode.RELAY && System.currentTimeMillis() < end) {
+                try { Thread.sleep(80); } catch (InterruptedException e) { return; }
+            }
+            if (mode == Mode.RELAY) {
+                Socket upstream = new Socket();
+                try {
+                    upstream.setTcpNoDelay(true);
+                    upstream.connect(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), relayPort), 2000);
+                    OutputStream up = upstream.getOutputStream();
+                    up.write(McProtocol.packet(handshakeFrame.id, handshakeFrame.payload));
+                    up.write(McProtocol.packet(loginStart.id, loginStart.payload));
+                    up.flush();
+                    client.setSoTimeout(0);
+                    client.setKeepAlive(true);
+                    relays.incrementAndGet();
+                    try { pipe(client, upstream); } finally { relays.decrementAndGet(); }
+                    return;
+                } catch (IOException notReady) {
+                    closeQuietly(upstream);
+                }
+            }
         }
         out.write(McProtocol.loginDisconnect(kick));
         out.flush();

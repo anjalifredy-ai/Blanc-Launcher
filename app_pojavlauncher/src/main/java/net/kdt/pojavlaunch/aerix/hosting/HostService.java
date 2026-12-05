@@ -66,6 +66,9 @@ public class HostService extends Service implements SleepListener.Host {
     private boolean installing;
     private boolean detachWhenStopped;
     private boolean stopAskedByUs;
+    /** The server process is paused (SIGSTOP) in memory: zero CPU, instant resume when someone joins. */
+    private boolean frozen;
+    private volatile boolean thawing;
     private long stateSince;
     private long lastPlayerPoll;
     private ServiceConnection jvmConnection;
@@ -229,10 +232,88 @@ public class HostService extends Service implements SleepListener.Host {
     @Override
     public boolean onWakeRequested(String playerName) {
         synchronized (lock) {
+            if (frozen && HostStatus.SLEEPING.equals(status.state)) {
+                thaw();
+                return true;
+            }
             if (!HostStatus.SLEEPING.equals(status.state) || jvmActive || installing) return false;
             beginStart();
         }
         return true;
+    }
+
+    @Override
+    public boolean holdLogin() { return thawing; }
+
+    private int serverPid() {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am == null) return -1;
+            for (android.app.ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses()) {
+                if (p.processName != null && p.processName.endsWith(":serverjvm")) return p.pid;
+            }
+        } catch (RuntimeException ignored) {
+            // Falls back to a normal stop.
+        }
+        return -1;
+    }
+
+    /** Called with the lock held. Pauses the idle server instead of stopping it. Returns false if that is not possible. */
+    private boolean freeze() {
+        int pid = serverPid();
+        if (pid <= 0) return false;
+        try {
+            Process.sendSignal(pid, 19); // SIGSTOP
+        } catch (RuntimeException e) {
+            return false;
+        }
+        frozen = true;
+        if (listener != null) listener.setSleeping();
+        idle.reset();
+        status.players = -1;
+        setState(HostStatus.SLEEPING, "Sleeping. Wakes in about a second when someone joins.");
+        return true;
+    }
+
+    /** Called with the lock held. Resumes a paused server and switches to relay as soon as it answers. */
+    private void thaw() {
+        final HostedServer s = server;
+        int pid = serverPid();
+        if (pid > 0) {
+            try { Process.sendSignal(pid, 18); } catch (RuntimeException ignored) {} // SIGCONT
+        }
+        frozen = false;
+        thawing = true;
+        stateSince = System.currentTimeMillis();
+        setState(HostStatus.STARTING, "Waking up...");
+        if (listener != null) listener.setStarting();
+        work.execute(() -> {
+            try {
+                for (int i = 0; i < 60 && s != null; i++) {
+                    if (ping(s) != null) {
+                        synchronized (lock) {
+                            if (listener != null) listener.setRelay(s.privatePort);
+                            idle.reset();
+                            setState(HostStatus.RUNNING, "Server is online");
+                        }
+                        return;
+                    }
+                    try { Thread.sleep(100); } catch (InterruptedException e) { return; }
+                }
+            } finally {
+                thawing = false;
+            }
+        });
+    }
+
+    /** Make sure a paused server is running again before anything that needs it to answer (stop, kill). */
+    private void unfreezeForStop() {
+        if (!frozen) return;
+        int pid = serverPid();
+        if (pid > 0) {
+            try { Process.sendSignal(pid, 18); } catch (RuntimeException ignored) {}
+        }
+        frozen = false;
     }
 
     private void hostLog(HostedServer s, String line) {
@@ -297,7 +378,9 @@ public class HostService extends Service implements SleepListener.Host {
 
     private void startServer() {
         synchronized (lock) {
-            if (server == null || !HostStatus.SLEEPING.equals(status.state) || jvmActive || installing) return;
+            if (server == null || !HostStatus.SLEEPING.equals(status.state) || installing) return;
+            if (frozen) { thaw(); return; }
+            if (jvmActive) return;
             beginStart();
         }
     }
@@ -363,6 +446,8 @@ public class HostService extends Service implements SleepListener.Host {
         synchronized (lock) {
             if (!jvmActive) return;
             jvmActive = false;
+            if (frozen) stopAskedByUs = true; // the system reclaimed a sleeping server: that is not a crash
+            frozen = false;
             s = server;
             wasInstall = installing;
         }
@@ -405,6 +490,7 @@ public class HostService extends Service implements SleepListener.Host {
         synchronized (lock) {
             if (!jvmActive || installing) return;
             if (HostStatus.STOPPING.equals(status.state)) return;
+            unfreezeForStop();
             stopAskedByUs = true;
             setState(HostStatus.STOPPING, automatic ? "No players for a while. Going to sleep..." : "Stopping...");
         }
@@ -422,6 +508,7 @@ public class HostService extends Service implements SleepListener.Host {
     }
 
     private void killJvm() {
+        synchronized (lock) { unfreezeForStop(); }
         startService(new Intent(this, ServerJvmService.class).setAction(ServerJvmService.ACTION_KILL));
     }
 
@@ -594,7 +681,9 @@ public class HostService extends Service implements SleepListener.Host {
                     int connected = listener == null ? 0 : listener.activeRelays();
                     if (connected > 0) idle.reset();
                     if (connected == 0 && r.online >= 0 && s.autoSleep && idle.shouldSleep(r.online, now, Math.max(1, s.idleMinutes) * 60_000L)) {
-                        stopServer(true);
+                        boolean paused;
+                        synchronized (lock) { paused = s.fastSleep && freeze(); }
+                        if (!paused) stopServer(true);
                     }
                 }
             } else if (HostStatus.STOPPING.equals(state) && now - stateSince > STOP_TIMEOUT_MS) {

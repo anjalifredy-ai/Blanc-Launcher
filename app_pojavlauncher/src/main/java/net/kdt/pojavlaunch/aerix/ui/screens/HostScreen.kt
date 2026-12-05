@@ -296,8 +296,8 @@ private fun HostDetail(initial: HostedServer, globalStatus: HostStatus, logoRevi
                 !server.installed && state != HostStatus.INSTALLING ->
                     BlancButton("Install", true, !otherBusy) { HostClient.install(context, server.id) }
                 state == HostStatus.OFF || state == HostStatus.ERROR -> {
-                    BlancButton("Start", true, !otherBusy && server.installed) { HostClient.startNow(context, server.id) }
-                    BlancButton("Host", false, !otherBusy && server.installed) { HostClient.host(context, server.id) }
+                    BlancButton("Start", true, !otherBusy && server.installed) { withBackgroundOk(context) { HostClient.startNow(context, server.id) } }
+                    BlancButton("Host", false, !otherBusy && server.installed) { withBackgroundOk(context) { HostClient.host(context, server.id) } }
                 }
                 state == HostStatus.SLEEPING -> {
                     BlancButton("Wake now", true) { HostClient.startNow(context, server.id) }
@@ -883,6 +883,7 @@ private fun SettingsTab(
     var seed by remember(server.id) { mutableStateOf(server.seed) }
     var preset by remember(server.id) { mutableStateOf(server.performancePreset) }
     var autoSleep by remember(server.id) { mutableStateOf(server.autoSleep) }
+    var fastSleep by remember(server.id) { mutableStateOf(server.fastSleep) }
     var idle by remember(server.id) { mutableStateOf(server.idleMinutes.toString()) }
     var tunnel by remember(server.id) { mutableStateOf(server.tunnelEnabled) }
     var relay by remember(server.id) { mutableStateOf(server.relayHost) }
@@ -928,6 +929,7 @@ private fun SettingsTab(
         }
         SettingSwitch("Phone performance preset", "Lighter mob and entity settings for Paper (applied at every start). Turn off to edit those values yourself.", preset) { preset = it }
         SettingSwitch("Sleep when empty", "Stops the server when nobody is online. It starts again when a player joins.", autoSleep) { autoSleep = it }
+        if (autoSleep) SettingSwitch("Fast wake", "Pauses the idle server in memory instead of stopping it, so a player joining wakes it in about a second. Uses RAM while it sleeps.", fastSleep) { fastSleep = it }
         if (autoSleep) NumberField("Minutes empty before sleeping", idle, Modifier.fillMaxWidth()) { idle = it }
         SettingSwitch("Public tunnel", "Gives friends an address to join without port forwarding.", tunnel) { tunnel = it }
         if (tunnel) OutlinedTextField(relay, { relay = it.trim() }, label = { Text("Tunnel relay (bore server, e.g. your Mumbai VPS)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -951,6 +953,7 @@ private fun SettingsTab(
                     it.seed = seed
                     it.performancePreset = preset
                     it.autoSleep = autoSleep
+                    it.fastSleep = fastSleep
                     it.idleMinutes = idle.toIntOrNull()?.coerceIn(1, 240) ?: it.idleMinutes
                     it.tunnelEnabled = tunnel
                     it.relayHost = relay.ifEmpty { "bore.pub" }
@@ -1035,4 +1038,27 @@ private fun BlancTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Un
             ) { Text(label, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium, maxLines = 1) }
         }
     }
+}
+
+
+/**
+ * Hosting has to keep running while the screen is off or the launcher is closed, otherwise a friend could not wake the server.
+ * Android only allows that if the person agrees, so ask once, with the reason, then carry on either way.
+ */
+private fun withBackgroundOk(context: Context, go: () -> Unit) {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+    val prefs = context.getSharedPreferences("blanc_host_ui", Context.MODE_PRIVATE)
+    if (pm.isIgnoringBatteryOptimizations(context.packageName) || prefs.getBoolean("battery_asked", false)) { go(); return }
+    android.app.AlertDialog.Builder(context)
+        .setTitle("Let hosting run in the background?")
+        .setMessage("Your server must stay awake after you close the launcher or turn the screen off, so friends can join and wake it any time. Android may stop it to save battery unless you allow this.\n\nBlanc only uses this while a server is being hosted. You can switch it off any time in Android settings.")
+        .setPositiveButton("Allow") { _, _ ->
+            prefs.edit().putBoolean("battery_asked", true).apply()
+            runCatching {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + context.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            go()
+        }
+        .setNegativeButton("Not now") { _, _ -> prefs.edit().putBoolean("battery_asked", true).apply(); go() }
+        .show()
 }
