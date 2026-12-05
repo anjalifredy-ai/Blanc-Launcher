@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.kdt.pojavlaunch.aerix.cloud.CloudServer
 import net.kdt.pojavlaunch.aerix.cloud.CloudState
+import net.kdt.pojavlaunch.aerix.cloud.FalixClient
 import net.kdt.pojavlaunch.aerix.cloud.PteroClient
 import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 
@@ -63,26 +64,34 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
     val logs = remember { mutableStateMapOf<String, String>() }
     val cmds = remember { mutableStateMapOf<String, String>() }
 
+    fun falix() = FalixClient.isFalixKey(key)
+    fun apiList(): List<CloudServer> = if (falix()) FalixClient.list(key.trim()) else PteroClient.list(PteroClient.normalize(url), key.trim())
+    fun apiState(id: String) = if (falix()) FalixClient.state(key.trim(), id) else PteroClient.state(url, key, id)
+    fun apiPower(id: String, sig: String) = if (falix()) FalixClient.power(key.trim(), id, sig) else PteroClient.power(url, key, id, sig)
+    fun apiCommand(id: String, c: String) = if (falix()) FalixClient.command(key.trim(), id, c) else PteroClient.command(url, key, id, c)
+    fun apiLog(id: String) = if (falix()) FalixClient.log(key.trim(), id) else PteroClient.log(url, key, id)
+
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
     fun connect() {
         busy = true
         scope.launch {
             val r = withContext(Dispatchers.IO) {
-                runCatching { val b = PteroClient.normalize(url); b to PteroClient.list(b, key.trim()) }
+                runCatching { (if (falix()) "" else PteroClient.normalize(url)) to apiList() }
             }
             busy = false
             r.onSuccess { (b, l) ->
-                url = b; servers = l; connected = true
+                if (!falix()) url = b
+                servers = l; connected = true
                 prefs.edit().putString("url", b).putString("key", key.trim()).apply()
                 if (l.isEmpty()) toast("Connected, but this account has no servers")
             }.onFailure { connected = false; toast(it.message ?: "Could not connect") }
         }
     }
-    LaunchedEffect(Unit) { if (url.isNotEmpty() && key.isNotEmpty()) connect() }
+    LaunchedEffect(Unit) { if (key.isNotEmpty() && (url.isNotEmpty() || falix())) connect() }
     LaunchedEffect(connected, servers) {
         while (connected) {
             servers.forEach { sv ->
-                withContext(Dispatchers.IO) { runCatching { PteroClient.state(url, key, sv.id) }.getOrNull() }?.let { states[sv.id] = it }
+                withContext(Dispatchers.IO) { runCatching { apiState(sv.id) }.getOrNull() }?.let { states[sv.id] = it }
             }
             delay(5000)
         }
@@ -102,10 +111,10 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
                 Text("Connect your own account on a Minecraft host that uses a Pterodactyl panel. Start, stop and manage your server from here.", color = Blanc.dim, fontSize = 11.sp)
             }
             if (!connected) Card(Modifier.fillMaxWidth(), "CONNECT YOUR PANEL") {
-                OutlinedTextField(url, { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("https://panel.yourhost.com") })
-                OutlinedTextField(key, { key = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("API key (ptlc_...)") }, visualTransformation = PasswordVisualTransformation())
-                Text("Get the key in your panel: Account > API Credentials. The key stays on this phone and is only sent to your panel.", color = Blanc.dim, fontSize = 11.sp)
-                Pill(if (busy) "CONNECTING..." else "CONNECT", true) { if (!busy && url.isNotBlank() && key.isNotBlank()) connect() }
+                OutlinedTextField(url, { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Panel link (leave empty for FalixNodes)") })
+                OutlinedTextField(key, { key = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("API key (flx_live_... or ptlc_...)") }, visualTransformation = PasswordVisualTransformation())
+                Text("FalixNodes: dashboard > Tools > API keys, paste the key, leave the link empty. Other hosts: Account > API Credentials in their panel. The key stays on this phone.", color = Blanc.dim, fontSize = 11.sp)
+                Pill(if (busy) "CONNECTING..." else "CONNECT", true) { if (!busy && key.isNotBlank() && (url.isNotBlank() || falix())) connect() }
             } else {
                 servers.forEach { sv ->
                     val st = states[sv.id]
@@ -116,16 +125,16 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
                             Text("  " + (st?.state ?: "checking...") + (if (on && st != null) "  ·  ${st.memoryMb} MB" else ""), color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         if (sv.address.isNotEmpty()) Text(sv.address, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.clickable { copy(sv.address) })
-                        Pill(if (on) "STOP" else "START", !on) { act(sv.id) { PteroClient.power(url, key, sv.id, if (on) "stop" else "start") } }
-                        Pill("RESTART", false) { act(sv.id) { PteroClient.power(url, key, sv.id, "restart") } }
+                        Pill(if (on) "STOP" else "START", !on) { act(sv.id) { apiPower(sv.id, if (on) "stop" else "start") } }
+                        Pill("RESTART", false) { act(sv.id) { apiPower(sv.id, "restart") } }
                         OutlinedTextField(cmds[sv.id].orEmpty(), { cmds[sv.id] = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Console command (say hi, op Steve)") })
                         Pill("SEND COMMAND", false) {
                             val c = cmds[sv.id].orEmpty().trim()
-                            if (c.isNotEmpty()) { act(sv.id) { PteroClient.command(url, key, sv.id, c) }; cmds[sv.id] = "" }
+                            if (c.isNotEmpty()) { act(sv.id) { apiCommand(sv.id, c) }; cmds[sv.id] = "" }
                         }
                         Pill(if (logs.containsKey(sv.id)) "REFRESH LOG" else "SHOW LOG", false) {
                             scope.launch {
-                                withContext(Dispatchers.IO) { runCatching { PteroClient.log(url, key, sv.id) } }
+                                withContext(Dispatchers.IO) { runCatching { apiLog(sv.id) } }
                                     .onSuccess { logs[sv.id] = it }.onFailure { toast(it.message ?: "Could not read the log") }
                             }
                         }
