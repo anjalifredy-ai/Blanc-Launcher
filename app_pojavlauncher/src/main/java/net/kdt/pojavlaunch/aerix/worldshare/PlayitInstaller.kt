@@ -29,10 +29,39 @@ object PlayitInstaller {
     fun installedIn(serverDir: File): Boolean =
         File(serverDir, "plugins").listFiles()?.any { it.isFile && it.name.lowercase().contains("playit") } == true
 
-    /** Returns the installed file name. */
+    /**
+     * Installs playit's official Paper plugin from Hangar (PaperMC's plugin site). Any older playit jar is replaced,
+     * because the unofficial "Companion" does not print a claim link on servers. Falls back to Modrinth if Hangar fails.
+     */
     fun install(serverDir: File, mcVersion: String): String {
         val plugins = File(serverDir, "plugins").apply { mkdirs() }
-        if (installedIn(serverDir)) return "already installed"
+        val hangar = runCatching { installHangar(plugins) }
+        if (hangar.isSuccess) return hangar.getOrThrow()
+        if (installedIn(serverDir)) throw IOException("Could not update playit (" + (hangar.exceptionOrNull()?.message ?: "error") + ")")
+        return installModrinth(serverDir, mcVersion)
+    }
+
+    private fun installHangar(plugins: File): String {
+        val list = org.json.JSONObject(String(get("https://hangar.papermc.io/api/v1/projects/playit/versions?limit=1&platform=PAPER")))
+        val first = list.getJSONArray("result").optJSONObject(0) ?: throw IOException("no Hangar release")
+        val dl = first.getJSONObject("downloads").getJSONObject("PAPER")
+        val url = dl.optString("downloadUrl")
+        if (!(url.startsWith("https://hangar.papermc.io/") || url.startsWith("https://hangarcdn.papermc.io/"))) throw IOException("unexpected download")
+        val name = (dl.optJSONObject("fileInfo")?.optString("name") ?: "").ifEmpty { "playit-" + first.optString("name", "latest") + ".jar" }
+        if (name != File(name).name || !name.endsWith(".jar")) throw IOException("unexpected file")
+        val data = get(url)
+        val want = dl.optJSONObject("fileInfo")?.optString("sha256Hash").orEmpty()
+        if (want.isNotEmpty()) {
+            val got = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it.toInt() and 255) }
+            if (!got.equals(want, ignoreCase = true)) throw IOException("checksum mismatch")
+        }
+        plugins.listFiles()?.filter { it.isFile && it.name.lowercase().contains("playit") }?.forEach { it.delete() }
+        File(plugins, name).writeBytes(data)
+        return name
+    }
+
+    private fun installModrinth(serverDir: File, mcVersion: String): String {
+        val plugins = File(serverDir, "plugins").apply { mkdirs() }
         val loaders = URLEncoder.encode("[\"paper\",\"spigot\",\"bukkit\"]", "UTF-8")
         val game = URLEncoder.encode("[\"$mcVersion\"]", "UTF-8")
         var versions = JSONArray(String(get("https://api.modrinth.com/v2/project/$SLUG/version?loaders=$loaders&game_versions=$game")))
@@ -66,6 +95,10 @@ object PlayitInstaller {
         }
         return link
     }
+
+    /** Last few console lines that mention playit, so a changed message is visible instead of silently missed. */
+    fun mentions(console: String): List<String> =
+        console.lineSequence().filter { it.contains("playit", ignoreCase = true) }.map { it.trim() }.toList().takeLast(3)
 
     fun address(console: String): String? {
         var a: String? = null

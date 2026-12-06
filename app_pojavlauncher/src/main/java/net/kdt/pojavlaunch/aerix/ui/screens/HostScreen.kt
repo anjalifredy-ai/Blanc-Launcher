@@ -444,6 +444,7 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
     var playitClaim by remember(server.id) { mutableStateOf<String?>(null) }
     var playitAddr by remember(server.id) { mutableStateOf<String?>(null) }
     var playitBusy by remember { mutableStateOf(false) }
+    var playitLines by remember(server.id) { mutableStateOf<List<String>>(emptyList()) }
     var playitIn by remember(server.id) { mutableStateOf(net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.installedIn(HostClient.store(context).dir(server.id))) }
     if (server.software != net.kdt.pojavlaunch.aerix.hosting.ServerSoftware.FABRIC && playitIn) {
         LaunchedEffect(server.id) {
@@ -451,6 +452,7 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
                 val raw = withContext(Dispatchers.IO) { runCatching { HostClient.consoleTail(context, server.id, 64 * 1024) }.getOrDefault("") }
                 playitClaim = net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.claimLink(raw)
                 playitAddr = net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.address(raw)
+                playitLines = net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.mentions(raw)
                 kotlinx.coroutines.delay(3000)
             }
         }
@@ -542,7 +544,18 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
                         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(pc)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }) { Text("OPEN CLAIM LINK") }
                 } else if (playitIn) {
-                    Text("Playit is installed. Start the server and the claim link or address appears here. If it does not, look in the Console tab.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                    Text("Playit is installed. Start the server and the claim link or address appears here.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                    playitLines.forEach { Text(it, color = AerixSurface.textMuted, fontSize = 10.sp) }
+                    TextButton(enabled = !playitBusy, onClick = {
+                        playitBusy = true
+                        Thread {
+                            val msg = runCatching {
+                                net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.install(HostClient.store(context).dir(server.id), server.mcVersion)
+                                "Official playit installed. Restart the server."
+                            }.getOrElse { "Could not update playit: ${it.message}" }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post { playitBusy = false; Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+                        }.start()
+                    }) { Text(if (playitBusy) "Updating..." else "REINSTALL OFFICIAL PLAYIT") }
                 } else {
                     TextButton(enabled = !playitBusy, onClick = {
                         playitBusy = true
