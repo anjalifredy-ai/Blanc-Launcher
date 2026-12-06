@@ -441,6 +441,18 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
             kotlinx.coroutines.delay(3000)
         }
     }
+    var tunnelAddr by remember(server.id) { mutableStateOf<String?>(null) }
+    var tunnelBusy by remember { mutableStateOf(false) }
+    var tunnelIn by remember(server.id) { mutableStateOf(net.kdt.pojavlaunch.aerix.worldshare.BlancTunnelInstaller.installedIn(HostClient.store(context).dir(server.id))) }
+    if (server.software != net.kdt.pojavlaunch.aerix.hosting.ServerSoftware.FABRIC && tunnelIn) {
+        LaunchedEffect(server.id) {
+            while (true) {
+                val raw = withContext(Dispatchers.IO) { runCatching { HostClient.consoleTail(context, server.id, 64 * 1024) }.getOrDefault("") }
+                tunnelAddr = net.kdt.pojavlaunch.aerix.worldshare.BlancTunnelInstaller.address(raw)
+                kotlinx.coroutines.delay(3000)
+            }
+        }
+    }
     var playitClaim by remember(server.id) { mutableStateOf<String?>(null) }
     var playitAddr by remember(server.id) { mutableStateOf<String?>(null) }
     var playitBusy by remember { mutableStateOf(false) }
@@ -458,7 +470,7 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
         }
     }
     // Keep the server's stable name.blanc pointing at its newest address (e4mc if there is one, then playit, else bore).
-    val best = e4 ?: playitAddr ?: status.publicAddress.takeIf { it.isNotEmpty() }
+    val best = e4 ?: tunnelAddr ?: playitAddr ?: status.publicAddress.takeIf { it.isNotEmpty() }
     var cloudNote by remember(server.id) { mutableStateOf("") }
     LaunchedEffect(server.id, best) {
         if (best != null) cloudNote = withContext(Dispatchers.IO) {
@@ -525,7 +537,35 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
                     }.start()
                 }) { Text(if (e4Busy) "Adding..." else "ADD E4MC") }
             } else {
-                Text("e4mc needs a Fabric server. For Paper, use playit.gg below.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                Text("Paper can't run the e4mc mod, so Blanc adds its own e4mc tunnel plugin.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                val ta = tunnelAddr
+                if (ta != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(ta, color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cb.setPrimaryClip(ClipData.newPlainText("Minecraft server address", ta))
+                            Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show()
+                        }) { Text("Copy") }
+                    }
+                } else if (tunnelIn) {
+                    Text("Tunnel added. Start the server and the address appears here (a few seconds after it finishes loading).", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                } else {
+                    TextButton(enabled = !tunnelBusy, onClick = {
+                        tunnelBusy = true
+                        Thread {
+                            val msg = runCatching {
+                                net.kdt.pojavlaunch.aerix.worldshare.BlancTunnelInstaller.install(context, HostClient.store(context).dir(server.id), server.mcVersion)
+                                "E4MC tunnel added. Restart the server."
+                            }.getOrElse { "Could not add the tunnel: ${it.message}" }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                tunnelBusy = false
+                                tunnelIn = net.kdt.pojavlaunch.aerix.worldshare.BlancTunnelInstaller.installedIn(HostClient.store(context).dir(server.id))
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                            }
+                        }.start()
+                    }) { Text(if (tunnelBusy) "Adding..." else "ADD E4MC TUNNEL (Paper)") }
+                }
                 Text("Join address for Paper: playit.gg", color = AerixSurface.textMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                 val pa = playitAddr
                 val pc = playitClaim

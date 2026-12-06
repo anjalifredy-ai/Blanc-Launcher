@@ -425,6 +425,8 @@ afterEvaluate {
         // The Client's in-game half (capes, live options, ZOOM, Server Boost) ships as an asset and is
         // copied into every managed instance by AerixClientModBridge before the game starts.
         registrar.projectJarDependency project(":aerix_client_mod"), "components/aerix_client_mod"
+        // Public-address tunnel for Paper servers, shipped as a plugin jar and copied into plugins/ by TunnelInstaller.
+        registrar.projectJarDependency project(":blanc_tunnel"), "components/blanc_tunnel"
 		if (variant.getName().toLowerCase().contains("full")) {
             registrar.jreRuntimeDependency 8, "components/jre"
         }
