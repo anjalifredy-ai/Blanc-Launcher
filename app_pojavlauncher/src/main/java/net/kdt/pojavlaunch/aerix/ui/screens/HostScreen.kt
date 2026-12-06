@@ -453,6 +453,8 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
             }
         }
     }
+    var viaBusy by remember { mutableStateOf(false) }
+    var viaIn by remember(server.id) { mutableStateOf(net.kdt.pojavlaunch.aerix.worldshare.ViaInstaller.installedIn(HostClient.store(context).dir(server.id))) }
     var playitClaim by remember(server.id) { mutableStateOf<String?>(null) }
     var playitAddr by remember(server.id) { mutableStateOf<String?>(null) }
     var playitBusy by remember { mutableStateOf(false) }
@@ -537,7 +539,26 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
                     }.start()
                 }) { Text(if (e4Busy) "Adding..." else "ADD E4MC") }
             } else {
-                Text("Paper can't run the e4mc mod, so Blanc adds its own e4mc tunnel plugin.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                Text("Join with any version", color = AerixSurface.textMuted, fontSize = 11.sp)
+                if (viaIn) {
+                    Text("Multi-version join is on (ViaVersion). Players on newer or older Minecraft can join. Restart the server after adding it.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                } else {
+                    TextButton(enabled = !viaBusy, onClick = {
+                        viaBusy = true
+                        Thread {
+                            val msg = runCatching {
+                                net.kdt.pojavlaunch.aerix.worldshare.ViaInstaller.install(HostClient.store(context).dir(server.id))
+                                "Multi-version join added. Restart the server."
+                            }.getOrElse { "Could not add it: ${it.message}" }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                viaBusy = false
+                                viaIn = net.kdt.pojavlaunch.aerix.worldshare.ViaInstaller.installedIn(HostClient.store(context).dir(server.id))
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                            }
+                        }.start()
+                    }) { Text(if (viaBusy) "Adding..." else "ADD MULTI-VERSION JOIN") }
+                }
+                Text("Paper can't run the e4mc mod, so Blanc adds its own e4mc tunnel plugin.", color = AerixSurface.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 val ta = tunnelAddr
                 if (ta != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
