@@ -10,9 +10,6 @@ java {
 dependencies {
     // Pure-Java QUIC client (LGPL-3.0), no native code, so it runs on the phone's JVM as-is.
     implementation 'tech.kwik:kwik:0.10'
-    // Oldest Paper API that still has everything we use. Newer ones need a Java 21 compiler setup, and this plugin
-    // must load on Java 11-21 servers. Not transitive: we only touch JavaPlugin, Server and Logger.
-    compileOnly('io.papermc.paper:paper-api:1.16.5-R0.1-SNAPSHOT') { transitive = false }
 }
 
 jar {
@@ -21,5 +18,7 @@ jar {
     from {
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
     }
+    // The Bukkit stand-ins exist only so this compiles; a real server has the real classes.
+    exclude 'org/bukkit/**'
     exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class', 'META-INF/versions/*/module-info.class'
 }

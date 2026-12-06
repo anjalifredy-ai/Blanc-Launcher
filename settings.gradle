@@ -11,10 +11,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url "https://jitpack.io" }
-        maven {
-            url "https://repo.papermc.io/repository/maven-public/"
-            content { includeGroup "io.papermc.paper"; includeGroup "net.md-5"; includeGroup "com.mojang"; includeGroup "io.papermc"; includeGroup "net.kyori" }
-        }
     }
 }
 
