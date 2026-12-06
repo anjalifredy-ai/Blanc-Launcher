@@ -546,16 +546,6 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
                 } else if (playitIn) {
                     Text("Playit is installed. Start the server and the claim link or address appears here.", color = AerixSurface.textSecondary, fontSize = 12.sp)
                     playitLines.forEach { Text(it, color = AerixSurface.textMuted, fontSize = 10.sp) }
-                    TextButton(enabled = !playitBusy, onClick = {
-                        playitBusy = true
-                        Thread {
-                            val msg = runCatching {
-                                net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.install(HostClient.store(context).dir(server.id), server.mcVersion)
-                                "Official playit installed. Restart the server."
-                            }.getOrElse { "Could not update playit: ${it.message}" }
-                            android.os.Handler(android.os.Looper.getMainLooper()).post { playitBusy = false; Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
-                        }.start()
-                    }) { Text(if (playitBusy) "Updating..." else "REINSTALL OFFICIAL PLAYIT") }
                 } else {
                     TextButton(enabled = !playitBusy, onClick = {
                         playitBusy = true

@@ -27,7 +27,7 @@ object PlayitInstaller {
     }
 
     fun installedIn(serverDir: File): Boolean =
-        File(serverDir, "plugins").listFiles()?.any { it.isFile && it.name.lowercase().contains("playit") } == true
+        File(serverDir, "plugins").listFiles()?.any { it.isFile && it.name.lowercase().let { n -> n.contains("playit") && !n.contains("companion") } } == true
 
     /**
      * Installs playit's official Paper plugin from Hangar (PaperMC's plugin site). Any older playit jar is replaced,
