@@ -441,8 +441,22 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
             kotlinx.coroutines.delay(3000)
         }
     }
-    // Keep the server's stable name.blanc pointing at its newest address (fast e4mc one if there is one, else bore).
-    val best = e4 ?: status.publicAddress.takeIf { it.isNotEmpty() }
+    var playitClaim by remember(server.id) { mutableStateOf<String?>(null) }
+    var playitAddr by remember(server.id) { mutableStateOf<String?>(null) }
+    var playitBusy by remember { mutableStateOf(false) }
+    var playitIn by remember(server.id) { mutableStateOf(net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.installedIn(HostClient.store(context).dir(server.id))) }
+    if (server.software != net.kdt.pojavlaunch.aerix.hosting.ServerSoftware.FABRIC && playitIn) {
+        LaunchedEffect(server.id) {
+            while (true) {
+                val raw = withContext(Dispatchers.IO) { runCatching { HostClient.consoleTail(context, server.id, 64 * 1024) }.getOrDefault("") }
+                playitClaim = net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.claimLink(raw)
+                playitAddr = net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.address(raw)
+                kotlinx.coroutines.delay(3000)
+            }
+        }
+    }
+    // Keep the server's stable name.blanc pointing at its newest address (e4mc if there is one, then playit, else bore).
+    val best = e4 ?: playitAddr ?: status.publicAddress.takeIf { it.isNotEmpty() }
     var cloudNote by remember(server.id) { mutableStateOf("") }
     LaunchedEffect(server.id, best) {
         if (best != null) cloudNote = withContext(Dispatchers.IO) {
@@ -509,7 +523,42 @@ private fun AddressCard(server: HostedServer, status: HostStatus) {
                     }.start()
                 }) { Text(if (e4Busy) "Adding..." else "ADD E4MC") }
             } else {
-                Text("e4mc needs a Fabric server. Paper can't use it. Create the server with Fabric to get this address.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                Text("e4mc needs a Fabric server. For Paper, use playit.gg below.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                Text("Join address for Paper: playit.gg", color = AerixSurface.textMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                val pa = playitAddr
+                val pc = playitClaim
+                if (pa != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(pa, color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cb.setPrimaryClip(ClipData.newPlainText("Minecraft server address", pa))
+                            Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show()
+                        }) { Text("Copy") }
+                    }
+                } else if (pc != null) {
+                    Text("Open this link once, sign in to playit.gg and claim the server, then restart it.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                    TextButton(onClick = {
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(pc)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }) { Text("OPEN CLAIM LINK") }
+                } else if (playitIn) {
+                    Text("Playit is installed. Start the server and the claim link or address appears here. If it does not, look in the Console tab.", color = AerixSurface.textSecondary, fontSize = 12.sp)
+                } else {
+                    TextButton(enabled = !playitBusy, onClick = {
+                        playitBusy = true
+                        Thread {
+                            val msg = runCatching {
+                                net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.install(HostClient.store(context).dir(server.id), server.mcVersion)
+                                "Playit added. Restart the server."
+                            }.getOrElse { "Could not add playit: ${it.message}" }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                playitBusy = false
+                                playitIn = net.kdt.pojavlaunch.aerix.worldshare.PlayitInstaller.installedIn(HostClient.store(context).dir(server.id))
+                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                            }
+                        }.start()
+                    }) { Text(if (playitBusy) "Adding..." else "ADD PLAYIT (Paper)") }
+                }
             }
             Text("Join address 2: bore.pub (slower)", color = AerixSurface.textMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             val shared = status.publicAddress
