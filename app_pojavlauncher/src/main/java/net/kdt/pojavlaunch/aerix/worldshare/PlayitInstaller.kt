@@ -35,8 +35,11 @@ object PlayitInstaller {
         if (installedIn(serverDir)) return "already installed"
         val loaders = URLEncoder.encode("[\"paper\",\"spigot\",\"bukkit\"]", "UTF-8")
         val game = URLEncoder.encode("[\"$mcVersion\"]", "UTF-8")
-        val versions = JSONArray(String(get("https://api.modrinth.com/v2/project/$SLUG/version?loaders=$loaders&game_versions=$game")))
-        if (versions.length() == 0) throw IOException("No playit plugin for Minecraft $mcVersion yet")
+        var versions = JSONArray(String(get("https://api.modrinth.com/v2/project/$SLUG/version?loaders=$loaders&game_versions=$game")))
+        // Newer Minecraft/Paper builds (like 26.x) are often not listed yet. The plugin only uses Paper's stable API,
+        // so fall back to its newest release; the server just skips it with a console message if it truly cannot load.
+        if (versions.length() == 0) versions = JSONArray(String(get("https://api.modrinth.com/v2/project/$SLUG/version?loaders=$loaders")))
+        if (versions.length() == 0) throw IOException("Could not find the playit plugin")
         val files = versions.getJSONObject(0).getJSONArray("files")
         val item = (0 until files.length()).map { files.getJSONObject(it) }.firstOrNull { it.optBoolean("primary") }
             ?: files.getJSONObject(0)
