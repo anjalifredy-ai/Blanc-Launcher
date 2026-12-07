@@ -153,7 +153,11 @@ public class ServerJvmService extends Service {
             ramMb = LaunchMemory.clamp(context, ramMb);
             // The game and the server often run on the same phone. On phones under 16 GB a bigger server heap gets the
             // whole server process killed by Android ("ran out of memory"), so keep it modest there.
-            if (installArgs == null && net.kdt.pojavlaunch.Tools.getTotalDeviceMemory(context) < 16384) ramMb = Math.min(ramMb, 1280);
+            if (installArgs == null) {
+                long total = net.kdt.pojavlaunch.Tools.getTotalDeviceMemory(context);
+                if (total < 8192) ramMb = Math.min(ramMb, 1024);
+                else if (total < 16384) ramMb = Math.min(ramMb, 1280);
+            }
             Logger.appendToLog("[Blanc] Starting " + (installArgs != null ? "installer" : server.software.displayName + " " + server.mcVersion)
                     + " with Java " + runtime.javaVersion + ", " + ramMb + " MB\n");
             List<String> classpath = new ArrayList<>(plan.classpath);
