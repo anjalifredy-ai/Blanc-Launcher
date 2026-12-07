@@ -4,6 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +54,7 @@ import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 private const val PREFS = "blanc_cloud_panel"
 
 /** Your own cloud servers (any host that runs a Pterodactyl panel): list, start, stop, console, address. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun CloudScreen(navigate: (LauncherSection) -> Unit) {
     val context = LocalContext.current
@@ -72,6 +77,30 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
     fun apiLog(id: String) = if (falix()) FalixClient.log(key.trim(), id) else PteroClient.log(url, key, id)
 
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
+    var newName by remember { mutableStateOf("") }
+    var newVersion by remember { mutableStateOf("") }
+    var newApp by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf("") }
+    val apps = remember { mutableStateListOf<FalixClient.App>() }
+    val props = remember { mutableStateMapOf<String, MutableMap<String, String>>() }
+    var iconFor by remember { mutableStateOf("") }
+    val pickIcon = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val sid = iconFor
+        if (uri != null && sid.isNotEmpty()) scope.launch {
+            val msg = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bmp = context.contentResolver.openInputStream(uri).use { android.graphics.BitmapFactory.decodeStream(it) } ?: error("Could not read that image")
+                    val side = minOf(bmp.width, bmp.height)
+                    val sq = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+                    val small = android.graphics.Bitmap.createScaledBitmap(sq, 64, 64, true)
+                    val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                    FalixClient.uploadIcon(key.trim(), sid, out.toByteArray())
+                    "Logo uploaded. Restart the server to see it."
+                }.getOrElse { "Logo failed: ${it.message}" }
+            }
+            toast(msg)
+        }
+    }
     fun connect() {
         busy = true
         scope.launch {
@@ -110,12 +139,42 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
                 Text("Your cloud servers", color = Blanc.ivory, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 Text("Connect your own account on a Minecraft host that uses a Pterodactyl panel. Start, stop and manage your server from here.", color = Blanc.dim, fontSize = 11.sp)
             }
+            if (connected && falix()) LaunchedEffect(connected) {
+                if (apps.isEmpty()) withContext(Dispatchers.IO) { runCatching { FalixClient.apps(key.trim()) } }.onSuccess { apps.clear(); apps.addAll(it) }
+            }
             if (!connected) Card(Modifier.fillMaxWidth(), "CONNECT YOUR PANEL") {
                 OutlinedTextField(url, { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Panel link (leave empty for FalixNodes)") })
                 OutlinedTextField(key, { key = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("API key (flx_live_... or ptlc_...)") }, visualTransformation = PasswordVisualTransformation())
                 Text("FalixNodes: dashboard > Tools > API keys, paste the key, leave the link empty. Other hosts: Account > API Credentials in their panel. The key stays on this phone.", color = Blanc.dim, fontSize = 11.sp)
                 Pill(if (busy) "CONNECTING..." else "CONNECT", true) { if (!busy && key.isNotBlank() && (url.isNotBlank() || falix())) connect() }
             } else {
+                if (falix()) Card(Modifier.fillMaxWidth(), "CREATE A SERVER (FREE PLAN)") {
+                    OutlinedTextField(newName, { newName = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Server name") })
+                    if (apps.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        apps.forEach { a -> Pill(a.name, newApp == a.id) { newApp = a.id } }
+                    } else Text("Loading the software list...", color = Blanc.dim, fontSize = 11.sp)
+                    OutlinedTextField(newVersion, { newVersion = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Minecraft version (empty = latest, try 1.21.1)") })
+                    Pill(if (creating.isNotEmpty()) "CREATING... $creating" else "CREATE", true) {
+                        if (creating.isEmpty() && newName.isNotBlank() && newApp.isNotEmpty()) scope.launch {
+                            creating = "starting"
+                            val res = withContext(Dispatchers.IO) { runCatching { FalixClient.create(key.trim(), newName.trim(), newApp, newVersion) } }
+                            res.onFailure { toast(it.message ?: "Could not create"); creating = "" }
+                            res.onSuccess { job ->
+                                var tries = 0
+                                while (job.isNotEmpty() && tries < 60) {
+                                    val st = withContext(Dispatchers.IO) { runCatching { FalixClient.createStatus(key.trim(), job) }.getOrDefault("working") }
+                                    creating = st
+                                    if (st.lowercase().let { it.contains("ready") || it.contains("complete") || it.contains("success") || it.contains("fail") || it.contains("error") }) break
+                                    delay(3000); tries++
+                                }
+                                creating = ""
+                                withContext(Dispatchers.IO) { runCatching { apiList() } }.onSuccess { servers = it }
+                                toast("Done. Your server list was refreshed.")
+                            }
+                        }
+                    }
+                    Text("The free plan allows one server per account. Errors from Falix are shown as they are.", color = Blanc.dim, fontSize = 10.sp)
+                }
                 servers.forEach { sv ->
                     val st = states[sv.id]
                     val on = st?.state == "running"
@@ -139,6 +198,40 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
                             }
                         }
                         logs[sv.id]?.let { Text(it, color = Blanc.ivory, fontSize = 10.sp, fontFamily = FontFamily.Monospace) }
+                        if (falix()) {
+                            val pm = props.getOrPut(sv.id) { mutableMapOf() }
+                            Pill(if (props.containsKey(sv.id) && pm.isNotEmpty()) "SETTINGS LOADED" else "LOAD SETTINGS", false) {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { runCatching { FalixClient.properties(key.trim(), sv.id) } }
+                                        .onSuccess { props[sv.id] = it.toMutableMap() }.onFailure { toast(it.message ?: "Could not load settings") }
+                                }
+                            }
+                            if (pm.isNotEmpty()) {
+                                val online = pm["online-mode"] != "false"
+                                Pill("Online mode: " + (if (online) "ON (needs real accounts)" else "OFF (cracked allowed)"), false) { pm["online-mode"] = if (online) "false" else "true"; props[sv.id] = pm.toMutableMap() }
+                                OutlinedTextField(pm["motd"].orEmpty(), { props[sv.id] = pm.toMutableMap().also { m -> m["motd"] = it } }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("MOTD (text under the server name)") })
+                                OutlinedTextField(pm["max-players"].orEmpty(), { props[sv.id] = pm.toMutableMap().also { m -> m["max-players"] = it.filter { c -> c.isDigit() } } }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Max players") })
+                                Pill("SAVE SETTINGS", true) {
+                                    scope.launch {
+                                        val send = pm.filterKeys { it in setOf("online-mode", "motd", "max-players") }
+                                        withContext(Dispatchers.IO) { runCatching { FalixClient.setProperties(key.trim(), sv.id, send) } }
+                                            .onSuccess { toast("Saved. Restart the server to apply.") }.onFailure { toast(it.message ?: "Could not save") }
+                                    }
+                                }
+                            }
+                            Pill("SET SERVER LOGO", false) { iconFor = sv.id; pickIcon.launch("image/*") }
+                            Text("Plugins (Paper servers)", color = Blanc.dim, fontSize = 10.sp)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("viaversion" to "ViaVersion", "viabackwards" to "ViaBackwards", "viarewind" to "ViaRewind", "essentialsx" to "EssentialsX").forEach { (slug, label) ->
+                                    Pill("+ $label", false) {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { runCatching { FalixClient.installPlugin(key.trim(), sv.id, slug) } }
+                                                .onSuccess { toast("$label added. Restart the server.") }.onFailure { toast(it.message ?: "Could not add $label") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 Pill("DISCONNECT", false) {
@@ -146,7 +239,7 @@ fun CloudScreen(navigate: (LauncherSection) -> Unit) {
                     prefs.edit().remove("key").apply()
                 }
             }
-            Text("Blanc only talks to a panel you connect yourself. It never creates accounts or servers for you.", color = Blanc.dim, fontSize = 10.sp)
+            Text("Blanc only talks to a panel you connect yourself. It creates a server only when you press Create, on your own account. It never makes accounts.", color = Blanc.dim, fontSize = 10.sp)
         }
     }
 }
