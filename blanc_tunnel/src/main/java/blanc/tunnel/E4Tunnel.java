@@ -193,7 +193,7 @@ final class E4Tunnel implements Runnable {
             } catch (IOException ignored) {
             } finally {
                 try { local.close(); } catch (IOException ignored) { }
-                try { stream.abortReading(); } catch (Throwable ignored) { }
+                try { stream.abortReading(0); } catch (Throwable ignored) { }
             }
         }, "blanc-tunnel-down");
         t.setDaemon(true);
