@@ -22,7 +22,10 @@ object FalixClient {
         c.setRequestProperty("Accept", "application/json")
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.outputStream.use { it.write(body.toByteArray()) } }
         val code = c.responseCode
-        if (code == 401 || code == 403) throw IOException("Falix rejected the API key (or it lacks permission)")
+        if (code == 401 || code == 403) {
+            val detail = runCatching { c.errorStream?.bufferedReader()?.readText().orEmpty().take(300) }.getOrDefault("")
+            throw IOException("Falix $code on " + path.substringBefore('?') + (if (detail.isNotEmpty()) ": $detail" else " (key invalid or missing permission)"))
+        }
         if (code == 404) throw IOException("Not found on Falix (" + path.substringBefore('?') + ")")
         if (code == 429) throw IOException("Falix says slow down. Try again in a moment")
         if (code !in 200..299) {
