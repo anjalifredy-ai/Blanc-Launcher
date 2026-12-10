@@ -122,25 +122,13 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
             val addProfile = { navigate(LauncherSection.CREATE_INSTANCE) }
             if (maxWidth >= 560.dp) {
                 Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1.6f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Hero(selected, account, Modifier.weight(1f).fillMaxWidth(), play, editionSwitch, { navigate(LauncherSection.INSTANCE_SELECTOR) }, addProfile)
-                        ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(38.dp), pickInstance, addProfile)
-                        features(Modifier.fillMaxWidth().height(80.dp))
+                    Column(Modifier.weight(1.8f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        RefHero(selected, Modifier.weight(1f).fillMaxWidth(), play, editionSwitch, { navigate(LauncherSection.INSTANCE_SELECTOR) }, addProfile)
+                        ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(34.dp), pickInstance, addProfile)
+                        features(Modifier.fillMaxWidth().height(92.dp))
                     }
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InfoCard(Modifier, false, onClick = { navigate(LauncherSection.ACCOUNTS) }) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 34.dp, radius = 10.dp)
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(account?.username ?: "No account", color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(account?.authType?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Tap to add", color = Blanc.dim, fontSize = 10.sp)
-                                }
-                                Text("\u2304", color = Blanc.dim, fontSize = 16.sp)
-                            }
-                        }
-                        PromoCard("Blanc Realms", "Play with friends anytime", "JOIN", listOf(Color(0xFF3B1FA8), Color(0xFF6D3FF0)), Modifier.height(54.dp)) { navigate(LauncherSection.REALMS) }
-                        PromoCard("Wardrobe", "1000+ skins and looks", "OPEN", listOf(Color(0xFF1F7A4A), Color(0xFF2FA865)), Modifier.height(54.dp)) { navigate(LauncherSection.WARDROBE) }
+                    Column(Modifier.weight(0.95f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RefProfile(account, Modifier.weight(1f).fillMaxWidth(), { navigate(LauncherSection.ACCOUNTS) }, { navigate(LauncherSection.MULTIPLAYER) })
                         MyServers(true, navigate)
                     }
                 }
@@ -466,5 +454,116 @@ internal fun CaveArt(modifier: Modifier) {
             drawRect(Color(0xFFB57BFF).copy(alpha = 0.55f + h(i, 9) * 0.4f), androidx.compose.ui.geometry.Offset(cx * cell + cell * 0.25f, cy * cell + cell * 0.25f), androidx.compose.ui.geometry.Size(cell * 0.5f, cell * 0.5f))
         }
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0A0614))))
+    }
+}
+
+
+/** Hero card like the reference: version banner, big title, loader chip, blurb and a green launch button. */
+@Composable
+private fun RefHero(
+    selected: net.kdt.pojavlaunch.aerix.bridge.AerixInstance?,
+    modifier: Modifier,
+    onPlay: () -> Unit,
+    editionSwitch: @Composable () -> Unit,
+    onVersions: () -> Unit,
+    onCreate: () -> Unit
+) {
+    val shape = RoundedCornerShape(24.dp)
+    val mc = if (selected != null) mcOf(selected.versionId) else ""
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bannerId = remember(mc) {
+        val r = ctx.resources
+        val under = mc.replace('.', '_')
+        val parts = mc.split('.')
+        val majorMinor = if (parts.size >= 2) parts[0] + "_" + parts[1] else under
+        var id = r.getIdentifier("banner_" + under, "drawable", ctx.packageName)
+        if (id == 0) id = r.getIdentifier("banner_" + majorMinor, "drawable", ctx.packageName)
+        if (id == 0) id = r.getIdentifier("banner_default", "drawable", ctx.packageName)
+        id
+    }
+    Box(modifier.clip(shape).background(Color(0xFF0C0720)).border(BorderStroke(1.dp, Blanc.line), shape)) {
+        if (bannerId != 0) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(bannerId), contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            CaveArt(Modifier.fillMaxSize())
+        }
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xEE0A0614), Color(0x990A0614), Color(0x220A0614)))))
+        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { editionSwitch() }
+        Column(
+            Modifier.align(Alignment.CenterStart).fillMaxWidth(0.66f).padding(horizontal = 22.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                if (selected != null) "Minecraft " + mc else "No instance yet",
+                color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            if (selected != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip(loaderOf(selected.versionId)); Chip(selected.name)
+            }
+            Text(
+                if (selected != null) "Your " + loaderOf(selected.versionId) + " profile is ready. Tap launch to jump straight into the game, or switch profile from the arrow."
+                else "Create a profile to pick a Minecraft version and start playing.",
+                color = Color(0xCCFFFFFF), fontSize = 11.sp, lineHeight = 15.sp, maxLines = 4, overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val pill = RoundedCornerShape(12.dp)
+                Column(
+                    Modifier.height(46.dp).widthIn(min = 170.dp).clip(pill).background(Color(0xFF6BD13A))
+                        .clickable(role = Role.Button) { if (selected != null) onPlay() else onCreate() }.padding(horizontal = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+                ) {
+                    Text(if (selected != null) "LAUNCH " + mc else "CREATE PROFILE", color = Color(0xFF0B1A05), fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    if (selected != null) Text("Ready to play", color = Color(0xAA0B1A05), fontSize = 9.sp)
+                }
+                Box(
+                    Modifier.size(46.dp).clip(pill).background(Color(0x33FFFFFF)).border(BorderStroke(1.dp, Color(0x44FFFFFF)), pill)
+                        .clickable(role = Role.Button, onClick = onVersions),
+                    contentAlignment = Alignment.Center
+                ) { Text("\u2304", color = Color.White, fontSize = 20.sp) }
+            }
+        }
+    }
+}
+
+/** Right-hand profile card: big skin preview, name, Manage Account and Your Friends. */
+@Composable
+private fun RefProfile(
+    account: net.kdt.pojavlaunch.aerix.bridge.AerixAccount?,
+    modifier: Modifier,
+    onManage: () -> Unit,
+    onFriends: () -> Unit
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier.clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (account != null) {
+                AerixSkinPreview3D(account = account, interactionEnabled = false, modifier = Modifier.fillMaxHeight().width(150.dp))
+            } else {
+                AerixImageWell(image = null, fallback = R.drawable.aerix_head_steve, size = 72.dp, radius = 18.dp)
+            }
+        }
+        val pill = RoundedCornerShape(12.dp)
+        Text(
+            account?.username ?: "No account", color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            modifier = Modifier.padding(vertical = 6.dp).clip(pill).background(Color(0x338B5CF6))
+                .border(BorderStroke(1.dp, Color(0x888B5CF6)), pill).padding(horizontal = 18.dp, vertical = 5.dp)
+        )
+        Box(
+            Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0xFF7C3AED)).clickable(role = Role.Button, onClick = onManage),
+            contentAlignment = Alignment.Center
+        ) { Text("Manage Account", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0x22FFFFFF)).border(BorderStroke(1.dp, Blanc.line), pill)
+                .clickable(role = Role.Button, onClick = onFriends),
+            contentAlignment = Alignment.Center
+        ) { Text("Your Friends", color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
     }
 }
