@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -84,67 +85,49 @@ fun BlancSideBar(
             it == LauncherSection.SETTINGS || it == LauncherSection.ABOUT || it == LauncherSection.LOGS
         }) { it(LauncherSection.SETTINGS) }
     )
-    val width: Dp = if (compact) 58.dp else 158.dp
-    val shape = RoundedCornerShape(22.dp)
+    val width: Dp = if (compact) 62.dp else 74.dp
+    val shape = RoundedCornerShape(30.dp)
     val ready = PojavInstanceBridge.selected != null
 
     Column(
         modifier = modifier
-            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
             .width(width)
             .fillMaxHeight()
             .clip(shape)
-            .background(Blanc.card)
+            .background(Brush.verticalGradient(listOf(Color(0xFF1A1233), Color(0xFF0F0A22))))
             .border(BorderStroke(1.dp, Blanc.line), shape)
-            .padding(horizontal = 8.dp, vertical = 10.dp)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Brand
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start
+        Box(
+            Modifier.size(46.dp).clip(CircleShape).background(Blanc.hero).border(BorderStroke(1.dp, Color(0x55FFFFFF)), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { Text("B", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black) }
+        Spacer(Modifier.height(14.dp))
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Blanc.hero),
-                contentAlignment = Alignment.Center
-            ) { Text("B", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black) }
-            if (!compact) {
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text("BLANC", color = Blanc.ivory, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Text("LAUNCHER", color = Blanc.violet, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                }
-            }
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             entries.forEach { e ->
                 val on = e.selected(section)
-                val rowShape = RoundedCornerShape(13.dp)
-                Row(
-                    Modifier.fillMaxWidth().height(40.dp).clip(rowShape)
-                        .then(if (on) Modifier.background(Blanc.hero).border(BorderStroke(1.dp, Color(0x55FFFFFF)), rowShape) else Modifier)
+                Box(
+                    Modifier.size(46.dp)
+                        .then(if (on) Modifier.shadow(14.dp, CircleShape, ambientColor = Blanc.violet, spotColor = Blanc.violet) else Modifier)
+                        .clip(CircleShape)
+                        .then(if (on) Modifier.background(Blanc.hero).border(BorderStroke(1.dp, Color(0x66FFFFFF)), CircleShape) else Modifier.background(Color(0x0DFFFFFF)))
                         .clickable(role = Role.Tab) { e.go(onNavigate) }
-                        .semantics { contentDescription = e.label }
-                        .padding(horizontal = if (compact) 0.dp else 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start
+                        .semantics { contentDescription = e.label },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(painterResource(e.icon), e.label, tint = if (on) Color.White else Blanc.dim, modifier = Modifier.size(19.dp))
-                    if (!compact) {
-                        Spacer(Modifier.width(10.dp))
-                        Text(e.label, color = if (on) Color.White else Blanc.ivory, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                    }
+                    Icon(painterResource(e.icon), e.label, tint = if (on) Color.White else Blanc.dim, modifier = Modifier.size(22.dp))
                 }
             }
         }
-        // Status footer
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(if (ready) Color(0xFF3DDC84) else Color(0xFFFFB86B)))
-            if (!compact) {
-                Spacer(Modifier.width(7.dp))
-                Text(if (ready) "Ready to launch!" else "Pick a version", color = Blanc.dim, fontSize = 10.sp, maxLines = 1)
-            }
-        }
-        Text("v1.0.0 · by REMON", color = Blanc.dim.copy(alpha = 0.7f), fontSize = 9.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        // Status dot
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.size(9.dp).clip(CircleShape).background(if (ready) Color(0xFF3DDC84) else Color(0xFFFFB86B)))
     }
 }
