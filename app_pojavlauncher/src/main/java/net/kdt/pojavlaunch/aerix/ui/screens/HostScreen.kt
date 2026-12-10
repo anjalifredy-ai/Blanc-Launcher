@@ -68,6 +68,7 @@ fun HostScreen(activity: FragmentActivity) {
     var status by remember { mutableStateOf(HostStatus()) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var hostingWorld by remember { mutableStateOf(false) }
     var logoRevision by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -92,6 +93,13 @@ fun HostScreen(activity: FragmentActivity) {
                     Text("HOST", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
                     Text("Your servers", color = Blanc.ivory, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 }
+                Row(
+                    Modifier.height(42.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { hostingWorld = true }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("HOST A WORLD", color = Color.White, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.width(8.dp))
                 Row(
                     Modifier.height(42.dp).clip(RoundedCornerShape(50)).background(Blanc.hero).clickable { creating = true }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -122,6 +130,18 @@ fun HostScreen(activity: FragmentActivity) {
                 }
             }
         }
+    }
+
+    if (hostingWorld) {
+        HostWorldDialog(
+            store = store,
+            onDismiss = { hostingWorld = false },
+            onCreated = { sv ->
+                hostingWorld = false
+                HostClient.install(context, sv.id)
+                openId = sv.id
+            }
+        )
     }
 
     if (creating) {
@@ -1174,4 +1194,91 @@ private fun withBackgroundOk(context: Context, go: () -> Unit) {
         }
         .setNegativeButton("Not now") { _, _ -> prefs.edit().putBoolean("battery_asked", true).apply(); go() }
         .show()
+}
+
+
+// ------------------------------------------------------- host one of your worlds
+
+/** Picks a world saved in one of the player's instances and turns it into an always-on hosted server. */
+@Composable
+private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore, onDismiss: () -> Unit, onCreated: (HostedServer) -> Unit) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val instances = net.kdt.pojavlaunch.aerix.bridge.PojavInstanceBridge.instances
+    var instance by remember { mutableStateOf<net.kdt.pojavlaunch.aerix.bridge.AerixInstance?>(instances.firstOrNull()) }
+    var instMenu by remember { mutableStateOf(false) }
+    var world by remember { mutableStateOf<java.io.File?>(null) }
+    var worldMenu by remember { mutableStateOf(false) }
+    var eula by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+
+    val worlds: List<java.io.File> = remember(instance?.id) {
+        val root = instance?.source?.instanceDirectory
+        val saves = if (root != null) java.io.File(root, "saves") else null
+        (saves?.listFiles()?.filter { it.isDirectory && java.io.File(it, "level.dat").exists() } ?: emptyList()).sortedBy { it.name.lowercase() }
+    }
+    LaunchedEffect(worlds) { world = worlds.firstOrNull() }
+    val mc = instance?.let { net.kdt.pojavlaunch.aerix.bridge.GameDownloadTarget.minecraftVersionIn(it.versionId) ?: it.versionId }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Host a world 24/7") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Copies the world to a server that keeps running in the background, even when you are not playing. Friends join through the tunnel address. Keep your phone on, charging and online.", fontSize = 12.sp)
+                if (instances.isEmpty()) {
+                    Text("No instances found. Create an instance and open a world once first.", color = Color(0xFFFF6B6B), fontSize = 12.sp)
+                } else {
+                    Box {
+                        OutlinedButton(onClick = { instMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("Instance: ${instance?.name ?: "-"}") }
+                        DropdownMenu(instMenu, { instMenu = false }) {
+                            instances.forEach { i -> DropdownMenuItem(text = { Text(i.name) }, onClick = { instance = i; instMenu = false }) }
+                        }
+                    }
+                    if (worlds.isEmpty()) {
+                        Text("This instance has no saved worlds yet.", fontSize = 12.sp, color = AerixSurface.textMuted)
+                    } else {
+                        Box {
+                            OutlinedButton(onClick = { worldMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("World: ${world?.name ?: "-"}") }
+                            DropdownMenu(worldMenu, { worldMenu = false }) {
+                                worlds.forEach { w -> DropdownMenuItem(text = { Text(w.name) }, onClick = { world = w; worldMenu = false }) }
+                            }
+                        }
+                    }
+                    Text("Version: ${mc ?: "-"}. Modded worlds need the same mods on the server, so Vanilla and Paper worlds work best.", fontSize = 11.sp, color = AerixSurface.textMuted)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(eula, { eula = it })
+                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.clickable { eula = !eula })
+                }
+                if (busy) Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp)); Text("Copying world...", fontSize = 12.sp)
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = eula && !busy && world != null && mc != null, onClick = {
+                val src = world!!
+                val version = mc!!
+                busy = true
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val sv = store.create(src.name, ServerSoftware.PAPER.takeIf { runCatching { ServerCatalog.versions(it) }.getOrNull()?.contains(version) == true } ?: ServerSoftware.VANILLA, version, true)
+                            val dest = java.io.File(store.dir(sv.id), "world")
+                            src.copyRecursively(dest, overwrite = true)
+                            sv.autoSleep = false   // 24/7: never sleep
+                            sv.tunnelEnabled = true
+                            store.save(sv)
+                            sv
+                        }
+                    }
+                    busy = false
+                    result.onSuccess(onCreated).onFailure { Toast.makeText(context, "Could not host: ${it.message}", Toast.LENGTH_LONG).show() }
+                }
+            }) { Text("Host it") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } }
+    )
 }
