@@ -179,9 +179,6 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
               val narrow = maxWidth < 600.dp
               Row(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0E0820), net.kdt.pojavlaunch.aerix.ui.screens.Blanc.ink)))) {
                 // Socials has its own navigation; every other screen gets the Blanc sidebar.
-                if (section != LauncherSection.SOCIALS) {
-                    BlancSideBar(section = section, compact = narrow, onNavigate = navigate)
-                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -189,6 +186,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                 ) {
                     AnimatedContent(
                         targetState = section,
+                        modifier = Modifier.padding(top = if (section == LauncherSection.HOME || section == LauncherSection.SOCIALS) 0.dp else 92.dp),
                         transitionSpec = { sectionTransition(transitionType, duration, extent) },
                         label = "aerixSection"
                     ) { target ->
@@ -249,6 +247,10 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                                 onCreated = { AerixNav.finishTo(LauncherSection.ACCOUNTS) }
                             )
                         }
+                    }
+
+                    if (section != LauncherSection.SOCIALS) {
+                        net.kdt.pojavlaunch.aerix.ui.screens.BlancTopNav(section, navigate, Modifier.align(Alignment.TopCenter))
                     }
 
                     // Login progress bar, the Aerix replacement for the bar drawn under Pojav's AccountSpinner.

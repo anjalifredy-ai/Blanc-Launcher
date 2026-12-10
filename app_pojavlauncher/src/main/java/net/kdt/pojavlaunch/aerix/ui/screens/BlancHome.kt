@@ -116,32 +116,82 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x448B5CF6), Color.Transparent), radius = 900f))) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val pickInstance: (net.kdt.pojavlaunch.aerix.bridge.AerixInstance) -> Unit = { PojavInstanceBridge.select(it) }
-            val addProfile = { navigate(LauncherSection.CREATE_INSTANCE) }
-            if (maxWidth >= 560.dp) {
-                Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1.8f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        RefHero(selected, Modifier.weight(1f).fillMaxWidth(), play, editionSwitch, { navigate(LauncherSection.INSTANCE_SELECTOR) }, addProfile)
-                        ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(34.dp), pickInstance, addProfile)
-                        features(Modifier.fillMaxWidth().height(92.dp))
+    var showNews by remember { mutableStateOf(false) }
+    val mc = if (selected != null) mcOf(selected.versionId) else ""
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bannerId = remember(mc) {
+        val r = ctx.resources
+        val under = mc.replace('.', '_')
+        val parts = mc.split('.')
+        val majorMinor = if (parts.size >= 2) parts[0] + "_" + parts[1] else under
+        var id = r.getIdentifier("banner_" + under, "drawable", ctx.packageName)
+        if (id == 0) id = r.getIdentifier("banner_" + majorMinor, "drawable", ctx.packageName)
+        if (id == 0) id = r.getIdentifier("banner_default", "drawable", ctx.packageName)
+        id
+    }
+    Box(Modifier.fillMaxSize().background(Color(0xFF0A0614))) {
+        if (bannerId != 0) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(bannerId), contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            CaveArt(Modifier.fillMaxSize())
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xAA000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)))))
+
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            androidx.compose.animation.AnimatedVisibility(showNews) {
+                features(Modifier.fillMaxWidth(0.82f).height(84.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Version picker
+                val box = RoundedCornerShape(8.dp)
+                Row(
+                    Modifier.height(48.dp).widthIn(min = 170.dp).clip(box).background(Color(0xDD17171C))
+                        .border(BorderStroke(1.dp, Color(0x33FFFFFF)), box)
+                        .clickable(role = Role.Button) { navigate(LauncherSection.INSTANCE_SELECTOR) }.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF4CAF50)), contentAlignment = Alignment.Center) {
+                        Text("\u25A0", color = Color(0xFF2E7D32), fontSize = 16.sp)
                     }
-                    Column(Modifier.weight(0.95f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RefProfile(account, Modifier.weight(1f).fillMaxWidth(), { navigate(LauncherSection.ACCOUNTS) }, { navigate(LauncherSection.MULTIPLAYER) })
-                        MyServers(true, navigate)
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(selected?.name ?: "No profile", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (selected != null) mc + " " + loaderOf(selected.versionId) else "Tap to create", color = Color(0xFFB0B0BC), fontSize = 10.sp, maxLines = 1)
                     }
+                    Text("\u2304", color = Color.White, fontSize = 18.sp)
                 }
-            } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Hero(selected, account, Modifier.fillMaxWidth().height(300.dp), play, editionSwitch, { navigate(LauncherSection.INSTANCE_SELECTOR) }, addProfile)
-                    ProfileSlots(instances, selected, Modifier.fillMaxWidth().height(40.dp), pickInstance, addProfile)
-                    features(Modifier.fillMaxWidth().height(84.dp))
-                    PromoCard("Blanc Realms", "Play with friends anytime", "JOIN", listOf(Color(0xFF3B1FA8), Color(0xFF6D3FF0)), Modifier.height(56.dp)) { navigate(LauncherSection.REALMS) }
-                    MyServers(false, navigate)
+                // PLAY
+                val playShape = RoundedCornerShape(6.dp)
+                Box(
+                    Modifier.width(250.dp).height(56.dp).clip(playShape).background(Color(0xFF1F9D45))
+                        .border(BorderStroke(2.dp, Color(0xFF0C5A24)), playShape)
+                        .clickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (selected != null) "PLAY" else "CREATE PROFILE", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                }
+                // Quick Play
+                Row(
+                    Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { navigate(LauncherSection.MULTIPLAYER) }.padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFB3261E)), contentAlignment = Alignment.Center) {
+                        Text("Q", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    }
+                    Text("QUICK PLAY  \u203A", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 }
             }
+            Text(
+                "NEWS " + if (showNews) "\u2303" else "\u2304", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showNews = !showNews }.padding(horizontal = 14.dp, vertical = 2.dp)
+            )
         }
+        Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { editionSwitch() }
     }
 }
 
@@ -565,5 +615,130 @@ private fun RefProfile(
                 .clickable(role = Role.Button, onClick = onFriends),
             contentAlignment = Alignment.Center
         ) { Text("Your Friends", color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+
+// ------------------------------------------------------------------ top navigation
+
+private enum class NavGroup(val label: String, val icon: Int) {
+    PLAY("Play", R.drawable.aerix_ic_home_filled),
+    CONTENT("Content", R.drawable.aerix_ic_extension_outlined),
+    SOCIAL("Social", R.drawable.aerix_ic_group_outlined),
+    HOST("Host", R.drawable.aerix_ic_terminal_outlined)
+}
+
+private fun groupOf(s: LauncherSection): NavGroup? = when (s) {
+    LauncherSection.HOME, LauncherSection.VERSIONS, LauncherSection.LIBRARY, LauncherSection.CREATE_INSTANCE, LauncherSection.INSTANCE_EDITOR,
+    LauncherSection.INSTANCE_SELECTOR, LauncherSection.CONTENT, LauncherSection.WARDROBE, LauncherSection.REALMS -> NavGroup.PLAY
+    LauncherSection.DISCOVER, LauncherSection.DOWNLOADS, LauncherSection.MODPACKS -> NavGroup.CONTENT
+    LauncherSection.MULTIPLAYER, LauncherSection.SERVERS, LauncherSection.SOCIALS -> NavGroup.SOCIAL
+    LauncherSection.HOST, LauncherSection.CLOUD -> NavGroup.HOST
+    else -> null
+}
+
+private class Sub(val label: String, val on: (LauncherSection) -> Boolean, val go: ((LauncherSection) -> Unit) -> Unit)
+
+/** Top navigation: account on the left, group tabs in the middle, settings on the right, sub-links in a pill underneath. */
+@Composable
+internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection) -> Unit, modifier: Modifier = Modifier) {
+    val account = PojavAccountBridge.current
+    val group = groupOf(section)
+    fun content(kind: net.kdt.pojavlaunch.aerix.bridge.AssetType): (LauncherSection) -> Boolean =
+        { it == LauncherSection.DISCOVER && net.kdt.pojavlaunch.aerix.ui.BlancNav.kind == kind }
+    fun openContent(kind: net.kdt.pojavlaunch.aerix.bridge.AssetType): ((LauncherSection) -> Unit) -> Unit =
+        { nav -> net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = kind; AerixDownloadRequest.open(kind, nav) }
+    val subs: List<Sub> = when (group) {
+        NavGroup.PLAY -> listOf(
+            Sub("Play", { it == LauncherSection.HOME }) { it(LauncherSection.HOME) },
+            Sub("Installations", { it != LauncherSection.HOME && it != LauncherSection.WARDROBE && it != LauncherSection.REALMS }) { it(LauncherSection.VERSIONS) },
+            Sub("Wardrobe", { it == LauncherSection.WARDROBE }) { it(LauncherSection.WARDROBE) },
+            Sub("Realms", { it == LauncherSection.REALMS }) { it(LauncherSection.REALMS) }
+        )
+        NavGroup.CONTENT -> listOf(
+            Sub("Mods", content(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD), openContent(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD)),
+            Sub("Resource Packs", content(net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK), openContent(net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK)),
+            Sub("Shaders", content(net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK), openContent(net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK)),
+            Sub("Modpacks", { it == LauncherSection.MODPACKS }) { it(LauncherSection.MODPACKS) }
+        )
+        NavGroup.SOCIAL -> listOf(
+            Sub("Multiplayer", { it == LauncherSection.MULTIPLAYER }) { it(LauncherSection.MULTIPLAYER) },
+            Sub("Servers", { it == LauncherSection.SERVERS }) { it(LauncherSection.SERVERS) }
+        )
+        NavGroup.HOST -> listOf(
+            Sub("Hosting", { it == LauncherSection.HOST }) { it(LauncherSection.HOST) },
+            Sub("Cloud", { it == LauncherSection.CLOUD }) { it(LauncherSection.CLOUD) }
+        )
+        null -> emptyList()
+    }
+    val firstOf: (NavGroup) -> Unit = { g ->
+        when (g) {
+            NavGroup.PLAY -> onNavigate(LauncherSection.HOME)
+            NavGroup.CONTENT -> { net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD; AerixDownloadRequest.open(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD, onNavigate) }
+            NavGroup.SOCIAL -> onNavigate(LauncherSection.MULTIPLAYER)
+            NavGroup.HOST -> onNavigate(LauncherSection.HOST)
+        }
+    }
+
+    Column(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(46.dp)) {
+            // Account
+            val accShape = RoundedCornerShape(24.dp)
+            Row(
+                Modifier.align(Alignment.CenterStart).clip(accShape).background(Color(0x77000000)).clickable { onNavigate(LauncherSection.ACCOUNTS) }.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 38.dp, radius = 19.dp)
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(account?.username ?: "Add account", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+                    Text(account?.authType?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "No account", color = Color(0xFFC9C9D6), fontSize = 10.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text("\u2304", color = Color.White, fontSize = 14.sp)
+            }
+            // Group tabs
+            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NavGroup.values().forEach { g ->
+                    val on = g == group
+                    val sh = RoundedCornerShape(12.dp)
+                    Row(
+                        Modifier.height(46.dp).clip(sh).background(if (on) Color(0xCC2A2A33) else Color(0x66000000))
+                            .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Color(0xFFE6E6F2) else Color(0x33FFFFFF)), sh)
+                            .clickable(role = Role.Tab) { firstOf(g) }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(g.icon), g.label, tint = if (on) Color.White else Color(0xFFC9C9D6), modifier = Modifier.size(20.dp))
+                        if (on) Text(g.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            // Settings
+            Box(
+                Modifier.align(Alignment.CenterEnd).size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x77000000))
+                    .border(BorderStroke(1.dp, Color(0x33FFFFFF)), RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { onNavigate(LauncherSection.SETTINGS) },
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_settings_filled), "Settings", tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        }
+        if (subs.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            val pill = RoundedCornerShape(12.dp)
+            Row(
+                Modifier.clip(pill).background(Color(0x66FFFFFF)).border(BorderStroke(1.dp, Color(0x44FFFFFF)), pill).padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                subs.forEach { sub ->
+                    val on = sub.on(section)
+                    Text(
+                        sub.label, color = if (on) Color.White else Color(0xFFEDEDF6), fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium,
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp)).then(if (on) Modifier.background(Color(0x66000000)) else Modifier)
+                            .clickable(role = Role.Tab) { sub.go(onNavigate) }.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
     }
 }
