@@ -163,12 +163,13 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                         Text(selected?.name ?: "No profile", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (selected != null) mc + " " + loaderOf(selected.versionId) else "Tap to create", color = Color(0xFFB0B0BC), fontSize = 10.sp, maxLines = 1)
                     }
+                    Box(Modifier.width(1.dp).height(30.dp).background(Color(0x44FFFFFF)))
                     Text("\u2304", color = Color.White, fontSize = 18.sp)
                 }
                 // PLAY
                 val playShape = RoundedCornerShape(6.dp)
                 Box(
-                    Modifier.width(250.dp).height(56.dp).clip(playShape).background(Color(0xFF1F9D45))
+                    Modifier.width(240.dp).height(52.dp).clip(playShape).background(Brush.verticalGradient(listOf(Color(0xFF2FB85A), Color(0xFF168A3A))))
                         .border(BorderStroke(2.dp, Color(0xFF0C5A24)), playShape)
                         .clickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
                     contentAlignment = Alignment.Center
@@ -630,7 +631,7 @@ private enum class NavGroup(val label: String, val icon: Int) {
 
 private fun groupOf(s: LauncherSection): NavGroup? = when (s) {
     LauncherSection.HOME, LauncherSection.VERSIONS, LauncherSection.LIBRARY, LauncherSection.CREATE_INSTANCE, LauncherSection.INSTANCE_EDITOR,
-    LauncherSection.INSTANCE_SELECTOR, LauncherSection.CONTENT, LauncherSection.WARDROBE, LauncherSection.REALMS -> NavGroup.PLAY
+    LauncherSection.INSTANCE_SELECTOR, LauncherSection.CONTENT, LauncherSection.WARDROBE, LauncherSection.REALMS, LauncherSection.ABOUT -> NavGroup.PLAY
     LauncherSection.DISCOVER, LauncherSection.DOWNLOADS, LauncherSection.MODPACKS -> NavGroup.CONTENT
     LauncherSection.MULTIPLAYER, LauncherSection.SERVERS, LauncherSection.SOCIALS -> NavGroup.SOCIAL
     LauncherSection.HOST, LauncherSection.CLOUD -> NavGroup.HOST
@@ -651,9 +652,10 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
     val subs: List<Sub> = when (group) {
         NavGroup.PLAY -> listOf(
             Sub("Play", { it == LauncherSection.HOME }) { it(LauncherSection.HOME) },
-            Sub("Installations", { it != LauncherSection.HOME && it != LauncherSection.WARDROBE && it != LauncherSection.REALMS }) { it(LauncherSection.VERSIONS) },
-            Sub("Wardrobe", { it == LauncherSection.WARDROBE }) { it(LauncherSection.WARDROBE) },
-            Sub("Realms", { it == LauncherSection.REALMS }) { it(LauncherSection.REALMS) }
+            Sub("Installations", { it != LauncherSection.HOME && it != LauncherSection.WARDROBE && it != LauncherSection.REALMS && it != LauncherSection.ABOUT }) { it(LauncherSection.VERSIONS) },
+            Sub("Realms", { it == LauncherSection.REALMS }) { it(LauncherSection.REALMS) },
+            Sub("Skins", { it == LauncherSection.WARDROBE }) { it(LauncherSection.WARDROBE) },
+            Sub("About", { it == LauncherSection.ABOUT }) { it(LauncherSection.ABOUT) }
         )
         NavGroup.CONTENT -> listOf(
             Sub("Mods", content(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD), openContent(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD)),
@@ -685,56 +687,67 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
             // Account
             val accShape = RoundedCornerShape(24.dp)
             Row(
-                Modifier.align(Alignment.CenterStart).clip(accShape).background(Color(0x77000000)).clickable { onNavigate(LauncherSection.ACCOUNTS) }.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                Modifier.align(Alignment.CenterStart).clip(accShape).clickable { onNavigate(LauncherSection.ACCOUNTS) }.padding(start = 2.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 38.dp, radius = 19.dp)
-                Spacer(Modifier.width(8.dp))
+                AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 44.dp, radius = 22.dp)
+                Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(account?.username ?: "Add account", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
+                    Text(account?.username ?: "Add account", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp))
                     Text(account?.authType?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "No account", color = Color(0xFFC9C9D6), fontSize = 10.sp)
                 }
                 Spacer(Modifier.width(6.dp))
                 Text("\u2304", color = Color.White, fontSize = 14.sp)
             }
-            // Group tabs
+            // Group tabs: light translucent squares, the active one shows a two-line label and an underline
             Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 NavGroup.values().forEach { g ->
                     val on = g == group
-                    val sh = RoundedCornerShape(12.dp)
-                    Row(
-                        Modifier.height(46.dp).clip(sh).background(if (on) Color(0xCC2A2A33) else Color(0x66000000))
-                            .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Color(0xFFE6E6F2) else Color(0x33FFFFFF)), sh)
-                            .clickable(role = Role.Tab) { firstOf(g) }.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    val sh = RoundedCornerShape(10.dp)
+                    Column(
+                        Modifier.height(50.dp).clip(sh).background(if (on) Color(0x77FFFFFF) else Color(0x44FFFFFF))
+                            .border(BorderStroke(1.dp, Color(0x55FFFFFF)), sh)
+                            .clickable(role = Role.Tab) { firstOf(g) }.padding(horizontal = if (on) 12.dp else 11.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                     ) {
-                        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(g.icon), g.label, tint = if (on) Color.White else Color(0xFFC9C9D6), modifier = Modifier.size(20.dp))
-                        if (on) Text(g.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(g.icon), g.label, tint = Color.White, modifier = Modifier.size(24.dp))
+                            if (on) Column {
+                                Text("BLANC:", color = Color(0xFFE8E8F2), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(g.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                            }
+                        }
+                        if (on) Box(Modifier.padding(top = 3.dp).width(40.dp).height(2.dp).background(Color.White))
                     }
                 }
             }
-            // Settings
-            Box(
-                Modifier.align(Alignment.CenterEnd).size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x77000000))
-                    .border(BorderStroke(1.dp, Color(0x33FFFFFF)), RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { onNavigate(LauncherSection.SETTINGS) },
-                contentAlignment = Alignment.Center
-            ) {
-                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_settings_filled), "Settings", tint = Color.White, modifier = Modifier.size(22.dp))
+            // Right: logs + settings squares
+            Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(R.drawable.aerix_ic_terminal_outlined to LauncherSection.LOGS, R.drawable.aerix_ic_settings_filled to LauncherSection.SETTINGS).forEach { (icon, target) ->
+                    val sh = RoundedCornerShape(10.dp)
+                    Box(
+                        Modifier.size(46.dp).clip(sh).background(Color(0x44FFFFFF)).border(BorderStroke(1.dp, Color(0x55FFFFFF)), sh)
+                            .clickable(role = Role.Button) { onNavigate(target) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+                }
             }
         }
         if (subs.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             val pill = RoundedCornerShape(12.dp)
             Row(
-                Modifier.clip(pill).background(Color(0x66FFFFFF)).border(BorderStroke(1.dp, Color(0x44FFFFFF)), pill).padding(horizontal = 6.dp, vertical = 4.dp),
+                Modifier.clip(pill).background(Color(0x55FFFFFF)).border(BorderStroke(1.dp, Color(0x55FFFFFF)), pill).padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                subs.forEach { sub ->
+                subs.forEachIndexed { i, sub ->
                     val on = sub.on(section)
+                    if (i > 0) Text("|", color = Color(0x88FFFFFF), fontSize = 12.sp)
                     Text(
-                        sub.label, color = if (on) Color.White else Color(0xFFEDEDF6), fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium,
-                        modifier = Modifier.clip(RoundedCornerShape(9.dp)).then(if (on) Modifier.background(Color(0x66000000)) else Modifier)
+                        sub.label, color = Color.White, fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium,
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp)).then(if (on) Modifier.background(Color(0x44000000)) else Modifier)
                             .clickable(role = Role.Tab) { sub.go(onNavigate) }.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
