@@ -73,7 +73,7 @@ fun BlancVersions(activity: FragmentActivity, navigate: (LauncherSection) -> Uni
     }
     val installing = PojavCreateInstanceBridge.installing
 
-    Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x448B5CF6), Color.Transparent), radius = 900f))) {
+    Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x444CAF50), Color.Transparent), radius = 900f))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val showArt = maxWidth >= 720.dp
             Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -141,7 +141,7 @@ fun BlancVersions(activity: FragmentActivity, navigate: (LauncherSection) -> Uni
                                 val pill = RoundedCornerShape(50)
                                 Row(
                                     Modifier.height(36.dp).clip(pill)
-                                        .then(if (have) Modifier.background(Color(0x338B5CF6)) else Modifier.background(Blanc.hero))
+                                        .then(if (have) Modifier.background(Color(0x334CAF50)) else Modifier.background(Blanc.hero))
                                         .clickable(enabled = !installing) {
                                             if (have) {
                                                 navigate(LauncherSection.LIBRARY)

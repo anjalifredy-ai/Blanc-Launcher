@@ -61,16 +61,16 @@ import net.kdt.pojavlaunch.aerix.ui.LauncherSection
 
 /** Blanc palette: deep purple-black surfaces, one violet accent. */
 internal object Blanc {
-    val ink = Color(0xFF0A0614)
-    val card = Color(0xFF140E27)
-    val cardHi = Color(0xFF1D1538)
-    val line = Color(0x338B5CF6)
-    val ivory = Color(0xFFF4F0FF)
-    val dim = Color(0xFFA79DC4)
-    val violet = Color(0xFF8B5CF6)
-    val rose = Color(0xFFC084FC)
-    val amber = Color(0xFF7C9CFF)
-    val hero = Brush.linearGradient(listOf(Color(0xFF5B2EE0), Color(0xFF8B5CF6), Color(0xFFB57BFF)))
+    val ink = Color(0xFF121315)
+    val card = Color(0xFF1F2124)
+    val cardHi = Color(0xFF2B2D31)
+    val line = Color(0x334CAF50)
+    val ivory = Color(0xFFF4F4EF)
+    val dim = Color(0xFFA9AA9F)
+    val violet = Color(0xFF4CAF50)
+    val rose = Color(0xFF9B6B43)
+    val amber = Color(0xFFF2C14E)
+    val hero = Brush.linearGradient(listOf(Color(0xFF2E7D32), Color(0xFF4CAF50), Color(0xFF7BC74D)))
 }
 
 private fun loaderOf(versionId: String): String {
@@ -97,9 +97,9 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
 
     val features: @Composable (Modifier) -> Unit = { mod ->
         Row(mod, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            NewsTile("COSMETICS", "Build your look", listOf(Color(0xFF7B2FF7), Color(0xFFC084FC)), Modifier.weight(1f)) { navigate(LauncherSection.WARDROBE) }
-            NewsTile("REALMS", "Join anytime", listOf(Color(0xFF2B5BE0), Color(0xFF7C9CFF)), Modifier.weight(1f)) { navigate(LauncherSection.REALMS) }
-            NewsTile("HOSTING", "Own server", listOf(Color(0xFF4B1FA8), Color(0xFF8B5CF6)), Modifier.weight(1f)) { navigate(LauncherSection.HOST) }
+            NewsTile("COSMETICS", "Build your look", listOf(Color(0xFF7B2FF7), Color(0xFF9B6B43)), Modifier.weight(1f)) { navigate(LauncherSection.WARDROBE) }
+            NewsTile("REALMS", "Join anytime", listOf(Color(0xFF2B5BE0), Color(0xFFF2C14E)), Modifier.weight(1f)) { navigate(LauncherSection.REALMS) }
+            NewsTile("HOSTING", "Own server", listOf(Color(0xFF4B1FA8), Color(0xFF4CAF50)), Modifier.weight(1f)) { navigate(LauncherSection.HOST) }
             Column(
                 Modifier.weight(1.2f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Blanc.card)
                     .border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(18.dp)).clickable { navigate(LauncherSection.MULTIPLAYER) }.padding(12.dp),
@@ -129,7 +129,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
         if (id == 0) id = r.getIdentifier("banner_default", "drawable", ctx.packageName)
         id
     }
-    Box(Modifier.fillMaxSize().background(Color(0xFF0A0614))) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF121315))) {
         if (bannerId != 0) {
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(bannerId), contentDescription = null,
@@ -212,7 +212,7 @@ private fun Hero(
             .background(Brush.linearGradient(listOf(Color(0xFF2B1470), Color(0xFF140B33), Color(0xFF0C0720))))
             .border(BorderStroke(1.dp, Blanc.line), shape)
     ) {
-        Box(Modifier.align(Alignment.Center).size(320.dp).background(Brush.radialGradient(listOf(Color(0x558B5CF6), Color.Transparent))))
+        Box(Modifier.align(Alignment.Center).size(320.dp).background(Brush.radialGradient(listOf(Color(0x554CAF50), Color.Transparent))))
         CaveArt(Modifier.fillMaxSize())
         Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { editionSwitch() }
         if (account != null) {
@@ -223,7 +223,7 @@ private fun Hero(
             )
             Text(
                 account.username, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xAA0A0614))
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xAA121315))
                     .border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 5.dp)
             )
         }
@@ -280,7 +280,7 @@ private fun ProfileSlots(instances: List<net.kdt.pojavlaunch.aerix.bridge.AerixI
 private class PopularServer(val name: String, val address: String, val colors: List<Color>)
 private val SERVER_TINTS = listOf(
     listOf(Color(0xFF6D3FF0), Color(0xFF3B1FA8)), listOf(Color(0xFF2B7BE0), Color(0xFF1B4C96)),
-    listOf(Color(0xFFC084FC), Color(0xFF7C3AED)), listOf(Color(0xFF1FB89A), Color(0xFF0E7C6B))
+    listOf(Color(0xFF9B6B43), Color(0xFF3F9B3F)), listOf(Color(0xFF1FB89A), Color(0xFF0E7C6B))
 )
 
 /** The player's own saved servers, newest additions as they appear in the Servers screen. */
@@ -390,7 +390,7 @@ private fun ServerRow(s: PopularServer, modifier: Modifier, live: LiveServer? = 
 private fun Chip(text: String) {
     Text(
         text, color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(CircleShape).background(Color(0x338B5CF6)).padding(horizontal = 10.dp, vertical = 4.dp)
+        modifier = Modifier.clip(CircleShape).background(Color(0x334CAF50)).padding(horizontal = 10.dp, vertical = 4.dp)
     )
 }
 
@@ -502,9 +502,9 @@ internal fun CaveArt(modifier: Modifier) {
         // crystals
         for (i in 0 until 14) {
             val cx = (h(i, 7) * cols).toInt(); val cy = (rows * (0.35f + h(i, 8) * 0.6f)).toInt()
-            drawRect(Color(0xFFB57BFF).copy(alpha = 0.55f + h(i, 9) * 0.4f), androidx.compose.ui.geometry.Offset(cx * cell + cell * 0.25f, cy * cell + cell * 0.25f), androidx.compose.ui.geometry.Size(cell * 0.5f, cell * 0.5f))
+            drawRect(Color(0xFF7BC74D).copy(alpha = 0.55f + h(i, 9) * 0.4f), androidx.compose.ui.geometry.Offset(cx * cell + cell * 0.25f, cy * cell + cell * 0.25f), androidx.compose.ui.geometry.Size(cell * 0.5f, cell * 0.5f))
         }
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0A0614))))
+        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC121315))))
     }
 }
 
@@ -541,7 +541,7 @@ private fun RefHero(
         } else {
             CaveArt(Modifier.fillMaxSize())
         }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xEE0A0614), Color(0x990A0614), Color(0x220A0614)))))
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xEE121315), Color(0x99121315), Color(0x22121315)))))
         Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { editionSwitch() }
         Column(
             Modifier.align(Alignment.CenterStart).fillMaxWidth(0.66f).padding(horizontal = 22.dp, vertical = 14.dp),
@@ -603,11 +603,11 @@ private fun RefProfile(
         val pill = RoundedCornerShape(12.dp)
         Text(
             account?.username ?: "No account", color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            modifier = Modifier.padding(vertical = 6.dp).clip(pill).background(Color(0x338B5CF6))
-                .border(BorderStroke(1.dp, Color(0x888B5CF6)), pill).padding(horizontal = 18.dp, vertical = 5.dp)
+            modifier = Modifier.padding(vertical = 6.dp).clip(pill).background(Color(0x334CAF50))
+                .border(BorderStroke(1.dp, Color(0x884CAF50)), pill).padding(horizontal = 18.dp, vertical = 5.dp)
         )
         Box(
-            Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0xFF7C3AED)).clickable(role = Role.Button, onClick = onManage),
+            Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0xFF3F9B3F)).clickable(role = Role.Button, onClick = onManage),
             contentAlignment = Alignment.Center
         ) { Text("Manage Account", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(6.dp))

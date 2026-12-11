@@ -29,14 +29,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 object AerixSurface {
-    val canvas = Color(0xFF0A0614)
+    val canvas = Color(0xFF121315)
     // Neutral smoky glass lets the chosen wallpaper show through, without a blue colour cast.
-    val panel = Color(0x99140E27)
-    val panelRaised = Color(0xB31D1538)
-    val panelTrack = Color(0x80140E27)
+    val panel = Color(0x991F2124)
+    val panelRaised = Color(0xB32B2D31)
+    val panelTrack = Color(0x801F2124)
     val panelGlassTint = Color(0x3D596362)
-    val border = Color(0x408B5CF6)
-    val borderSoft = Color(0x268B5CF6)
+    val border = Color(0x404CAF50)
+    val borderSoft = Color(0x264CAF50)
     val borderHighlight = Color(0xDDF5FFFA)
     val glassTint = Color(0xFF7A8582)
     val glassBlue = Color(0xFF91E9FF)
@@ -47,7 +47,7 @@ object AerixSurface {
     val glassShadow = Color(0x66000610)
 
     /** Static fallback used to define the built-in Aerix palette and wallpaper presets. */
-    val accentDefault = Color(0xFF8B5CF6)
+    val accentDefault = Color(0xFF4CAF50)
 
     /** Current launcher accent; UI controls use this instead of a baked-in color. */
     val accent: Color
@@ -57,8 +57,8 @@ object AerixSurface {
     val onAction: Color
         @Composable get() = onAccent
     val accentSecondary = Color(0xFFFF9EC7)
-    val accentGlow = Color(0x668B5CF6)
-    val accentContainerDefault = Color(0x558B5CF6)
+    val accentGlow = Color(0x664CAF50)
+    val accentContainerDefault = Color(0x554CAF50)
     val accentContainer: Color
         @Composable get() = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.33f)
     val onAccentDefault = Color(0xFFFFFFFF)

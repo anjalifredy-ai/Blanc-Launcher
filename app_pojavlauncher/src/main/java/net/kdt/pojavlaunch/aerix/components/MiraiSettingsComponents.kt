@@ -157,7 +157,7 @@ fun AerixPillTab(
         animationSpec = tween(durationMillis = 160),
         label = "aerixTabOutline"
     )
-    val contentColor = if (selected) Color.White else Color(0xFFA79DC4)
+    val contentColor = if (selected) Color.White else Color(0xFFA9AA9F)
     val interactionSource = remember { MutableInteractionSource() }
 
     Surface(
@@ -165,8 +165,8 @@ fun AerixPillTab(
             .defaultMinSize(minHeight = AerixMetrics.pillTabHeight)
             .clip(CircleShape)
             .background(
-                if (selected) Brush.linearGradient(listOf(Color(0xFF5B2EE0), Color(0xFF8B5CF6), Color(0xFFB57BFF)))
-                else Brush.linearGradient(listOf(Color(0xFF140E27), Color(0xFF140E27)))
+                if (selected) Brush.linearGradient(listOf(Color(0xFF2E7D32), Color(0xFF4CAF50), Color(0xFF7BC74D)))
+                else Brush.linearGradient(listOf(Color(0xFF1F2124), Color(0xFF1F2124)))
             )
             .selectable(
                 selected = selected,
@@ -179,7 +179,7 @@ fun AerixPillTab(
         shape = CircleShape,
         color = Color.Transparent,
         contentColor = if (enabled) contentColor else contentColor.copy(alpha = 0.48f),
-        border = BorderStroke(1.dp, if (selected) Color(0x55FFFFFF) else Color(0x338B5CF6)),
+        border = BorderStroke(1.dp, if (selected) Color(0x55FFFFFF) else Color(0x334CAF50)),
         shadowElevation = 0.dp
     ) {
         Row(

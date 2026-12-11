@@ -236,7 +236,7 @@ private fun ServerCard(entry: SavedServer, result: ServerResult?, accent: Color,
     }
     Surface(shape = RoundedCornerShape(20.dp), color = Blanc.card, border = androidx.compose.foundation.BorderStroke(1.dp, Blanc.line), modifier = Modifier.fillMaxWidth()) {
         Column {
-            Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.linearGradient(listOf(Color(0xFF5B2EE0).copy(alpha = 0.6f), Color(0xFF140E27))))) {
+            Box(Modifier.fillMaxWidth().height(82.dp).background(Brush.linearGradient(listOf(Color(0xFF2E7D32).copy(alpha = 0.6f), Color(0xFF1F2124))))) {
                 Image(painterResource(automaticBanner), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 if (banner != null) Image(banner, contentDescription = "${entry.name} custom banner", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 else if (publicArtwork != null) Image(publicArtwork!!, contentDescription = "${entry.name} server artwork", contentScale = if (artwork?.banner == true) ContentScale.Fit else ContentScale.Crop, modifier = Modifier.fillMaxSize())

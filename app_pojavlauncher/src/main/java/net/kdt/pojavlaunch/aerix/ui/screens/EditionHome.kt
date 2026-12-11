@@ -84,15 +84,15 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
     val switcher: @Composable () -> Unit = {
             Box {
                 Row(
-                    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0x66140E27))
-                        .border(androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0x558B5CF6)), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(0x661F2124))
+                        .border(androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0x554CAF50)), androidx.compose.foundation.shape.RoundedCornerShape(50))
                         .clickable { detection = BedrockDetector.detect(context); menu = true }
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(edition.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color(0xFFF4F0FF))
+                    Text(edition.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color(0xFFF4F4EF))
                     Spacer(Modifier.width(6.dp))
-                    Text("\u2304", fontSize = 13.sp, color = androidx.compose.ui.graphics.Color(0xFFA79DC4))
+                    Text("\u2304", fontSize = 13.sp, color = androidx.compose.ui.graphics.Color(0xFFA9AA9F))
                 }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text("Java Edition") }, onClick = { EditionState.set(context, Edition.JAVA); menu = false })
@@ -119,7 +119,7 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
                 }
             }
     }
-    Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0A0614))) {
+    Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF121315))) {
         if (edition == Edition.BEDROCK && (detection.allowed() || hasSaved)) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) { switcher() }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (edition == Edition.BEDROCK && (detection.allowed() || hasSaved)) BedrockHome(detection, navigate) else BlancHome(activity, navigate, switcher)

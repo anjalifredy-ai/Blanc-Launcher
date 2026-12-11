@@ -117,13 +117,13 @@ fun AerixPrimaryButton(
     enabled: Boolean = true,
     accent: Color = AerixSurface.accent
 ) {
-    val brand = Brush.linearGradient(listOf(Color(0xFF5B2EE0), accent, Color(0xFFB57BFF)))
+    val brand = Brush.linearGradient(listOf(Color(0xFF2E7D32), accent, Color(0xFF7BC74D)))
     Row(
         modifier = modifier
             .height(46.dp)
             .then(if (enabled) Modifier.shadow(12.dp, CircleShape, ambientColor = accent, spotColor = accent) else Modifier)
             .clip(CircleShape)
-            .background(if (enabled) brand else Brush.linearGradient(listOf(Color(0x558B5CF6), Color(0x558B5CF6))))
+            .background(if (enabled) brand else Brush.linearGradient(listOf(Color(0x554CAF50), Color(0x554CAF50))))
             .border(BorderStroke(1.dp, Color(0x55FFFFFF)), CircleShape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = AerixSpacing.lg),
@@ -150,8 +150,8 @@ fun AerixGhostButton(
         modifier = modifier
             .height(40.dp)
             .clip(CircleShape)
-            .background(Color(0xFF1D1538))
-            .border(BorderStroke(1.dp, Color(0x558B5CF6)), CircleShape)
+            .background(Color(0xFF2B2D31))
+            .border(BorderStroke(1.dp, Color(0x554CAF50)), CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = AerixSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -170,8 +170,8 @@ fun MetaPill(text: String, @DrawableRes iconRes: Int? = null, modifier: Modifier
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = Color(0x338B5CF6),
-        border = BorderStroke(1.dp, Color(0x558B5CF6)),
+        color = Color(0x334CAF50),
+        border = BorderStroke(1.dp, Color(0x554CAF50)),
         contentColor = Color.White
     ) {
         Row(
@@ -221,7 +221,7 @@ fun PageHeader(title: String, subtitle: String?, modifier: Modifier = Modifier, 
             modifier = Modifier
                 .size(width = 4.dp, height = 34.dp)
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFF8B5CF6), Color(0xFFC084FC))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF4CAF50), Color(0xFF9B6B43))))
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

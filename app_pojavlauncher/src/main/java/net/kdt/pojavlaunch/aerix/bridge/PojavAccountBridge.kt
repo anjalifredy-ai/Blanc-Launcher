@@ -1219,7 +1219,7 @@ object PojavAccountBridge : LoginListener {
             Palette("Shadow", 0xFFF1D3B3.toInt(), 0xFF18181B.toInt(), 0xFF38BDF8.toInt(), 0xFFE4E4E7.toInt(), 0xFF27272A.toInt(), 0xFFD4D4D8.toInt(), 0xFF18181B.toInt(), 0xFFF4F4F5.toInt()),
             Palette("Creeper_Hoodie", 0xFFE8C39E.toInt(), 0xFF1E1B18.toInt(), 0xFF22C55E.toInt(), 0xFF15803D.toInt(), 0xFF4ADE80.toInt(), 0xFF166534.toInt(), 0xFF1E293B.toInt(), 0xFF14532D.toInt()),
             Palette("Nether_Warrior", 0xFF291714.toInt(), 0xFF1C100E.toInt(), 0xFFF97316.toInt(), 0xFF451A03.toInt(), 0xFFEA580C.toInt(), 0xFF27120B.toInt(), 0xFF1C1917.toInt(), 0xFFD97706.toInt()),
-            Palette("Ender_Knight", 0xFF1F1633.toInt(), 0xFF130D21.toInt(), 0xFFD946EF.toInt(), 0xFF2E1065.toInt(), 0xFFA855F7.toInt(), 0xFF1E1B4B.toInt(), 0xFF0F0A1C.toInt(), 0xFF9333EA.toInt()),
+            Palette("Ender_Knight", 0xFF1F1633.toInt(), 0xFF130D21.toInt(), 0xFFD946EF.toInt(), 0xFF2E1065.toInt(), 0xFF5FBF4A.toInt(), 0xFF1E1B4B.toInt(), 0xFF0F0A1C.toInt(), 0xFF3F9B3F.toInt()),
             Palette("Astrix", 0xFFF3D5B5.toInt(), 0xFF991B1B.toInt(), 0xFFEF4444.toInt(), 0xFF1F2937.toInt(), 0xFFDC2626.toInt(), 0xFF111827.toInt(), 0xFF18181B.toInt(), 0xFF991B1B.toInt()),
             Palette("Pastel_Dream", 0xFFFDE6D2.toInt(), 0xFFF9A8D4.toInt(), 0xFF60A5FA.toInt(), 0xFF93C5FD.toInt(), 0xFFF472B6.toInt(), 0xFFBFDBFE.toInt(), 0xFF64748B.toInt(), 0xFFF9A8D4.toInt())
         )

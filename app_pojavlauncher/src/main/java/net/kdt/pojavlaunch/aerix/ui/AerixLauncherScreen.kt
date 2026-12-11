@@ -177,7 +177,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
         Box(modifier = Modifier.fillMaxSize().padding(AerixWindowInsets.padding())) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
               val narrow = maxWidth < 600.dp
-              Row(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0E0820), net.kdt.pojavlaunch.aerix.ui.screens.Blanc.ink)))) {
+              Row(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF1B1D20), net.kdt.pojavlaunch.aerix.ui.screens.Blanc.ink)))) {
                 // Socials has its own navigation; every other screen gets the Blanc sidebar.
                 Box(
                     modifier = Modifier

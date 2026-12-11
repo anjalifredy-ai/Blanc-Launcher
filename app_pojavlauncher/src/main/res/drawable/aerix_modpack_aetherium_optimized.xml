@@ -24,7 +24,7 @@
     <!-- Upper half of the diamond: the lighter violet. -->
     <path
         android:pathData="M54,10L98,54L10,54Z"
-        android:fillColor="#8B5CF6" />
+        android:fillColor="#4CAF50" />
 
     <!-- Lower half: the deeper purple. -->
     <path
