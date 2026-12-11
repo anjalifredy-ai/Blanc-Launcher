@@ -292,27 +292,6 @@ fun DiscoverScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Un
             .padding(horizontal = AerixSpacing.md, vertical = AerixSpacing.sm),
         verticalArrangement = Arrangement.spacedBy(AerixSpacing.sm)
     ) {
-        if (activeProject == null) {
-            val (headTitle, headSub) = when (selectedTab) {
-                DiscoverTab.MODS -> "Mods" to "Enhance your Minecraft experience"
-                DiscoverTab.RESOURCE_PACKS -> "Resource Packs" to "Change the look and feel"
-                DiscoverTab.SHADERS -> "Shaders" to "Stunning visuals for Minecraft"
-                DiscoverTab.MODPACKS -> "Modpacks" to "Ready-made adventures in one tap"
-                DiscoverTab.WORLDS -> "Worlds" to "Maps and worlds to explore"
-                else -> "Discover" to "Find something new"
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Blanc.hero),
-                    contentAlignment = Alignment.Center
-                ) { Icon(painterResource(selectedTab.iconRes), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(headTitle, color = Blanc.ivory, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text(headSub, color = Blanc.dim, fontSize = 11.sp)
-                }
-            }
-        }
         // Top category pill bar (Mirai DownloadScreen.kt lines 152-160)
         AerixPillTabRow(modifier = Modifier.fillMaxWidth()) {
             DiscoverTab.entries.forEach { tab ->
@@ -505,7 +484,7 @@ private fun SearchAssetsContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(44.dp)
                 .clip(RoundedCornerShape(AerixRadii.control))
                 .background(AerixSurface.panelRaised)
                 .border(AerixSpacing.hairline, AerixSurface.borderSoft, RoundedCornerShape(AerixRadii.control))
@@ -964,8 +943,8 @@ internal fun ResultProjectLayout(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AerixSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AerixSpacing.sm)
+                .padding(AerixSpacing.smPlus),
+            verticalArrangement = Arrangement.spacedBy(AerixSpacing.xs)
         ) {
             // Top Row: 40dp Icon + Bold Title + Download Count Pill
             Row(
@@ -1027,14 +1006,14 @@ internal fun ResultProjectLayout(
                 overflow = TextOverflow.Ellipsis
             )
 
-            // Loader badge pill + Favorite button
+            // One compact bottom row: loader badge, favorite, Install - always visible on the card
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AerixSpacing.sm)
             ) {
                 Surface(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                     shape = RoundedCornerShape(AerixRadii.control),
                     color = AerixSurface.panel
                 ) {
@@ -1048,33 +1027,31 @@ internal fun ResultProjectLayout(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-
+                Spacer(Modifier.weight(1f))
                 FavoriteToggleLabel(
                     isFavorite = isFavorite,
                     onClick = onFavoriteClick,
                     modifier = Modifier.height(32.dp)
                 )
-            }
-
-            // Full-width Install / Installed button
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
-                shape = RoundedCornerShape(50),
-                color = if (isInstalled) AerixSurface.accentContainer else Color.Transparent,
-                contentColor = if (isInstalled) accent else Color.White,
-                onClick = onClick
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize().then(if (isInstalled) Modifier else Modifier.background(Blanc.hero)),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    modifier = Modifier.height(32.dp).widthIn(min = 84.dp),
+                    shape = RoundedCornerShape(50),
+                    color = if (isInstalled) AerixSurface.accentContainer else Color.Transparent,
+                    contentColor = if (isInstalled) accent else Color.White,
+                    onClick = onClick
                 ) {
-                    Text(
-                        text = if (isInstalled) "Installed" else "Install",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxSize().then(if (isInstalled) Modifier else Modifier.background(Blanc.hero))
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isInstalled) "Installed" else "Install",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

@@ -626,7 +626,7 @@ private enum class NavGroup(val label: String, val icon: Int) {
     PLAY("Play", R.drawable.aerix_ic_home_filled),
     CONTENT("Content", R.drawable.aerix_ic_extension_outlined),
     SOCIAL("Social", R.drawable.aerix_ic_group_outlined),
-    HOST("Host", R.drawable.aerix_ic_terminal_outlined)
+    HOST("Host", R.drawable.aerix_ic_dashboard_outlined)
 }
 
 private fun groupOf(s: LauncherSection): NavGroup? = when (s) {
