@@ -77,6 +77,25 @@ private fun skinFor(n: Int): Bitmap {
 
 private const val LIBRARY_SIZE = 23040
 
+/** Real, hand-made skins: popular creators' skins, loaded live from public skin servers. */
+private val featuredNames = listOf(
+    "Technoblade", "Dream", "GeorgeNotFound", "Sapnap", "TommyInnit", "Tubbo_", "Ph1LzA", "WilburSoot",
+    "Skeppy", "BadBoyHalo", "Grian", "MumboJumbo", "Etho", "xisumavoid", "CaptainSparklez", "DanTDM",
+    "Dinnerbone", "jeb_", "Notch", "Herobrine", "Fruitberries", "Illumina", "Fundy", "Quackity",
+    "Punz", "Karl_Jacobs", "Nihachu", "Eret", "Ranboo", "Callahan", "Antfrost", "Sneegsnag",
+    "iJevin", "Aphmau", "Stampylonghead", "LDShadowLady", "Smajor1995", "Pearlescent_Moon", "Vikkstar123", "Wisp"
+)
+
+private fun bodyUrl(name: String) = "https://mc-heads.net/body/$name/right"
+private fun skinUrls(name: String) = listOf("https://minotar.net/skin/$name.png", "https://mc-heads.net/skin/$name", "https://crafatar.com/skins/$name")
+
+/** Back face of the 64x32 cape sheet, enlarged so it reads as a cape preview. */
+private fun capePreview(spec: net.kdt.pojavlaunch.aerix.client.ClientCapeSpec): androidx.compose.ui.graphics.ImageBitmap {
+    val sheet = net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.buildCapeAndElytraBitmap(spec)
+    val face = Bitmap.createBitmap(sheet, 1, 1, 10, 16)
+    return Bitmap.createScaledBitmap(face, 10 * 12, 16 * 12, false).asImageBitmap()
+}
+
 /** Wardrobe: browse a huge built-in skin library, look up any player's skin by name, equip with one tap. */
 @Composable
 fun BlancWardrobe(activity: FragmentActivity) {
@@ -89,7 +108,9 @@ fun BlancWardrobe(activity: FragmentActivity) {
     var offset by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     val saved = remember { PojavAccountBridge.loadSavedSkinPresets(context) }
-    val tabs = listOf("Library", "Customize", "Saved", "Find player")
+    val tabs = listOf("Featured", "Capes", "Colors", "Customize", "Saved", "Find player")
+    var featured by remember { mutableStateOf(featuredNames.first()) }
+    var capeSel by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.effectiveCapeSpec().id) }
     var cTone by remember { mutableIntStateOf(0) }
     var cHair by remember { mutableIntStateOf(1) }
     var cShirt by remember { mutableIntStateOf(0) }
@@ -114,6 +135,26 @@ fun BlancWardrobe(activity: FragmentActivity) {
     }
 
     fun equipGenerated(n: Int) = equipBitmap("blanc-$n", "Blanc #$n") { skinFor(n) }
+    fun equipFeatured(name: String) {
+        val acc = account ?: run { toast("Add an account first"); return }
+        busy = true
+        PojavAccountBridge.equipOnlineSkin(context, acc, name, skinUrls(name), slim) { ok ->
+            busy = false; toast(if (ok) "$name skin equipped" else "Could not load that skin (check internet)")
+        }
+    }
+    fun equipCape(id: String) {
+        val spec = net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == id } ?: return
+        if (!net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.canEquipCape(spec)) { toast("This cape is locked"); return }
+        net.kdt.pojavlaunch.aerix.client.AerixClientStore.equippedCapeId = id
+        net.kdt.pojavlaunch.aerix.client.AerixClientStore.persist()
+        val app = context.applicationContext
+        net.kdt.pojavlaunch.PojavApplication.sExecutorService.execute {
+            synchronized(net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics) {
+                net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.syncCapeAssetsToAllClientInstances(app)
+            }
+        }
+        toast("${spec.title} cape equipped")
+    }
 
     Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x444CAF50), Color.Transparent), radius = 900f))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -123,7 +164,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                     Column {
                         Text("WARDROBE", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 3.sp, fontWeight = FontWeight.Bold)
                         Text("Skins", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                        Text("${"%,d".format(LIBRARY_SIZE)} looks in the library. Tap one, then Equip.", color = Blanc.dim, fontSize = 11.sp)
+                        Text("Real skins and animated capes. Tap one, then Equip.", color = Blanc.dim, fontSize = 11.sp)
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         tabs.forEachIndexed { i, label ->
@@ -137,7 +178,53 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         }
                     }
                     when (tab) {
-                        0 -> {
+                        0 -> LazyVerticalGrid(
+                            columns = GridCells.Adaptive(104.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 72.dp)
+                        ) {
+                            items(featuredNames, key = { it }) { name ->
+                                val img = rememberRemoteBitmap(bodyUrl(name), targetMinEdgePx = 256)
+                                val on = featured == name
+                                val shape = RoundedCornerShape(16.dp)
+                                Column(
+                                    Modifier.height(168.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
+                                        .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
+                                        .clickable { featured = name }.padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                                        else Text("...", color = Blanc.dim)
+                                    }
+                                    Text(name, color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        1 -> LazyVerticalGrid(
+                            columns = GridCells.Adaptive(104.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 72.dp)
+                        ) {
+                            items(net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes, key = { it.id }) { spec ->
+                                val img = remember(spec.id) { capePreview(spec) }
+                                val locked = !net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.canEquipCape(spec)
+                                val on = capeSel == spec.id
+                                val shape = RoundedCornerShape(16.dp)
+                                Column(
+                                    Modifier.height(190.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
+                                        .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
+                                        .clickable { capeSel = spec.id }.padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Image(img, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
+                                        filterQuality = androidx.compose.ui.graphics.FilterQuality.None, alpha = if (locked) 0.4f else 1f)
+                                    Text(spec.title + if (locked) " (locked)" else "", color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(spec.subtitle, color = Blanc.dim, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        2 -> {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("More skins", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.clip(CircleShape).background(Blanc.cardHi).clickable { offset = (offset + 48) % LIBRARY_SIZE }.padding(horizontal = 14.dp, vertical = 7.dp))
@@ -162,7 +249,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 }
                             }
                         }
-                        1 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        3 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Build your own look. Pick every part, then Equip.", color = Blanc.dim, fontSize = 12.sp)
                             val rows = listOf(
                                 Triple("Skin tone", tones, cTone), Triple("Hair", hairs, cHair), Triple("Shirt", shirts, cShirt),
@@ -191,7 +278,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                             )
                             Spacer(Modifier.height(60.dp))
                         }
-                        2 -> LazyVerticalGrid(
+                        4 -> LazyVerticalGrid(
                             columns = GridCells.Adaptive(92.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -237,8 +324,16 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val preview = remember(selected) { PojavAccountBridge.renderSkinBodyPreview(skinFor(selected)).asImageBitmap() }
-                        Text("Blanc #$selected", color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Image(preview, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit)
+                        val sideImg = when (tab) {
+                            0 -> rememberRemoteBitmap(bodyUrl(featured), targetMinEdgePx = 384)
+                            1 -> remember(capeSel) { net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }?.let { capePreview(it) } }
+                            else -> preview
+                        }
+                        Text(when (tab) { 0 -> featured; 1 -> net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }?.title ?: "Cape"; else -> "Blanc #$selected" },
+                            color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        if (sideImg != null) Image(sideImg, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
+                            filterQuality = if (tab == 1) androidx.compose.ui.graphics.FilterQuality.None else androidx.compose.ui.graphics.FilterQuality.Low)
+                        else Spacer(Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Wide" to false, "Slim" to true).forEach { (label, value) ->
                                 Text(
@@ -252,18 +347,18 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         }
                         Text(
                             if (busy) "..." else "EQUIP", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) { equipGenerated(selected) }
+                            modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); else -> equipGenerated(selected) } }
                                 .padding(vertical = 12.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                 }
             }
-            if (!wide && tab == 0) {
+            if (!wide && tab <= 2) {
                 Text(
-                    if (busy) "..." else "EQUIP #$selected", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
+                    if (busy) "..." else when (tab) { 0 -> "EQUIP $featured"; 1 -> "EQUIP CAPE"; else -> "EQUIP #$selected" }, color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(CircleShape).background(Blanc.hero)
-                        .clickable(enabled = !busy) { equipGenerated(selected) }.padding(horizontal = 28.dp, vertical = 12.dp)
+                        .clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); else -> equipGenerated(selected) } }.padding(horizontal = 28.dp, vertical = 12.dp)
                 )
             }
         }
