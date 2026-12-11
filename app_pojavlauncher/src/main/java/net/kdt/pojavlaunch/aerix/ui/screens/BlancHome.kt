@@ -167,14 +167,23 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                     Text("\u2304", color = Color.White, fontSize = 18.sp)
                 }
                 // PLAY
-                val playShape = RoundedCornerShape(6.dp)
+                val playShape = RoundedCornerShape(3.dp)
+                val mcFont = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.minecraft_ten))
                 Box(
-                    Modifier.width(240.dp).height(52.dp).clip(playShape).background(Brush.verticalGradient(listOf(Color(0xFF2FB85A), Color(0xFF168A3A))))
-                        .border(BorderStroke(2.dp, Color(0xFF0C5A24)), playShape)
+                    Modifier.width(250.dp).height(54.dp).clip(playShape).background(Color(0xFF0A0A0A))
+                        .padding(3.dp)
                         .clickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (selected != null) "PLAY" else "CREATE PROFILE", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                    // Minecraft button: light top edge, dark bottom edge, flat green face
+                    Box(Modifier.fillMaxSize().background(Color(0xFF2C8A3E)))
+                    Box(Modifier.fillMaxSize().padding(bottom = 4.dp, end = 3.dp, start = 0.dp).background(Color(0xFF3FBF58)))
+                    Box(Modifier.fillMaxSize().padding(top = 4.dp, bottom = 5.dp, start = 3.dp, end = 3.dp).background(Color(0xFF23A046)))
+                    Text(
+                        if (selected != null) "PLAY" else "CREATE PROFILE", color = Color.White, fontFamily = mcFont,
+                        fontSize = if (selected != null) 26.sp else 17.sp, letterSpacing = 3.sp,
+                        style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF0B3D17), androidx.compose.ui.geometry.Offset(3f, 3f), 0f))
+                    )
                 }
                 // Quick Play
                 Row(
@@ -184,11 +193,11 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                     Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFB3261E)), contentAlignment = Alignment.Center) {
                         Text("Q", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
                     }
-                    Text("QUICK PLAY  \u203A", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("QUICK PLAY  \u203A", color = Color.White, fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.minecraft_ten)), letterSpacing = 1.sp)
                 }
             }
             Text(
-                "NEWS " + if (showNews) "\u2303" else "\u2304", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                "MORE " + if (showNews) "\u2303" else "\u2304", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showNews = !showNews }.padding(horizontal = 14.dp, vertical = 2.dp)
             )
         }
