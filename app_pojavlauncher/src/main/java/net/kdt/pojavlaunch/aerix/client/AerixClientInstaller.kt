@@ -174,6 +174,20 @@ object AerixClientInstaller {
      * Fast synchronous local-only sync safe to call inside `GameActivity.onCreate` (`attachForInstance`)
      * right after Pojav's `MinecraftDownloader` has verified `<mcVersion>.jar` on disk!
      */
+    /** Puts the player's skin and cape on the Blanc cloud so friends running Blanc see them. */
+    @JvmStatic
+    fun publishLook(context: Context, gameDir: File) {
+        Thread({
+            runCatching {
+                val acc = net.kdt.pojavlaunch.aerix.bridge.PojavAccountBridge.current ?: return@runCatching
+                val name = acc.username ?: return@runCatching
+                val skin = net.kdt.pojavlaunch.aerix.bridge.PojavAccountBridge.resolveCustomSkinBytes(acc)
+                val slim = net.kdt.pojavlaunch.aerix.bridge.PojavAccountBridge.isSlimModel(acc)
+                net.kdt.pojavlaunch.aerix.cloud.BlancLooks.publish(context.applicationContext, name, skin, slim, gameDir)
+            }
+        }, "Blanc-Look-Publish").start()
+    }
+
     /**
      * Light version for the player's own Fabric/Quilt instances: only the bridge mod, the cape frames,
      * the live options and the LAN tunnel. Nothing else in the instance is touched. Without this the
@@ -185,6 +199,7 @@ object AerixClientInstaller {
             val gameDir = instance.gameDirectory?.apply { mkdirs() } ?: return
             AerixClientModBridge.installIfNeeded(context, gameDir)
             runCatching { AerixClientCosmetics.syncCapeAssetsToInstance(context, gameDir) }
+            publishLook(context, gameDir)
             runCatching { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.start(context, gameDir, instance.versionId) }
             runCatching { ClientLiveOptionsBridge.restoreAtLaunch(gameDir) }
             ClientLiveOptionsBridge.activeGameDir = gameDir
@@ -205,6 +220,8 @@ object AerixClientInstaller {
             // The launcher's own half of the Client features. This is a copy out of the APK, so it
             // costs a few milliseconds and is what makes capes, Fullbright and ZOOM work at all.
             AerixClientModBridge.installIfNeeded(context, gameDir)
+            runCatching { AerixClientCosmetics.syncCapeAssetsToInstance(context, gameDir) }
+            publishLook(context, gameDir)
             // Every world opens to LAN by itself; this puts the public tunnel in front of it.
             runCatching { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.start(context, gameDir, instance.versionId) }
             // A session that ended while boosted or zoomed must not keep those numbers.

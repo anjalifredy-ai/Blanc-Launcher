@@ -9,6 +9,13 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -49,6 +56,38 @@ final class ModernCapeBridge {
     private long frameStamp = -1L;
     private int frameIndex;
 
+    // ---- other players' looks (skin + animated cape fetched by name) ----
+    private Method idFromPath;
+    private Constructor<?> idCtor, assetCtor;
+    private Method connGetter, onlinePlayers, profileGetter, profileName;
+    private int bodyComponent = -1, elytraComponent = -1, modelComponent = -1;
+    private boolean othersResolved;
+    private long othersRetry;
+    private String othersFailure = "";
+    private final Map<Object, Look> looks = new HashMap<Object, Look>();
+    private final Map<String, Remote> remotes = new HashMap<String, Remote>();
+    private ExecutorService fetcher;
+    private int othersApplied;
+
+    private static final class Remote {
+        volatile boolean ready;
+        volatile boolean missing;
+        boolean slim;
+        byte[] skin;
+        final List<byte[]> frames = new ArrayList<byte[]>();
+        long at = System.currentTimeMillis();
+        long stamp = at;
+    }
+
+    private final class Look {
+        Object info, manager, skinId, capeId, skinAsset, capeAsset, skinTex, capeTex, modelValue;
+        final List<Object> frameImgs = new ArrayList<Object>();
+        int idx;
+        long nextFrame;
+        long stamp;
+        Supplier<?> original, installed;
+    }
+
     ModernCapeBridge(ClassLoader loader, boolean named) {
         this.loader = loader;
         this.named = named;
@@ -63,10 +102,16 @@ final class ModernCapeBridge {
         // is carried into the sentence rather than left in a log nobody opens.
         if (skinFailure != null)
             return "frames live, skin override failed: " + skinFailure;
-        return "animating " + frameImages.size() + " frames";
+        return "animating " + frameImages.size() + " frames" + othersStatus();
+    }
+
+    private String othersStatus() {
+        if (!othersFailure.isEmpty()) return "; other players: " + othersFailure;
+        return "; other players' looks applied: " + othersApplied;
     }
 
     void tick(Object minecraft, File runDir) {
+        try { tickOthers(minecraft); } catch (Throwable ignored) { }
         long now = System.currentTimeMillis();
         if (now < retryAfter) return;
         try {
@@ -168,7 +213,14 @@ final class ModernCapeBridge {
             local = identifier.getConstructor(String.class, String.class).newInstance("aerix", "local_cape");
         }
         capeId = local;
-        capeAsset = asset.getConstructor(identifier, identifier).newInstance(capeId, capeId);
+        assetCtor = asset.getConstructor(identifier, identifier);
+        capeAsset = assetCtor.newInstance(capeId, capeId);
+        try {
+            idFromPath = methodWithArgs(identifier, new Class<?>[] { String.class, String.class },
+                    "fromNamespaceAndPath", "method_60655");
+        } catch (NoSuchMethodException noFactory) {
+            idCtor = identifier.getConstructor(String.class, String.class);
+        }
         resolved = true;
     }
 
@@ -195,7 +247,11 @@ final class ModernCapeBridge {
             parameterTypes[i] = accessor.getReturnType();
             if (names.length() > 0) names.append(',');
             names.append(name);
-            if (name.toLowerCase(Locale.ROOT).contains("cape")) capeComponent = i;
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.contains("cape")) capeComponent = i;
+            if (lower.equals("body")) bodyComponent = i;
+            if (lower.contains("elytra")) elytraComponent = i;
+            if (lower.equals("model")) modelComponent = i;
         }
         if (capeComponent < 0) {
             // The names are the diagnosis: a component nobody thought to call "cape" is a version
@@ -330,6 +386,218 @@ final class ModernCapeBridge {
                 return original;
             }
         }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Other players: skin and animated cape published by their launcher, applied by name.
+    // ------------------------------------------------------------------------------------------
+    private static final String LOOK_URL = "https://xsqdjnbjzlcxzbgruutt.supabase.co/rest/v1/rpc/blanc_look_get";
+    private static final String LOOK_KEY = "sb_publishable_UXFNH-BRJeojOlm4ZWTb3g_x_EE2EAc";
+
+    private Object newId(String path) throws Exception {
+        if (idFromPath != null) return idFromPath.invoke(null, "aerix", path);
+        return idCtor.newInstance("aerix", path);
+    }
+
+    private void resolveOthers() throws Exception {
+        Class<?> mc = load("net.minecraft.client.Minecraft", "net.minecraft.class_310");
+        Class<?> conn = load("net.minecraft.client.multiplayer.ClientPacketListener", "net.minecraft.class_634");
+        Class<?> info = load("net.minecraft.client.multiplayer.PlayerInfo", "net.minecraft.class_640");
+        connGetter = noArgMethod(mc, "getConnection", "method_1562");
+        onlinePlayers = noArgMethod(conn, "getOnlinePlayers", "method_2880");
+        profileGetter = noArgMethod(info, "getProfile", "method_2966");
+        Class<?> profile = profileGetter.getReturnType();
+        try { profileName = noArgMethod(profile, "name", "getName"); }
+        catch (NoSuchMethodException e) { profileName = noArgMethod(profile, "getName", "name"); }
+        if (skinComponents == null || bodyComponent < 0) throw new NoSuchFieldException("skin record has no body slot");
+        othersResolved = true;
+    }
+
+    private void tickOthers(Object mc) throws Exception {
+        long now = System.currentTimeMillis();
+        if (!resolved || now < othersRetry) return;
+        try {
+            if (!othersResolved) resolveOthers();
+            Object conn = connGetter.invoke(mc);
+            if (conn == null) { dropLooks(); return; }
+            Object manager = getManager.invoke(mc);
+            Object localPlayer = playerField.get(mc);
+            Object localInfo = localPlayer == null ? null : playerInfo.invoke(localPlayer);
+            Collection<?> infos = (Collection<?>) onlinePlayers.invoke(conn);
+            Set<Object> seen = new HashSet<Object>();
+            int applied = 0;
+            for (Object info : infos) {
+                if (info == null || info == localInfo) continue;
+                Object profile = profileGetter.invoke(info);
+                String name = profile == null ? null : (String) profileName.invoke(profile);
+                if (name == null) continue;
+                Remote r = remoteFor(name.toLowerCase(Locale.ROOT), now);
+                if (r == null || !r.ready || r.missing || r.skin == null) continue;
+                seen.add(info);
+                Look look = looks.get(info);
+                if (look == null || look.manager != manager || look.stamp != r.stamp) {
+                    if (look != null) releaseLook(look);
+                    look = buildLook(info, manager, name, r);
+                    looks.put(info, look);
+                }
+                animate(look, manager, now);
+                applied++;
+            }
+            for (Object gone : new ArrayList<Object>(looks.keySet())) {
+                if (!seen.contains(gone)) { releaseLook(looks.remove(gone)); }
+            }
+            othersApplied = applied;
+            othersFailure = "";
+        } catch (Throwable error) {
+            othersFailure = brief(error);
+            othersRetry = now + 5_000L;
+            dropLooks();
+        }
+    }
+
+    private void dropLooks() {
+        for (Look l : new ArrayList<Look>(looks.values())) releaseLook(l);
+        looks.clear();
+        othersApplied = 0;
+    }
+
+    private Remote remoteFor(String name, long now) {
+        Remote r = remotes.get(name);
+        if (r != null && now - r.at < 90_000L) return r;
+        if (r != null && !r.ready) return r;      // fetch in flight
+        final Remote fresh = new Remote();
+        final boolean first = r == null;
+        if (!first) { fresh.at = now; }
+        remotes.put(name, fresh);
+        if (fetcher == null) {
+            fetcher = Executors.newSingleThreadExecutor(runnable -> {
+                Thread t = new Thread(runnable, "Blanc-Look-Fetch"); t.setDaemon(true); return t;
+            });
+        }
+        final Remote old = r;
+        final String key = name;
+        fetcher.execute(() -> fetch(key, fresh, old));
+        // Until the new answer lands, keep showing the old one.
+        return old != null ? old : fresh;
+    }
+
+    private void fetch(String name, Remote into, Remote old) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(LOOK_URL).openConnection();
+            c.setRequestMethod("POST"); c.setConnectTimeout(6000); c.setReadTimeout(10000); c.setDoOutput(true);
+            c.setRequestProperty("apikey", LOOK_KEY); c.setRequestProperty("Authorization", "Bearer " + LOOK_KEY);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.getOutputStream().write(("{\"p_name\":\"" + name.replaceAll("[^a-z0-9_]", "") + "\"}").getBytes("UTF-8"));
+            if (c.getResponseCode() / 100 != 2) { into.missing = true; into.ready = true; return; }
+            String body;
+            try (java.io.InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) != -1 && out.size() < 900_000) out.write(buf, 0, n);
+                body = out.toString("UTF-8").trim();
+            }
+            if (body.isEmpty() || body.equals("null")) { into.missing = true; into.ready = true; return; }
+            if (body.startsWith("\"")) body = body.substring(1, body.length() - 1);
+            String[] parts = body.split("\\|");
+            if (parts.length < 2) { into.missing = true; into.ready = true; return; }
+            into.slim = parts[0].equals("1");
+            into.skin = java.util.Base64.getDecoder().decode(parts[1]);
+            for (int i = 2; i < parts.length && i < 18; i++) into.frames.add(java.util.Base64.getDecoder().decode(parts[i]));
+            // Same content as before keeps the same stamp so nothing is rebuilt for no reason.
+            if (old != null && old.skin != null && java.util.Arrays.equals(old.skin, into.skin) && old.frames.size() == into.frames.size()) {
+                into.stamp = old.stamp;
+            } else into.stamp = System.currentTimeMillis();
+            into.ready = true;
+        } catch (Throwable t) {
+            // Offline or blocked: keep what we had.
+            if (old != null) { into.skin = old.skin; into.slim = old.slim; into.frames.addAll(old.frames); into.stamp = old.stamp; into.missing = old.missing; }
+            else into.missing = true;
+            into.ready = true;
+        }
+    }
+
+    private Object registerImage(Object manager, Object id, byte[] png) throws Throwable {
+        Object image = imageRead.invoke(null, new ByteArrayInputStream(png));
+        Object texture;
+        try {
+            texture = textureConstructor.newInstance((Supplier<String>) () -> "aerix_look", image);
+        } catch (Throwable f) { close(image); throw f; }
+        try {
+            texRegister.invoke(manager, id, texture);
+        } catch (Throwable f) { close(texture); throw f; }
+        return texture;
+    }
+
+    private Look buildLook(Object info, Object manager, String name, Remote r) throws Throwable {
+        Look look = new Look();
+        look.info = info; look.manager = manager; look.stamp = r.stamp;
+        String safe = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_") + "_" + Long.toHexString(r.stamp);
+        look.skinId = newId("look_skin_" + safe);
+        look.skinTex = registerImage(manager, look.skinId, r.skin);
+        look.skinAsset = assetCtor.newInstance(look.skinId, look.skinId);
+        if (!r.frames.isEmpty()) {
+            look.capeId = newId("look_cape_" + safe);
+            look.capeTex = registerImage(manager, look.capeId, r.frames.get(0));
+            look.capeAsset = assetCtor.newInstance(look.capeId, look.capeId);
+            if (r.frames.size() > 1) {
+                for (byte[] f : r.frames) look.frameImgs.add(imageRead.invoke(null, new ByteArrayInputStream(f)));
+            }
+        }
+        if (modelComponent >= 0) {
+            Object[] values = skinAccessors[modelComponent].getReturnType().getEnumConstants();
+            if (values != null) {
+                for (Object v : values) {
+                    if (String.valueOf(v).equalsIgnoreCase(r.slim ? "slim" : "wide")) look.modelValue = v;
+                }
+            }
+        }
+        infoSkin.invoke(info);
+        Object lookup = skinLookupField.get(info);
+        if (lookup instanceof Supplier) {
+            look.original = (Supplier<?>) lookup;
+            final Look fl = look;
+            look.installed = new Supplier<Object>() {
+                private Object prev, res;
+                @Override public Object get() {
+                    Object original = fl.original.get();
+                    if (original == null) return null;
+                    if (original == prev && res != null) return res;
+                    try {
+                        Object[] args = new Object[skinAccessors.length];
+                        for (int i = 0; i < args.length; i++) {
+                            if (i == bodyComponent) args[i] = fl.skinAsset;
+                            else if ((i == capeComponent || i == elytraComponent) && fl.capeAsset != null) args[i] = fl.capeAsset;
+                            else if (i == modelComponent && fl.modelValue != null) args[i] = fl.modelValue;
+                            else args[i] = skinAccessors[i].invoke(original);
+                        }
+                        prev = original; res = skinConstructor.newInstance(args);
+                        return res;
+                    } catch (Throwable f) { othersFailure = brief(f); return original; }
+                }
+            };
+            skinLookupField.set(info, look.installed);
+        }
+        return look;
+    }
+
+    private void animate(Look look, Object manager, long now) throws Throwable {
+        if (look.frameImgs.size() < 2 || look.capeTex == null || now < look.nextFrame) return;
+        look.nextFrame = now + 95L;
+        look.idx = (look.idx + 1) % look.frameImgs.size();
+        Object pixels = dynPixels.invoke(look.capeTex);
+        imageCopy.invoke(pixels, look.frameImgs.get(look.idx));
+        dynUpload.invoke(look.capeTex);
+    }
+
+    private void releaseLook(Look look) {
+        if (look == null) return;
+        try {
+            if (look.info != null && look.installed != null && skinLookupField.get(look.info) == look.installed)
+                skinLookupField.set(look.info, look.original);
+        } catch (Throwable ignored) { }
+        try { if (look.skinId != null) texRelease.invoke(look.manager, look.skinId); } catch (Throwable ignored) { }
+        try { if (look.capeId != null) texRelease.invoke(look.manager, look.capeId); } catch (Throwable ignored) { }
+        for (Object img : look.frameImgs) close(img);
+        look.frameImgs.clear();
     }
 
     private Class<?> load(String... names) throws ClassNotFoundException {
