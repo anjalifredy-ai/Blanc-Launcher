@@ -2,6 +2,7 @@ package net.kdt.pojavlaunch;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 
+import android.app.Application;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -210,6 +211,16 @@ public class PojavApplication extends MGApplication {
 	@Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(LocaleUtils.applyApplicationLocale(base));
+        // The game runs in its own ":game" process. Two processes cannot share one WebView data directory,
+        // so the game gets its own: without this the ad and the 3D player in the in-game menu crash it.
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                String proc = Application.getProcessName();
+                if (proc != null && proc.contains(":")) {
+                    android.webkit.WebView.setDataDirectorySuffix(proc.substring(proc.indexOf(':') + 1).replace(':', '_'));
+                }
+            }
+        } catch (Throwable ignored) { }
     }
 
     @Override
