@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -156,15 +157,18 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                         .clickable(role = Role.Button) { navigate(LauncherSection.INSTANCE_SELECTOR) }.padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF4CAF50)), contentAlignment = Alignment.Center) {
-                        Text("\u25A0", color = Color(0xFF2E7D32), fontSize = 16.sp)
+                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF4CAF50)), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(loaderIcon(selected?.versionId)),
+                            contentDescription = null, modifier = Modifier.size(24.dp)
+                        )
                     }
                     Column(Modifier.weight(1f, fill = false)) {
                         Text(selected?.name ?: "No profile", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (selected != null) mc + " " + loaderOf(selected.versionId) else "Tap to create", color = Color(0xFFB0B0BC), fontSize = 10.sp, maxLines = 1)
                     }
                     Box(Modifier.width(1.dp).height(30.dp).background(Color(0x44FFFFFF)))
-                    Text("\u2304", color = Color.White, fontSize = 18.sp)
+                    Chevron(0, Color.White, 18.dp)
                 }
                 // PLAY
                 val playShape = RoundedCornerShape(3.dp)
@@ -193,15 +197,77 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                     Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFB3261E)), contentAlignment = Alignment.Center) {
                         Text("Q", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
                     }
-                    Text("QUICK PLAY  \u203A", color = Color.White, fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.minecraft_ten)), letterSpacing = 1.sp)
+                    Text("QUICK PLAY", color = Color.White, fontSize = 13.sp, fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.minecraft_ten)), letterSpacing = 1.sp)
+                    Chevron(1, Color.White, 14.dp)
                 }
             }
-            Text(
-                "MORE " + if (showNews) "\u2303" else "\u2304", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { showNews = !showNews }.padding(horizontal = 14.dp, vertical = 2.dp)
-            )
+            Row(
+                Modifier.clip(RoundedCornerShape(8.dp)).clickable { showNews = !showNews }.padding(horizontal = 14.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text("MORE", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Chevron(if (showNews) 2 else 0, Color.White, 14.dp)
+            }
         }
         Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { editionSwitch() }
+
+        // "Show player": your skin, turning on its own, in the space above the PLAY bar. Drag to turn it by hand.
+        val uiPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("blanc_ui", android.content.Context.MODE_PRIVATE)
+        var showPlayer by remember { mutableStateOf(uiPrefs.getBoolean("show_player", true)) }
+        Row(
+            Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 90.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000))
+                .border(BorderStroke(1.dp, Color(0x33FFFFFF)), RoundedCornerShape(50))
+                .clickable { showPlayer = !showPlayer; uiPrefs.edit().putBoolean("show_player", showPlayer).apply() }
+                .padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Show player", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            androidx.compose.material3.Switch(
+                checked = showPlayer,
+                onCheckedChange = { showPlayer = it; uiPrefs.edit().putBoolean("show_player", it).apply() },
+                modifier = Modifier.scale(0.7f)
+            )
+        }
+        if (showPlayer && account != null) {
+            AerixSkinPreview3D(
+                account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 124.dp).height(160.dp).width(150.dp)
+            )
+        }
+    }
+}
+
+/** Hand-drawn chevron: [dir] 0 = down, 1 = right, 2 = up. Replaces the font glyphs that looked cheap. */
+@Composable
+internal fun Chevron(dir: Int, tint: Color, size: androidx.compose.ui.unit.Dp = 16.dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val st = w * 0.13f
+        val a = w * 0.28f
+        val b = w * 0.72f
+        val m = w * 0.5f
+        val p = androidx.compose.ui.graphics.Path().apply {
+            when (dir) {
+                0 -> { moveTo(a, w * 0.38f); lineTo(m, w * 0.64f); lineTo(b, w * 0.38f) }
+                1 -> { moveTo(w * 0.38f, a); lineTo(w * 0.64f, m); lineTo(w * 0.38f, b) }
+                else -> { moveTo(a, w * 0.62f); lineTo(m, w * 0.36f); lineTo(b, w * 0.62f) }
+            }
+        }
+        drawPath(p, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = st, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** The picture for the loader of an instance (Fabric, Forge, Quilt, NeoForge ...). */
+internal fun loaderIcon(versionId: String?): Int {
+    val v = versionId.orEmpty().lowercase()
+    return when {
+        v.contains("neoforge") -> R.drawable.ic_neoforge
+        v.contains("quilt") -> R.drawable.ic_quilt
+        v.contains("legacy") && v.contains("fabric") -> R.drawable.aerix_loader_legacy_fabric
+        v.contains("fabric") -> R.drawable.ic_fabric
+        v.contains("forge") -> R.drawable.ic_forge
+        v.contains("optifine") -> R.drawable.aerix_loader_optifine
+        else -> R.drawable.aerix_loader_vanilla
     }
 }
 
@@ -255,7 +321,7 @@ private fun Hero(
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0x44FFFFFF)))
             Box(Modifier.width(44.dp).fillMaxHeight().clickable(role = Role.Button, onClick = onVersions), contentAlignment = Alignment.Center) {
-                Text("\u2304", color = Color.White, fontSize = 20.sp)
+                Chevron(0, Color.White, 20.dp)
             }
         }
     }
@@ -391,7 +457,7 @@ private fun ServerRow(s: PopularServer, modifier: Modifier, live: LiveServer? = 
             Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF3DDC84)))
             Spacer(Modifier.width(5.dp))
             Text("${live.online}", color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        } else Text("\u203A", color = Blanc.dim, fontSize = 18.sp)
+        } else Chevron(1, Blanc.dim, 18.dp)
     }
 }
 
@@ -423,7 +489,7 @@ private fun ProfilePicker(modifier: Modifier, fill: Boolean, current: String?, n
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(current ?: "No profiles", color = Blanc.ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("\u2304", color = Blanc.dim, fontSize = 16.sp)
+                Chevron(0, Blanc.dim, 16.dp)
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -583,7 +649,7 @@ private fun RefHero(
                     Modifier.size(46.dp).clip(pill).background(Color(0x33FFFFFF)).border(BorderStroke(1.dp, Color(0x44FFFFFF)), pill)
                         .clickable(role = Role.Button, onClick = onVersions),
                     contentAlignment = Alignment.Center
-                ) { Text("\u2304", color = Color.White, fontSize = 20.sp) }
+                ) { Chevron(0, Color.White, 20.dp) }
             }
         }
     }
@@ -706,7 +772,7 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
                     Text(account?.authType?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "No account", color = Color(0xFFC9C9D6), fontSize = 10.sp)
                 }
                 Spacer(Modifier.width(6.dp))
-                Text("\u2304", color = Color.White, fontSize = 14.sp)
+                Chevron(0, Color.White, 14.dp)
             }
             // Group tabs: light translucent squares, the active one shows a two-line label and an underline
             Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

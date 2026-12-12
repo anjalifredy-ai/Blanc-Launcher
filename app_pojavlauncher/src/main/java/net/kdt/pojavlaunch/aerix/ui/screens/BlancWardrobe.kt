@@ -517,7 +517,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                 if (wide) {
                     val shape = RoundedCornerShape(24.dp)
                     Column(
-                        Modifier.width(250.dp).fillMaxHeight().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).padding(14.dp),
+                        Modifier.width(340.dp).fillMaxHeight().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val preview = remember(selected) { PojavAccountBridge.renderSkinBodyPreview(skinFor(selected)).asImageBitmap() }

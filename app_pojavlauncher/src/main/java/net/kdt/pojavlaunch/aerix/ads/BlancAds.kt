@@ -27,6 +27,7 @@ object BlancAds {
     private var host: ViewGroup? = null
     private var holder: FrameLayout? = null
     private var initialised = false
+    private var retries = 0
 
     fun enabled(c: Context): Boolean =
         runCatching { c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true) }.getOrDefault(true)
@@ -39,6 +40,7 @@ object BlancAds {
     @JvmStatic
     fun attach(layout: ViewGroup) {
         detach()
+        retries = 0
         val ctx = layout.context
         if (!enabled(ctx)) return
         runCatching {
@@ -49,7 +51,11 @@ object BlancAds {
                 adUnitId = ctx.getString(R.string.blanc_admob_banner_id)
                 adListener = object : AdListener() {
                     override fun onAdLoaded() { show(layout, this@apply) }
-                    override fun onAdFailedToLoad(e: LoadAdError) { /* leave the screen alone */ }
+                    override fun onAdFailedToLoad(e: LoadAdError) {
+                        // Leave the screen alone, remember why, and try again a few times while the loading screen is up.
+                        runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("last_error", "${e.code}: ${e.message}").apply() }
+                        if (retries++ < 6) postDelayed({ if (view === this@apply) loadAd(AdRequest.Builder().build()) }, 6000L)
+                    }
                 }
             }
             view = ad
