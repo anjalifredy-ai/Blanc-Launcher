@@ -231,7 +231,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
         if (showPlayer && account != null) {
             AerixSkinPreview3D(
                 account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 124.dp).height(160.dp).width(150.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).height(250.dp).width(220.dp)
             )
         }
     }

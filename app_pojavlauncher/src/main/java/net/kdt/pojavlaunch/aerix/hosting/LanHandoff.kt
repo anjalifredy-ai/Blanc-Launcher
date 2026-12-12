@@ -43,8 +43,14 @@ object LanHandoff {
         LanTunnelWatcher.setAuto(dir, false)
         val mc = net.kdt.pojavlaunch.aerix.bridge.GameDownloadTarget.minecraftVersionIn(version) ?: version
         if (mc.isBlank()) return
+        fun say(t: String) = android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(c.applicationContext, t, android.widget.Toast.LENGTH_LONG).show()
+        }
         Thread({
             runCatching {
+                // Let the world finish saving after the player left it before it is copied.
+                Thread.sleep(6000)
+                say("Keeping your world online: preparing the server (1-3 min)...")
                 val store = HostClient.store(c)
                 val software = if (runCatching { ServerCatalog.versions(ServerSoftware.PAPER) }.getOrNull()?.contains(mc) == true) ServerSoftware.PAPER else ServerSoftware.VANILLA
                 val sv = store.create(save.name, software, mc, true)
@@ -62,12 +68,13 @@ object LanHandoff {
                     Thread.sleep(2000)
                     if (store.get(sv.id)?.installed == true) break
                 }
-                if (store.get(sv.id)?.installed != true) return@runCatching
+                if (store.get(sv.id)?.installed != true) { say("Server download did not finish (check internet)."); return@runCatching }
                 val dest = File(store.dir(sv.id), "world")
                 dest.deleteRecursively()
                 save.copyRecursively(dest, overwrite = true)
                 HostClient.startNow(c, sv.id)
-            }
+                say("World server started. Friends can keep joining the same address.")
+            }.onFailure { say("Could not keep the world online: ${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}") }
         }, "Blanc-Lan-Handoff").start()
     }
 
