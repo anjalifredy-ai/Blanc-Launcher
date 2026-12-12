@@ -36,13 +36,25 @@ object LanTunnelWatcher {
         }
     }
 
-    fun isAuto(dir: File): Boolean = runCatching {
-        File(dir, "config/blanc_lan.properties").takeIf { it.isFile }?.readText()?.contains("auto=false") != true
-    }.getOrDefault(true)
+    /** The master switch shown in the Hosting page. On by default. */
+    var enabled by mutableStateOf(true)
+        private set
+
+    fun loadPref(context: Context) {
+        enabled = context.applicationContext.getSharedPreferences("blanc_lan", Context.MODE_PRIVATE).getBoolean("enabled", true)
+    }
+
+    fun setEnabled(context: Context, on: Boolean) {
+        enabled = on
+        context.applicationContext.getSharedPreferences("blanc_lan", Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
+        gameDir?.let { setAuto(it, on) }
+    }
 
     @Synchronized
     fun start(context: Context, dir: File) {
         gameDir = dir
+        loadPref(context)
+        setAuto(dir, enabled)
         if (started) return
         started = true
         val app = context.applicationContext

@@ -26,6 +26,10 @@ final class ClientLanHost {
     private Object done;
     private int waited;
 
+    private int port;
+    private int polls;
+    private boolean enabled = true;
+
     void tick(Object mc, File runDir) {
         try {
             if (runDir == null) return;
@@ -34,26 +38,36 @@ final class ClientLanHost {
                 if (done != null || pending != null) clearFiles(runDir);
                 done = null;
                 pending = null;
+                port = 0;
                 return;
             }
-            if (server == done) return;
             if (server != pending) {
                 pending = server;
                 waited = 0;
+                port = 0;
+                done = null;
             }
             // Give the world about three seconds to finish loading before opening it.
-            if (++waited < 30) return;
-            done = server;
-            if (!autoEnabled(runDir)) return;
-            int port = freePort();
-            if (port <= 0) return;
-            if (publish == null) resolve(server);
-            if (publish == null) return;
-            Object mode = defaultMode != null ? defaultMode.invoke(server) : null;
-            if (mode == null) mode = survival(publish.getParameterTypes()[0]);
-            if (mode == null) return;
-            Object ok = publish.invoke(server, mode, Boolean.FALSE, Integer.valueOf(port));
-            if (Boolean.TRUE.equals(ok)) write(new File(runDir, "config/blanc_lan_port.txt"), String.valueOf(port));
+            if (waited < 30) { waited++; return; }
+            if (polls++ % 10 == 0) enabled = autoEnabled(runDir);
+            File portFile = new File(runDir, "config/blanc_lan_port.txt");
+            if (port == 0) {
+                if (!enabled || done == server) return;
+                done = server;
+                int p = freePort();
+                if (p <= 0) return;
+                if (publish == null) resolve(server);
+                if (publish == null) return;
+                Object mode = defaultMode != null ? defaultMode.invoke(server) : null;
+                if (mode == null) mode = survival(publish.getParameterTypes()[0]);
+                if (mode == null) return;
+                Object ok = publish.invoke(server, mode, Boolean.FALSE, Integer.valueOf(p));
+                if (Boolean.TRUE.equals(ok)) { port = p; write(portFile, String.valueOf(p)); }
+                return;
+            }
+            // Already open to LAN: the switch only decides whether the launcher keeps a tunnel on it.
+            if (enabled && !portFile.isFile()) write(portFile, String.valueOf(port));
+            else if (!enabled && portFile.isFile()) clearFiles(runDir);
         } catch (Throwable ignored) {
         }
     }
