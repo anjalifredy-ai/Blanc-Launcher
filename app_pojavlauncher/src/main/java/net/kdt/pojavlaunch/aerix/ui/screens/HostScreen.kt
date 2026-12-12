@@ -1212,6 +1212,29 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
     var eula by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
+    // Background permission: without it Android kills the server the moment the app is closed.
+    fun bgOk(): Boolean {
+        val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        val notif = android.os.Build.VERSION.SDK_INT < 33 ||
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        return notif && pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+    var bgGranted by remember { mutableStateOf(bgOk()) }
+    LaunchedEffect(Unit) { while (true) { bgGranted = bgOk(); kotlinx.coroutines.delay(800) } }
+    fun askBattery() {
+        runCatching {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                android.net.Uri.parse("package:" + context.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askBattery() }
+    fun askBackground() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        else askBattery()
+    }
+
     val worlds: List<java.io.File> = remember(instance?.id) {
         val root = instance?.source?.instanceDirectory
         val saves = if (root != null) java.io.File(root, "saves") else null
@@ -1225,7 +1248,23 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
         title = { Text("Host a world 24/7") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Copies the world to a server that keeps running in the background, even when you are not playing. Friends join through the tunnel address. Keep your phone on, charging and online.", fontSize = 12.sp)
+                Text("Your world runs as a server in the background, even when you are not playing. Friends join through the tunnel address.", fontSize = 12.sp)
+                // Permission + reason, first thing, so it can not be missed
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF)).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(if (bgGranted) "\u2713 Background running allowed" else "Permission needed: run in background", fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                        color = if (bgGranted) Color(0xFF4CAF50) else Color(0xFFF2C14E))
+                    if (!bgGranted) {
+                        Text("Why: Android stops apps that are closed or idle. To keep your world online 24/7 while you are not in the game, Blanc needs (1) notifications, for the always-on 'server running' notice, and (2) permission to ignore battery optimisation so the server is not killed. Nothing else is accessed.", fontSize = 11.sp, color = AerixSurface.textMuted)
+                        Button(onClick = { askBackground() }, modifier = Modifier.fillMaxWidth()) { Text("Allow background running") }
+                    } else Text("Keep your phone charging and online. Turn the server off from the Hosting page any time.", fontSize = 11.sp, color = AerixSurface.textMuted)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(eula, { eula = it })
+                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.clickable { eula = !eula })
+                }
                 if (instances.isEmpty()) {
                     Text("No instances found. Create an instance and open a world once first.", color = Color(0xFFFF6B6B), fontSize = 12.sp)
                 } else {
@@ -1247,10 +1286,6 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
                     }
                     Text("Version: ${mc ?: "-"}. Modded worlds need the same mods on the server, so Vanilla and Paper worlds work best.", fontSize = 11.sp, color = AerixSurface.textMuted)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(eula, { eula = it })
-                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.clickable { eula = !eula })
-                }
                 if (busy) Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp)); Text("Copying world...", fontSize = 12.sp)
@@ -1258,7 +1293,7 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
             }
         },
         confirmButton = {
-            Button(enabled = eula && !busy && world != null && mc != null, onClick = {
+            Button(enabled = eula && bgGranted && !busy && world != null && mc != null, onClick = {
                 val src = world!!
                 val version = mc!!
                 busy = true
@@ -1277,7 +1312,7 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
                     busy = false
                     result.onSuccess(onCreated).onFailure { Toast.makeText(context, "Could not host: ${it.message}", Toast.LENGTH_LONG).show() }
                 }
-            }) { Text("Host it") }
+            }) { Text(if (!bgGranted) "Allow background first" else if (!eula) "Accept EULA" else "Host it") }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } }
     )
