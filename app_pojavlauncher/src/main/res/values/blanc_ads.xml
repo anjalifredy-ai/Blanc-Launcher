@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Google's public TEST ids: they show clearly marked test ads and never earn money.
-         For real ads, replace both with your own AdMob App ID and Banner Ad Unit ID. -->
-    <string name="blanc_admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="blanc_admob_banner_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
+    <!-- Blanc Launcher's own AdMob ids. For testing on your own phone, temporarily switch to Google's test ids
+         (app ca-app-pub-3940256099942544~3347511713, banner ca-app-pub-3940256099942544/6300978111);
+         clicking your own real ads can get the AdMob account banned. -->
+    <string name="blanc_admob_app_id" translatable="false">ca-app-pub-4140558564372446~9021730348</string>
+    <string name="blanc_admob_banner_id" translatable="false">ca-app-pub-4140558564372446/1888124598</string>
 </resources>
