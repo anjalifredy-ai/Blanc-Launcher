@@ -532,7 +532,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         var playerFailed by remember { mutableStateOf(false) }
                         val plain = remember(selected) { skinFor(selected) }
                         val fetched by produceState<android.graphics.Bitmap?>(null, featured, tab) {
-                            value = if (tab <= 2) withContext(kotlinx.coroutines.Dispatchers.IO) { downloadSkin(featured) } else null
+                            value = if (tab <= 2) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { downloadSkin(featured) } else null
                         }
                         val frames = remember(capeSel, tab) {
                             val spec = net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }
