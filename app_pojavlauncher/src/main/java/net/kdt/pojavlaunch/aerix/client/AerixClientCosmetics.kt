@@ -42,7 +42,9 @@ data class ClientCapeSpec(
     val animStyle: CapeAnimStyle,
     val requiredEmail: String? = null,
     val badgeText: String? = null,
-    val priceInr: Int = 0
+    val priceInr: Int = 0,
+    /** False = one still frame, the cheap tier. */
+    val animated: Boolean = true
 ) {
     fun isUnlockedFor(email: String?): Boolean {
         if (priceInr > 0 && !BlancStore.owns(id)) return false
@@ -237,12 +239,50 @@ object AerixClientCosmetics {
             ClientCapeSpec(
                 id = "prem_" + title.lowercase().replace(' ', '_'), title = title, subtitle = sub,
                 topHex = c[0], bottomHex = c[1], emblemHex = c[2], animStyle = styles[i % styles.size],
-                badgeText = "PREMIUM", priceInr = intArrayOf(49, 69, 79, 99, 129)[i % 5]
+                badgeText = "ANIMATED", priceInr = 90
             )
         }
     }
 
-    val capes: List<ClientCapeSpec> = baseCapes + premiumCapes
+    /** Still capes, 25 INR: no animation, just good colours and an emblem. */
+    private val staticCapes: List<ClientCapeSpec> = run {
+        val styles = CapeAnimStyle.values()
+        listOf(
+            Triple("Midnight Blue", "Deep navy with a silver crest", longArrayOf(0xFF1A237E, 0xFF050A2E, 0xFFC5CAE9)),
+            Triple("Forest Green", "Dark pine and moss", longArrayOf(0xFF2E7D32, 0xFF0B2410, 0xFFA5D6A7)),
+            Triple("Crimson Red", "Classic red banner", longArrayOf(0xFFC62828, 0xFF3B0A0A, 0xFFFFCDD2)),
+            Triple("Royal Gold", "Gold and brown trim", longArrayOf(0xFFFFB300, 0xFF4E3300, 0xFFFFF8E1)),
+            Triple("Snow White", "Clean white and grey", longArrayOf(0xFFFAFAFA, 0xFF78909C, 0xFF37474F)),
+            Triple("Shadow Black", "Pure black with a red line", longArrayOf(0xFF212121, 0xFF000000, 0xFFE53935)),
+            Triple("Ocean Teal", "Teal fading to navy", longArrayOf(0xFF00ACC1, 0xFF01324A, 0xFFB2EBF2)),
+            Triple("Sunset Orange", "Orange to plum", longArrayOf(0xFFFF7043, 0xFF4A1942, 0xFFFFE0B2)),
+            Triple("Lavender", "Soft purple and white", longArrayOf(0xFFB39DDB, 0xFF311B92, 0xFFEDE7F6)),
+            Triple("Mint", "Fresh mint green", longArrayOf(0xFF80CBC4, 0xFF004D40, 0xFFE0F2F1)),
+            Triple("Rose Pink", "Pink with a cream emblem", longArrayOf(0xFFF06292, 0xFF560027, 0xFFFFF1F5)),
+            Triple("Steel Grey", "Plain stone grey", longArrayOf(0xFF78909C, 0xFF263238, 0xFFCFD8DC)),
+            Triple("Copper", "Warm copper and rust", longArrayOf(0xFFBF6B3B, 0xFF3B1D0C, 0xFFFFCC80)),
+            Triple("Electric Blue", "Bright blue pulse", longArrayOf(0xFF2979FF, 0xFF0A1A4D, 0xFFBBDEFB)),
+            Triple("Lime Punch", "Neon lime and black", longArrayOf(0xFFC6FF00, 0xFF1A2000, 0xFFF4FF81)),
+            Triple("Burgundy", "Wine red with gold", longArrayOf(0xFF880E4F, 0xFF2A0418, 0xFFFFD54F)),
+            Triple("Sand Dune", "Desert beige and brown", longArrayOf(0xFFE6CE9C, 0xFF6D4C2B, 0xFFFFF3D6)),
+            Triple("Storm Cloud", "Grey blue storm", longArrayOf(0xFF546E7A, 0xFF11181C, 0xFF90CAF9)),
+            Triple("Pumpkin", "Halloween orange and black", longArrayOf(0xFFFF6F00, 0xFF1A0B00, 0xFFFFE082)),
+            Triple("Berry", "Purple and magenta", longArrayOf(0xFF8E24AA, 0xFF2A0836, 0xFFF48FB1)),
+            Triple("Aqua Pop", "Cyan and white", longArrayOf(0xFF4DD0E1, 0xFF00606B, 0xFFFFFFFF)),
+            Triple("Chocolate", "Dark cocoa", longArrayOf(0xFF6D4C41, 0xFF1F120D, 0xFFD7CCC8)),
+            Triple("Olive Army", "Military olive", longArrayOf(0xFF6B7B3A, 0xFF1D2410, 0xFFDCE775)),
+            Triple("Cobalt", "Strong cobalt blue", longArrayOf(0xFF0D47A1, 0xFF03122E, 0xFF82B1FF)),
+            Triple("Peach", "Soft peach and cream", longArrayOf(0xFFFFAB91, 0xFF5D2A1B, 0xFFFFF3E0))
+        ).mapIndexed { i, (title, sub, c) ->
+            ClientCapeSpec(
+                id = "still_" + title.lowercase().replace(' ', '_'), title = title, subtitle = sub,
+                topHex = c[0], bottomHex = c[1], emblemHex = c[2], animStyle = styles[i % styles.size],
+                badgeText = null, priceInr = 25, animated = false
+            )
+        }
+    }
+
+    val capes: List<ClientCapeSpec> = baseCapes + premiumCapes + staticCapes
 
 
     fun currentEmail(): String? = SocialBackend.email
@@ -310,7 +350,7 @@ object AerixClientCosmetics {
                 if (importedCape != null) {
                     FileOutputStream(outFile).use { it.write(importedCape) }
                 } else {
-                    val bmp = buildAnimatedCapeFrameBitmap(spec, frameIndex = i, totalFrames = total)
+                    val bmp = if (spec.animated) buildAnimatedCapeFrameBitmap(spec, frameIndex = i, totalFrames = total) else buildCapeAndElytraBitmap(spec)
                     FileOutputStream(outFile).use { fos -> bmp.compress(Bitmap.CompressFormat.PNG, 100, fos) }
                 }
             }

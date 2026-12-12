@@ -34,19 +34,29 @@ object BlancStore {
     fun setWheel(ids: List<String>) { prefs?.edit()?.putString("wheel", ids.take(8).joinToString(","))?.apply() }
 }
 
-data class BlancEmote(val id: String, val title: String, val category: String, val glyph: String, val priceInr: Int)
+/** [id] is also the name of the animation in assets/skinview/skinview.js. */
+data class BlancEmote(val id: String, val title: String, val category: String, val priceInr: Int, val premium: Boolean)
 
 object BlancEmotes {
-    /** Every emote is premium. */
-    val all: List<BlancEmote> = listOf(
-        "Greetings" to listOf("Wave" to "👋", "Salute" to "🫡", "Bow" to "🙇", "Blow Kiss" to "😘", "Peace Sign" to "✌️", "Hello There" to "🖐️"),
-        "Dance" to listOf("Floss" to "🕺", "Disco" to "🪩", "Breakdance" to "🤸", "Moonwalk" to "🌙", "Robot" to "🤖", "Macarena" to "💃", "Hype Jump" to "🎉", "Shuffle" to "👟", "Twist" to "🌀", "Conga" to "🪘"),
-        "Fun" to listOf("Backflip" to "🤸‍♂️", "Cartwheel" to "🎡", "Spin" to "🔄", "Superhero" to "🦸", "Flex" to "💪", "Laugh" to "😂", "Facepalm" to "🤦", "Shrug" to "🤷", "Clap" to "👏", "Cheer" to "📣"),
-        "Pose" to listOf("Sit" to "🪑", "Lay Down" to "🛌", "Thinking" to "🤔", "Victory" to "🏆", "Sleep" to "😴", "Meditate" to "🧘", "Zombie Walk" to "🧟", "Ninja" to "🥷", "Crying" to "😭", "Angry" to "😡"),
-        "Combat" to listOf("Sword Spin" to "⚔️", "Bow Draw" to "🏹", "Fist Bump" to "👊", "Taunt" to "😈", "Roar" to "🦁", "Shield Up" to "🛡️")
-    ).flatMap { (cat, list) ->
-        list.mapIndexed { i, (name, glyph) ->
-            BlancEmote(id = name.lowercase().replace(' ', '_'), title = name, category = cat, glyph = glyph, priceInr = intArrayOf(19, 29, 39, 49, 69)[(name.length + i) % 5])
+    const val PRICE_BASIC = 25
+    const val PRICE_PREMIUM = 90
+
+    private val groups: List<Pair<String, List<String>>> = listOf(
+        "Greetings" to listOf("wave", "salute", "bow", "blow_kiss", "peace_sign", "hello_there", "point", "shy"),
+        "Dance" to listOf("floss*", "disco*", "breakdance*", "moonwalk*", "robot*", "macarena*", "hype_jump*", "shuffle*", "twist*", "conga*", "salsa*", "dab*", "headspin*", "head_bang"),
+        "Acrobatics" to listOf("backflip*", "cartwheel*", "spin", "superhero*", "jumping_jacks", "run_in_place*", "swim*"),
+        "Fun" to listOf("flex", "laugh", "facepalm", "shrug", "clap", "cheer", "yawn", "stretch", "guitar*", "drum*", "t_pose"),
+        "Pose" to listOf("sit", "lay_down", "thinking", "victory", "sleep", "meditate", "zombie_walk", "ninja", "crying", "angry", "push_ups", "plank"),
+        "Combat" to listOf("sword_spin", "bow_draw", "fist_bump", "taunt", "roar", "shield_up", "boxing*", "karate_chop*")
+    )
+
+    /** Every emote is paid: simple gestures 25 INR, full animated routines 90 INR. */
+    val all: List<BlancEmote> = groups.flatMap { (cat, ids) ->
+        ids.map { raw ->
+            val premium = raw.endsWith("*")
+            val id = raw.removeSuffix("*")
+            BlancEmote(id, id.split('_').joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }, cat,
+                if (premium) PRICE_PREMIUM else PRICE_BASIC, premium)
         }
     }
 }

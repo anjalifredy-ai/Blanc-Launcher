@@ -226,6 +226,9 @@ class AerixPlayerSkin(private val context: Context) {
         webview?.evaluateJavascript("startAnim('$name', $safeSpeed)", null)
     }
 
+    /** Runs a line of JS in the 3D viewer (used by the wardrobe for emotes). */
+    fun evalJs(js: String) { webview?.evaluateJavascript(js, null) }
+
     fun setRenderPaused(paused: Boolean) {
         webview?.evaluateJavascript("setRenderPaused($paused)", null)
     }

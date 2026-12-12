@@ -453,3 +453,92 @@ if (skinViewer) {
     setInteractionEnabled(true);
     notifyReady(true, null);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Blanc emotes: procedural full-body animations. Each entry gets (t, s, p) where t is seconds,
+// s is the skin parts (head/body/arms/legs) and p the whole player (position / rotation).
+// Arm/leg rotation.x swings forward/back, rotation.z raises an arm sideways.
+// ---------------------------------------------------------------------------------------------
+const PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs;
+const raise = (s, side, a) => { s[side + 'Arm'].rotation.z = (side === 'right' ? 1 : -1) * a; };
+const EMOTES = {
+    wave: (t, s) => { s.rightArm.rotation.z = PI * 0.85; s.rightArm.rotation.x = 0; s.rightArm.rotation.z += sin(t * 9) * 0.25; s.head.rotation.y = -0.2; },
+    salute: (t, s) => { s.rightArm.rotation.x = -PI * 0.6; s.rightArm.rotation.z = PI * 0.15; s.head.rotation.x = -0.05; },
+    bow: (t, s, p) => { const k = (sin(t * 2) + 1) / 2; s.body.rotation.x = k * 0.9; s.head.rotation.x = k * 0.5; },
+    blow_kiss: (t, s) => { const k = (sin(t * 3) + 1) / 2; s.rightArm.rotation.x = -PI * 0.55 * k; s.rightArm.rotation.z = 0.3; s.head.rotation.z = 0.15; },
+    peace_sign: (t, s) => { s.rightArm.rotation.z = PI * 0.75; s.head.rotation.z = -0.15; s.body.rotation.y = sin(t * 2) * 0.1; },
+    hello_there: (t, s) => { s.rightArm.rotation.z = PI * 0.6; s.rightArm.rotation.x = sin(t * 6) * 0.3; s.leftArm.rotation.z = -0.1; },
+    floss: (t, s, p) => { const k = sin(t * 8); s.body.rotation.y = k * 0.35; s.rightArm.rotation.x = k * 0.9 + 0.6; s.leftArm.rotation.x = k * 0.9 + 0.6; s.rightArm.rotation.z = 0.3; s.leftArm.rotation.z = -0.3; s.rightLeg.rotation.z = k * 0.15; s.leftLeg.rotation.z = k * 0.15; },
+    disco: (t, s) => { const k = (sin(t * 4) > 0); s.rightArm.rotation.z = k ? PI * 0.9 : 0.2; s.leftArm.rotation.z = k ? -0.2 : -PI * 0.9; s.rightArm.rotation.x = -0.4; s.body.rotation.y = sin(t * 4) * 0.3; },
+    breakdance: (t, s, p) => { p.rotation.y = t * 8; p.position.y = -4; p.rotation.z = PI / 2 * 0.9; s.rightLeg.rotation.x = sin(t * 8) * 0.9; s.leftLeg.rotation.x = -sin(t * 8) * 0.9; },
+    moonwalk: (t, s, p) => { s.rightLeg.rotation.x = sin(t * 5) * 0.6; s.leftLeg.rotation.x = -sin(t * 5) * 0.6; s.rightArm.rotation.x = -sin(t * 5) * 0.5; s.leftArm.rotation.x = sin(t * 5) * 0.5; s.head.rotation.y = 0.4; },
+    robot: (t, s) => { const q = Math.floor(t * 3) % 4; s.rightArm.rotation.x = q === 0 ? -PI / 2 : 0; s.leftArm.rotation.x = q === 2 ? -PI / 2 : 0; s.head.rotation.y = (q % 2) ? 0.5 : -0.5; s.body.rotation.y = (q % 2) ? 0.2 : -0.2; },
+    macarena: (t, s) => { const q = Math.floor(t * 2) % 4; s.rightArm.rotation.x = -PI / 2; s.leftArm.rotation.x = q >= 1 ? -PI / 2 : 0; s.rightArm.rotation.z = q >= 2 ? 0.8 : 0.1; s.leftArm.rotation.z = q >= 3 ? -0.8 : -0.1; s.body.rotation.y = sin(t * 4) * 0.3; },
+    hype_jump: (t, s, p) => { const k = abs(sin(t * 5)); p.position.y = k * 6; s.rightArm.rotation.z = PI * 0.9 * k; s.leftArm.rotation.z = -PI * 0.9 * k; },
+    shuffle: (t, s, p) => { s.rightLeg.rotation.x = sin(t * 10) * 0.7; s.leftLeg.rotation.x = -sin(t * 10) * 0.7; s.rightArm.rotation.x = sin(t * 10) * 0.6; s.leftArm.rotation.x = -sin(t * 10) * 0.6; p.position.y = abs(sin(t * 10)) * 1.2; },
+    twist: (t, s, p) => { p.rotation.y = sin(t * 6) * 0.8; s.body.rotation.y = -sin(t * 6) * 0.4; s.rightArm.rotation.z = 0.8; s.leftArm.rotation.z = -0.8; s.rightArm.rotation.x = -0.5; s.leftArm.rotation.x = -0.5; },
+    conga: (t, s, p) => { p.position.y = abs(sin(t * 6)) * 1.5; s.rightLeg.rotation.x = sin(t * 6) * 0.8; s.leftLeg.rotation.x = -sin(t * 6) * 0.8; s.rightArm.rotation.x = -PI / 2; s.leftArm.rotation.x = -PI / 2; s.body.rotation.y = sin(t * 3) * 0.2; },
+    backflip: (t, s, p) => { const c = (t % 1.6) / 1.6; const a = Math.min(1, c * 1.4); p.rotation.x = -a * 2 * PI; p.position.y = sin(Math.min(1, c * 1.4) * PI) * 12; s.rightArm.rotation.x = -PI * 0.9; s.leftArm.rotation.x = -PI * 0.9; s.rightLeg.rotation.x = 1.0; s.leftLeg.rotation.x = 1.0; },
+    cartwheel: (t, s, p) => { const c = (t % 1.8) / 1.8; p.rotation.z = -c * 2 * PI; p.position.y = sin(c * PI) * 6; s.rightArm.rotation.z = PI * 0.95; s.leftArm.rotation.z = -PI * 0.95; s.rightLeg.rotation.z = 0.7; s.leftLeg.rotation.z = -0.7; },
+    spin: (t, s, p) => { p.rotation.y = t * 7; s.rightArm.rotation.z = PI / 2; s.leftArm.rotation.z = -PI / 2; },
+    superhero: (t, s, p) => { p.position.y = 3 + sin(t * 2) * 0.8; p.rotation.x = -1.2; s.rightArm.rotation.x = -PI; s.leftArm.rotation.x = 0; s.rightLeg.rotation.x = 0.1; s.leftLeg.rotation.x = 0.1; },
+    flex: (t, s) => { const k = (sin(t * 3) + 1) / 2; s.rightArm.rotation.z = PI / 2; s.leftArm.rotation.z = -PI / 2; s.rightArm.rotation.x = -k * 0.4; s.leftArm.rotation.x = -k * 0.4; s.head.rotation.x = -0.1; s.body.rotation.y = sin(t * 2) * 0.2; },
+    laugh: (t, s, p) => { s.body.rotation.x = -0.25 + sin(t * 14) * 0.08; s.head.rotation.x = -0.4 + sin(t * 14) * 0.1; s.rightArm.rotation.x = -PI / 2 * 0.5; s.leftArm.rotation.x = -PI / 2 * 0.5; p.position.y = abs(sin(t * 14)) * 0.5; },
+    facepalm: (t, s) => { s.rightArm.rotation.x = -PI * 0.85; s.rightArm.rotation.z = -0.1; s.head.rotation.x = 0.4; s.body.rotation.x = 0.1; },
+    shrug: (t, s) => { const k = (sin(t * 3) + 1) / 2; s.rightArm.rotation.z = 0.6 + k * 0.2; s.leftArm.rotation.z = -0.6 - k * 0.2; s.rightArm.rotation.x = -0.5; s.leftArm.rotation.x = -0.5; s.head.rotation.z = 0.2; },
+    clap: (t, s) => { const k = (sin(t * 12) + 1) / 2; s.rightArm.rotation.x = -PI / 2; s.leftArm.rotation.x = -PI / 2; s.rightArm.rotation.z = 0.5 * (1 - k) - 0.1; s.leftArm.rotation.z = -0.5 * (1 - k) + 0.1; },
+    cheer: (t, s, p) => { const k = abs(sin(t * 5)); s.rightArm.rotation.z = PI * 0.95; s.leftArm.rotation.z = -PI * 0.95; p.position.y = k * 3; s.head.rotation.x = -0.3; },
+    sit: (t, s, p) => { p.position.y = -10; s.rightLeg.rotation.x = -PI / 2; s.leftLeg.rotation.x = -PI / 2; s.rightArm.rotation.x = -0.3; s.leftArm.rotation.x = -0.3; s.head.rotation.y = sin(t) * 0.2; },
+    lay_down: (t, s, p) => { p.rotation.x = -PI / 2 + 0.05; p.position.y = -14 + sin(t * 2) * 0.2; s.rightArm.rotation.z = 0.2; s.leftArm.rotation.z = -0.2; },
+    thinking: (t, s) => { s.rightArm.rotation.x = -PI * 0.75; s.rightArm.rotation.z = 0.35; s.head.rotation.z = 0.2; s.head.rotation.x = 0.1 + sin(t * 2) * 0.05; s.leftArm.rotation.x = -0.9; s.leftArm.rotation.z = -0.1; },
+    victory: (t, s, p) => { s.rightArm.rotation.z = PI * 0.95; s.leftArm.rotation.z = -PI * 0.95; p.position.y = abs(sin(t * 3)) * 2; s.head.rotation.x = -0.35; },
+    sleep: (t, s, p) => { s.head.rotation.x = 0.5 + sin(t * 1.5) * 0.05; s.body.rotation.x = 0.15; s.head.rotation.z = 0.25; s.rightArm.rotation.x = 0.1; s.leftArm.rotation.x = 0.1; },
+    meditate: (t, s, p) => { p.position.y = -9 + sin(t * 1.5) * 0.4; s.rightLeg.rotation.x = -PI / 2; s.leftLeg.rotation.x = -PI / 2; s.rightLeg.rotation.z = 0.6; s.leftLeg.rotation.z = -0.6; s.rightArm.rotation.x = -0.9; s.leftArm.rotation.x = -0.9; s.rightArm.rotation.z = 0.5; s.leftArm.rotation.z = -0.5; },
+    zombie_walk: (t, s, p) => { s.rightArm.rotation.x = -PI / 2; s.leftArm.rotation.x = -PI / 2; s.rightLeg.rotation.x = sin(t * 3) * 0.5; s.leftLeg.rotation.x = -sin(t * 3) * 0.5; s.head.rotation.z = sin(t * 2) * 0.2; s.body.rotation.x = 0.1; },
+    ninja: (t, s, p) => { s.body.rotation.x = 0.4; s.rightLeg.rotation.x = -0.7; s.leftLeg.rotation.x = 0.7; s.rightArm.rotation.x = -PI * 0.6; s.rightArm.rotation.z = 0.3; s.leftArm.rotation.x = -0.4; p.position.y = -1.5 + sin(t * 3) * 0.3; },
+    crying: (t, s) => { s.rightArm.rotation.x = -PI * 0.8; s.leftArm.rotation.x = -PI * 0.8; s.rightArm.rotation.z = -0.1; s.leftArm.rotation.z = 0.1; s.head.rotation.x = 0.4; s.body.rotation.x = 0.1 + sin(t * 18) * 0.03; },
+    angry: (t, s, p) => { s.rightArm.rotation.z = PI * 0.8 + sin(t * 14) * 0.15; s.leftArm.rotation.z = -PI * 0.8 - sin(t * 14) * 0.15; s.head.rotation.x = 0.25; p.position.y = abs(sin(t * 7)) * 0.7; p.rotation.y = sin(t * 14) * 0.05; },
+    sword_spin: (t, s, p) => { p.rotation.y = t * 6; s.rightArm.rotation.x = -PI / 2; s.rightArm.rotation.z = sin(t * 12) * 0.5; s.leftArm.rotation.z = -0.5; },
+    bow_draw: (t, s) => { const k = (sin(t * 1.5) + 1) / 2; s.leftArm.rotation.x = -PI / 2; s.rightArm.rotation.x = -PI / 2 + k * 0.1; s.rightArm.rotation.z = 0.3 + k * 0.7; s.body.rotation.y = -0.5; s.head.rotation.y = 0.4; },
+    fist_bump: (t, s) => { const k = (sin(t * 5) + 1) / 2; s.rightArm.rotation.x = -PI / 2 + 0.2; s.rightArm.rotation.z = 0.1; s.body.rotation.y = -k * 0.4; s.rightArm.rotation.x -= k * 0.3; },
+    taunt: (t, s) => { s.rightArm.rotation.x = -PI * 0.5; s.rightArm.rotation.z = -0.2; s.head.rotation.z = sin(t * 4) * 0.2; s.body.rotation.y = sin(t * 2) * 0.3; s.leftArm.rotation.z = -0.3; },
+    roar: (t, s, p) => { const k = (sin(t * 3) + 1) / 2; s.head.rotation.x = -0.7 * k; s.rightArm.rotation.z = PI * 0.8 * k; s.leftArm.rotation.z = -PI * 0.8 * k; s.body.rotation.x = -0.15 * k; p.position.y = k * 1.5; },
+    shield_up: (t, s) => { s.leftArm.rotation.x = -PI / 2; s.leftArm.rotation.z = -0.3; s.rightArm.rotation.x = -PI * 0.3; s.body.rotation.y = 0.3; s.head.rotation.y = -0.3; s.leftLeg.rotation.x = -0.3; s.rightLeg.rotation.x = 0.3; },
+    jumping_jacks: (t, s, p) => { const k = (sin(t * 6) + 1) / 2; s.rightArm.rotation.z = PI * 0.95 * k; s.leftArm.rotation.z = -PI * 0.95 * k; s.rightLeg.rotation.z = 0.5 * k; s.leftLeg.rotation.z = -0.5 * k; p.position.y = abs(sin(t * 6)) * 2; },
+    head_bang: (t, s) => { s.head.rotation.x = sin(t * 10) * 0.6; s.body.rotation.x = sin(t * 10) * 0.12; s.rightArm.rotation.x = -PI * 0.6; s.rightArm.rotation.z = 0.2; },
+    dab: (t, s) => { const k = Math.min(1, (t % 2) * 3); s.head.rotation.x = 0.5 * k; s.head.rotation.y = 0.3 * k; s.rightArm.rotation.z = PI * 0.9 * k; s.leftArm.rotation.x = -PI * 0.8 * k; s.leftArm.rotation.z = -0.3 * k; },
+    t_pose: (t, s) => { s.rightArm.rotation.z = PI / 2; s.leftArm.rotation.z = -PI / 2; s.head.rotation.y = sin(t) * 0.2; },
+    salsa: (t, s, p) => { p.rotation.y = sin(t * 4) * 0.4; s.rightArm.rotation.z = 0.9; s.leftArm.rotation.z = -0.9; s.rightArm.rotation.x = -0.5 + sin(t * 8) * 0.3; s.leftArm.rotation.x = -0.5 - sin(t * 8) * 0.3; s.rightLeg.rotation.x = sin(t * 8) * 0.4; s.leftLeg.rotation.x = -sin(t * 8) * 0.4; },
+    headspin: (t, s, p) => { p.rotation.x = PI; p.position.y = 6; p.rotation.y = t * 9; s.rightLeg.rotation.z = 0.6; s.leftLeg.rotation.z = -0.6; s.rightArm.rotation.z = 0.5; s.leftArm.rotation.z = -0.5; },
+    shy: (t, s) => { s.head.rotation.x = 0.35; s.head.rotation.z = 0.2; s.rightArm.rotation.x = -PI * 0.3; s.leftArm.rotation.x = -PI * 0.3; s.rightArm.rotation.z = -0.3; s.leftArm.rotation.z = 0.3; s.body.rotation.y = sin(t * 2) * 0.15; },
+    point: (t, s) => { s.rightArm.rotation.x = -PI / 2; s.rightArm.rotation.z = 0.05; s.head.rotation.y = sin(t * 2) * 0.1; s.body.rotation.y = -0.2; },
+    run_in_place: (t, s, p) => { s.rightLeg.rotation.x = sin(t * 14) * 1.1; s.leftLeg.rotation.x = -sin(t * 14) * 1.1; s.rightArm.rotation.x = -sin(t * 14) * 1.0; s.leftArm.rotation.x = sin(t * 14) * 1.0; p.position.y = abs(sin(t * 14)) * 1.2; s.body.rotation.x = 0.2; },
+    boxing: (t, s) => { const k = sin(t * 9); s.rightArm.rotation.x = -PI / 2 + (k > 0 ? -0.7 * k : 0.3 * k); s.leftArm.rotation.x = -PI / 2 + (k < 0 ? 0.7 * k : -0.3 * k); s.body.rotation.y = k * 0.3; s.rightArm.rotation.z = 0.2; s.leftArm.rotation.z = -0.2; },
+    karate_chop: (t, s, p) => { const k = Math.max(0, sin(t * 4)); s.rightArm.rotation.z = PI * 0.9 * (1 - k); s.rightArm.rotation.x = -k * PI * 0.5; s.body.rotation.y = -k * 0.4; s.rightLeg.rotation.x = -0.5; s.leftLeg.rotation.x = 0.4; },
+    swim: (t, s, p) => { p.rotation.x = -PI / 2; p.position.y = -6; s.rightArm.rotation.x = -PI + sin(t * 4) * 1.2; s.leftArm.rotation.x = -PI - sin(t * 4) * 1.2; s.rightLeg.rotation.x = sin(t * 10) * 0.4; s.leftLeg.rotation.x = -sin(t * 10) * 0.4; },
+    guitar: (t, s) => { s.leftArm.rotation.x = -PI * 0.45; s.rightArm.rotation.x = -PI * 0.35 + sin(t * 10) * 0.25; s.head.rotation.z = 0.2; s.body.rotation.y = sin(t * 2) * 0.2; },
+    drum: (t, s) => { const k = sin(t * 12); s.rightArm.rotation.x = -PI / 2 + Math.max(0, k) * 0.7; s.leftArm.rotation.x = -PI / 2 + Math.max(0, -k) * 0.7; s.head.rotation.x = 0.2 + sin(t * 6) * 0.1; },
+    yawn: (t, s) => { const k = (sin(t * 1.2) + 1) / 2; s.head.rotation.x = -0.6 * k; s.rightArm.rotation.z = PI * 0.9 * k; s.leftArm.rotation.z = -PI * 0.9 * k; s.body.rotation.x = -0.1 * k; },
+    stretch: (t, s, p) => { const k = (sin(t * 1.5) + 1) / 2; s.rightArm.rotation.z = PI * 0.98 * k; s.leftArm.rotation.z = -PI * 0.98 * k; s.body.rotation.z = sin(t * 1.5) * 0.15; },
+    push_ups: (t, s, p) => { p.rotation.x = -PI / 2 + 0.1; p.position.y = -12 + (sin(t * 4) + 1) * 1.2; s.rightArm.rotation.x = -PI / 2; s.leftArm.rotation.x = -PI / 2; },
+    plank: (t, s, p) => { p.rotation.x = -PI / 2 + 0.08; p.position.y = -12 + sin(t * 20) * 0.05; s.rightArm.rotation.x = -PI / 2; s.leftArm.rotation.x = -PI / 2; }
+};
+
+class BlancEmoteAnimation extends skinview3d.PlayerAnimation {
+    constructor(fn) { super(); this.fn = fn; this.t = 0; }
+    animate(player, delta) {
+        this.t += Math.min(delta, 0.05);
+        const s = player.skin;
+        for (const k of ['head', 'body', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg']) s[k].rotation.set(0, 0, 0);
+        player.position.set(0, 0, 0);
+        player.rotation.set(0, 0, 0);
+        try { this.fn(this.t, s, player); } catch (_) {}
+    }
+}
+
+function startEmote(name) {
+    if (!skinViewer) return;
+    const fn = EMOTES[name];
+    skinViewer.animation = fn ? new BlancEmoteAnimation(fn) : new IdleAnimation();
+    skinViewer.renderPaused = false;
+}

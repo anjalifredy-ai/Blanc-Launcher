@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -226,6 +227,18 @@ private val featuredNames = listOf(
 private fun bodyUrl(name: String) = "https://mc-heads.net/body/$name/right"
 private fun skinUrls(name: String) = listOf("https://minotar.net/skin/$name.png", "https://mc-heads.net/skin/$name", "https://crafatar.com/skins/$name")
 
+/** Downloads a player's skin texture from a public skin server (blocking, call off the main thread). */
+private fun downloadSkin(name: String): android.graphics.Bitmap? {
+    for (u in skinUrls(name)) {
+        try {
+            val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 6000; c.readTimeout = 8000; c.setRequestProperty("User-Agent", "BlancLauncher")
+            c.inputStream.use { return android.graphics.BitmapFactory.decodeStream(it) ?: continue }
+        } catch (_: Throwable) { }
+    }
+    return null
+}
+
 /** Back face of the 64x32 cape sheet, enlarged so it reads as a cape preview. */
 private fun capePreview(spec: net.kdt.pojavlaunch.aerix.client.ClientCapeSpec): androidx.compose.ui.graphics.ImageBitmap {
     val sheet = net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.buildCapeAndElytraBitmap(spec)
@@ -401,7 +414,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                         .clickable { emoteSel = e.id }.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(e.glyph, fontSize = 34.sp)
+                                    Text(if (e.premium) "ANIMATED" else "BASIC", color = if (e.premium) Color(0xFFF2C14E) else Blanc.dim, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Black)
                                     Text(e.title, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                     Text(if (owned) (if (e.id in wheel) "On wheel" else "Owned") else "\u20B9${e.priceInr}", color = if (owned) Color(0xFF4CAF50) else Color(0xFFF2C14E),
                                         fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -504,7 +517,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                 if (wide) {
                     val shape = RoundedCornerShape(24.dp)
                     Column(
-                        Modifier.width(220.dp).fillMaxHeight().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).padding(14.dp),
+                        Modifier.width(250.dp).fillMaxHeight().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val preview = remember(selected) { PojavAccountBridge.renderSkinBodyPreview(skinFor(selected)).asImageBitmap() }
@@ -516,16 +529,28 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         }
                         Text(when (tab) { 0 -> featured; 1 -> net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }?.title ?: "Cape"; 2 -> net.kdt.pojavlaunch.aerix.client.BlancEmotes.all.firstOrNull { it.id == emoteSel }?.title ?: "Emote"; else -> "Blanc #$selected" },
                             color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        if (sideImg != null) Image(sideImg, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
+                        var playerFailed by remember { mutableStateOf(false) }
+                        val plain = remember(selected) { skinFor(selected) }
+                        val fetched by produceState<android.graphics.Bitmap?>(null, featured, tab) {
+                            value = if (tab <= 2) withContext(kotlinx.coroutines.Dispatchers.IO) { downloadSkin(featured) } else null
+                        }
+                        val frames = remember(capeSel, tab) {
+                            val spec = net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }
+                            if (tab != 1 || spec == null) emptyList()
+                            else if (spec.animated) (0 until 12).map { net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.buildAnimatedCapeFrameBitmap(spec, it, 12) }
+                            else listOf(net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.buildCapeAndElytraBitmap(spec))
+                        }
+                        if (!playerFailed) {
+                            net.kdt.pojavlaunch.aerix.components.BlancPlayer3D(
+                                skin = fetched ?: plain, slim = slim, capeFrames = frames,
+                                emote = if (tab == 2) emoteSel else null,
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                onFailed = { playerFailed = true }
+                            )
+                        } else if (sideImg != null) Image(sideImg, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
                             filterQuality = if (tab == 1) androidx.compose.ui.graphics.FilterQuality.None else androidx.compose.ui.graphics.FilterQuality.Low)
-                        else if (tab == 2) {
-                            val inf = rememberInfiniteTransition(label = "emote")
-                            val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "t")
-                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Text(net.kdt.pojavlaunch.aerix.client.BlancEmotes.all.firstOrNull { it.id == emoteSel }?.glyph ?: "", fontSize = 72.sp,
-                                    modifier = Modifier.graphicsLayer { rotationZ = (t - 0.5f) * 24f; translationY = -t * 18f })
-                            }
-                        } else Spacer(Modifier.weight(1f))
+                        else Spacer(Modifier.weight(1f))
+                        Text("Drag to turn the player", color = Blanc.dim, fontSize = 9.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Wide" to false, "Slim" to true).forEach { (label, value) ->
                                 Text(
