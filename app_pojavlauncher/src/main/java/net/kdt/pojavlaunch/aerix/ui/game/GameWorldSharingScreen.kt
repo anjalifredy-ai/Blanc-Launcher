@@ -107,11 +107,11 @@ fun GameWorldSharingScreen(
     var vanillaNotice by remember(target.gameDirectory) {
         mutableStateOf(target.loader == null && !prefs.getBoolean("vanilla_notice_shown", false))
     }
-    val asset = remember(target.loader, target.mcVersion) { WorldSharePolicy.asset(target.loader, target.mcVersion) }
-    val arm64 = remember { WorldShareInstaller.supportsArm64() }
+    val asset = remember(target.loader, target.mcVersion) { runCatching { WorldSharePolicy.asset(target.loader, target.mcVersion) }.getOrNull() }
+    val arm64 = remember { runCatching { WorldShareInstaller.supportsArm64() }.getOrDefault(true) }
 
     LaunchedEffect(target.gameDirectory) {
-        installed = withContext(Dispatchers.IO) { WorldShareInstaller.installed(target) }
+        installed = withContext(Dispatchers.IO) { runCatching { WorldShareInstaller.installed(target) }.getOrDefault(false) }
         val log = File(Tools.DIR_GAME_HOME, "latestlog.txt")
         while (isActive) {
             address = withContext(Dispatchers.IO) { runCatching { reader.read(log) }.getOrNull() }
@@ -163,7 +163,7 @@ fun GameWorldSharingScreen(
                 scope.launch {
                     val result = runCatching { WorldShareInstaller.install(target) }
                     message = result.getOrElse { it.message ?: "Installation failed." }
-                    installed = withContext(Dispatchers.IO) { WorldShareInstaller.installed(target) }
+                    installed = withContext(Dispatchers.IO) { runCatching { WorldShareInstaller.installed(target) }.getOrDefault(false) }
                     busy = false
                 }
             }) { Text("Install") } },
@@ -192,7 +192,7 @@ fun GameWorldSharingScreen(
         Text("1. Open your single-player world and choose Open to LAN.\n2. Open this A overlay and copy the address below.\n3. Open Chats here, select a friend and paste the address.\n4. Your friend copies it and pastes it into Multiplayer → Direct Connection.", color = AerixSurface.textPrimary)
         Text("e4all may automatically publish when you open a world to LAN. Anyone with the address can try to join. Do not share it publicly unless you intend to.", color = AerixSurface.textSecondary)
         if (address != null) {
-            val value = address!!
+            val value = address.orEmpty()
             Text("Public address: $value", color = accent, fontWeight = FontWeight.Bold)
             Text("Detected from the game log. Verify it matches e4all's chat message before sharing; log detection can be stale or incorrect.", color = AerixSurface.textSecondary)
             OutlinedButton(modifier = Modifier.bringFocusedItemIntoView(), onClick = { stopConfirmation = true }) { Text("Stop sharing") }

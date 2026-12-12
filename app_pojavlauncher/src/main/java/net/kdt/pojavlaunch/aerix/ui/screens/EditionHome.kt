@@ -92,7 +92,7 @@ fun EditionHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit)
                 ) {
                     Text(edition.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color(0xFFF4F4EF))
                     Spacer(Modifier.width(6.dp))
-                    Text("\u2304", fontSize = 13.sp, color = androidx.compose.ui.graphics.Color(0xFFA9AA9F))
+                    Chevron(0, androidx.compose.ui.graphics.Color(0xFFA9AA9F), 16.dp)
                 }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text("Java Edition") }, onClick = { EditionState.set(context, Edition.JAVA); menu = false })
