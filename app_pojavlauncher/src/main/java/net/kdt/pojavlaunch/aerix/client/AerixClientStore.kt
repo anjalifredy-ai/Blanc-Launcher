@@ -230,6 +230,7 @@ object AerixClientStore {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE or Context.MODE_MULTI_PROCESS)
         prefs = p
+        BlancStore.init(context)
 
         packVanillaAnimatedGear = p.getBoolean("packVanillaAnimatedGear", true)
         packAnimateAllItemSprites = p.getBoolean("packAnimateAllItemSprites", false)

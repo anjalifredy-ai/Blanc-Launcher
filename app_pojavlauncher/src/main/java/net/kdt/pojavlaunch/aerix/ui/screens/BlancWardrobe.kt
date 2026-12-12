@@ -31,6 +31,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,13 +83,144 @@ private fun skinFor(n: Int): Bitmap {
 
 private const val LIBRARY_SIZE = 23040
 
+// Richer palettes for the Customize tab
+private fun pal(vararg v: Long) = v.map { it.toInt() }
+private val xTones = pal(0xFFFFE0C8, 0xFFF5CBA7, 0xFFE8B98C, 0xFFD39B6F, 0xFFC68642, 0xFFB57A52, 0xFF8D5A3B, 0xFF6B4226, 0xFF4A2C17, 0xFFA8D5A2, 0xFFB0C4DE, 0xFFD8B4F8)
+private val xHairs = pal(0xFF0B0B0B, 0xFF1B1B1B, 0xFF3B2414, 0xFF4A2F1B, 0xFF6B4423, 0xFF8B5A2B, 0xFFC9A66B, 0xFFE0B44C, 0xFFF5E6A8, 0xFFB5381E, 0xFFD2691E, 0xFFEDEDED, 0xFF9E9E9E, 0xFF2E7D32, 0xFF2AA3D6, 0xFF3F51B5, 0xFF7E57C2, 0xFFE0559C, 0xFFFF4081, 0xFF00E5FF)
+private val xEyes = pal(0xFF1B2A41, 0xFF3E2723, 0xFF1B5E20, 0xFF0D47A1, 0xFF4FC3F7, 0xFF8E24AA, 0xFFE53935, 0xFFFFC107, 0xFF111111, 0xFFECEFF1)
+private val xShirts = pal(
+    0xFF4CAF50, 0xFFE0455C, 0xFF2E86DE, 0xFF27AE60, 0xFFF39C12, 0xFF1F1F2E, 0xFFECF0F1, 0xFFE056A0, 0xFF16A085, 0xFF7F8C8D, 0xFFD35400, 0xFF34495E,
+    0xFF6A1B9A, 0xFF00BCD4, 0xFFFFD54F, 0xFFB71C1C, 0xFF1A237E, 0xFF004D40, 0xFF3E2723, 0xFFFF7043, 0xFF9C27B0, 0xFF607D8B, 0xFF000000, 0xFFFFFFFF
+)
+private val xPants = pal(0xFF2C3E50, 0xFF1B1B1B, 0xFF4A5A8A, 0xFF6D4C41, 0xFF2E7D32, 0xFF7F8C8D, 0xFF000000, 0xFF37474F, 0xFF1A237E, 0xFFB71C1C, 0xFFF5F5F5, 0xFF5D4037)
+private val xShoes = pal(0xFF222222, 0xFF000000, 0xFFFFFFFF, 0xFF5D4037, 0xFFB71C1C, 0xFF1565C0, 0xFFFFD54F, 0xFF2E7D32)
+private val xAccents = pal(0xFFFFFFFF, 0xFF111111, 0xFFFFD54F, 0xFF80DEEA, 0xFFFF4081, 0xFF69F0AE, 0xFFFF6D00, 0xFF7C4DFF)
+
 /** Real, hand-made skins: popular creators' skins, loaded live from public skin servers. */
 private val featuredNames = listOf(
-    "Technoblade", "Dream", "GeorgeNotFound", "Sapnap", "TommyInnit", "Tubbo_", "Ph1LzA", "WilburSoot",
-    "Skeppy", "BadBoyHalo", "Grian", "MumboJumbo", "Etho", "xisumavoid", "CaptainSparklez", "DanTDM",
-    "Dinnerbone", "jeb_", "Notch", "Herobrine", "Fruitberries", "Illumina", "Fundy", "Quackity",
-    "Punz", "Karl_Jacobs", "Nihachu", "Eret", "Ranboo", "Callahan", "Antfrost", "Sneegsnag",
-    "iJevin", "Aphmau", "Stampylonghead", "LDShadowLady", "Smajor1995", "Pearlescent_Moon", "Vikkstar123", "Wisp"
+    "Technoblade",
+    "Dream",
+    "GeorgeNotFound",
+    "Sapnap",
+    "TommyInnit",
+    "Tubbo_",
+    "Ph1LzA",
+    "WilburSoot",
+    "Skeppy",
+    "BadBoyHalo",
+    "Grian",
+    "MumboJumbo",
+    "Etho",
+    "xisumavoid",
+    "CaptainSparklez",
+    "DanTDM",
+    "Dinnerbone",
+    "jeb_",
+    "Notch",
+    "Herobrine",
+    "Fruitberries",
+    "Illumina",
+    "Fundy",
+    "Quackity",
+    "Punz",
+    "Karl_Jacobs",
+    "Nihachu",
+    "Eret",
+    "Ranboo",
+    "Callahan",
+    "Antfrost",
+    "Sneegsnag",
+    "iJevin",
+    "Aphmau",
+    "Stampylonghead",
+    "LDShadowLady",
+    "Smajor1995",
+    "Pearlescent_Moon",
+    "Vikkstar123",
+    "Wisp",
+    "Philza",
+    "Jschlatt",
+    "Hbomb94",
+    "Cubfan135",
+    "Preston",
+    "PopularMMOs",
+    "iballisticsquid",
+    "iskall85",
+    "Docm77",
+    "Zedaph",
+    "BdoubleO100",
+    "Keralis",
+    "Rendog",
+    "GenerikB",
+    "TangoTek",
+    "Impulse_SV",
+    "ZombieCleo",
+    "Hypno",
+    "GoodTimesWithScar",
+    "Jevin",
+    "Mythical",
+    "TheDiamondMinecart",
+    "Sssniperwolf",
+    "EthosLab",
+    "Wolfeei",
+    "Dantdm",
+    "Ssundee",
+    "Lachlan",
+    "Bajan_Canadian",
+    "SB737",
+    "PrestonPlayz",
+    "UnspeakableGaming",
+    "Crainer",
+    "Aaronthegreat",
+    "Fwhip",
+    "ItsFunneh",
+    "KreekCraft",
+    "Dolphin",
+    "Mizuki",
+    "Ludwig",
+    "Sylvee",
+    "Foolish_Gamers",
+    "Slimecicle",
+    "Michaelmcchill",
+    "Sneakymouse",
+    "Tapl",
+    "Shubble",
+    "Smallishbeans",
+    "Fit",
+    "Ironmouse",
+    "Mrbeast6000",
+    "Gamerboy80",
+    "Seapeekay",
+    "Skizzleman",
+    "Vegetta777",
+    "Willyrex",
+    "Auronplay",
+    "Alexby11",
+    "Rubius",
+    "Mangel",
+    "Luzu",
+    "Wismichu",
+    "Timba",
+    "Goldenglue",
+    "Doni",
+    "Sk4pe",
+    "Ranbooalts",
+    "Cellbit",
+    "Fresh",
+    "Nubbi",
+    "Mr_Steve",
+    "Alex_",
+    "Steve_",
+    "Enderman",
+    "Creeper_",
+    "Skeleton_",
+    "Zombie_",
+    "Pigman_",
+    "Villager_",
+    "Wither_",
+    "Piglin_",
+    "Axolotl_",
+    "Warden_"
 )
 
 private fun bodyUrl(name: String) = "https://mc-heads.net/body/$name/right"
@@ -108,14 +245,19 @@ fun BlancWardrobe(activity: FragmentActivity) {
     var offset by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     val saved = remember { PojavAccountBridge.loadSavedSkinPresets(context) }
-    val tabs = listOf("Featured", "Capes", "Colors", "Customize", "Saved", "Find player")
+    val tabs = listOf("Featured", "Capes", "Emotes", "Colors", "Customize", "Saved", "Find player")
     var featured by remember { mutableStateOf(featuredNames.first()) }
+    var emoteSel by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.client.BlancEmotes.all.first().id) }
+    var wheel by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.client.BlancStore.wheel()) }
+    var buy by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var capeSel by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.effectiveCapeSpec().id) }
     var cTone by remember { mutableIntStateOf(0) }
     var cHair by remember { mutableIntStateOf(1) }
     var cShirt by remember { mutableIntStateOf(0) }
     var cPants by remember { mutableIntStateOf(0) }
     var cAccent by remember { mutableIntStateOf(0) }
+    var cEyes by remember { mutableIntStateOf(0) }
+    var cShoes by remember { mutableIntStateOf(0) }
 
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_SHORT).show()
     fun equipBitmap(id: String, label: String, make: () -> Bitmap) {
@@ -142,9 +284,19 @@ fun BlancWardrobe(activity: FragmentActivity) {
             busy = false; toast(if (ok) "$name skin equipped" else "Could not load that skin (check internet)")
         }
     }
+    fun equipEmote(id: String) {
+        val e = net.kdt.pojavlaunch.aerix.client.BlancEmotes.all.firstOrNull { it.id == id } ?: return
+        if (!net.kdt.pojavlaunch.aerix.client.BlancStore.owns(id)) { buy = e.title to e.priceInr; return }
+        wheel = if (id in wheel) wheel - id else (wheel + id).takeLast(8)
+        net.kdt.pojavlaunch.aerix.client.BlancStore.setWheel(wheel)
+        toast(if (id in wheel) "${e.title} added to your emote wheel" else "${e.title} removed from wheel")
+    }
     fun equipCape(id: String) {
         val spec = net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == id } ?: return
-        if (!net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.canEquipCape(spec)) { toast("This cape is locked"); return }
+        if (!net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.canEquipCape(spec)) {
+            if (spec.priceInr > 0) buy = spec.title to spec.priceInr else toast("This cape is locked")
+            return
+        }
         net.kdt.pojavlaunch.aerix.client.AerixClientStore.equippedCapeId = id
         net.kdt.pojavlaunch.aerix.client.AerixClientStore.persist()
         val app = context.applicationContext
@@ -154,6 +306,15 @@ fun BlancWardrobe(activity: FragmentActivity) {
             }
         }
         toast("${spec.title} cape equipped")
+    }
+
+    buy?.let { (title, price) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { buy = null },
+            title = { Text("$title  \u20B9$price") },
+            text = { Text(if (net.kdt.pojavlaunch.aerix.client.BlancStore.PAYMENTS_READY) "Confirm to buy." else "This is a premium item. Payments are not live yet - it unlocks the moment the store opens. Nothing is charged now.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { buy = null }) { Text("OK") } }
+        )
     }
 
     Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x444CAF50), Color.Transparent), radius = 900f))) {
@@ -219,12 +380,35 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 ) {
                                     Image(img, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
                                         filterQuality = androidx.compose.ui.graphics.FilterQuality.None, alpha = if (locked) 0.4f else 1f)
-                                    Text(spec.title + if (locked) " (locked)" else "", color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(spec.subtitle, color = Blanc.dim, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(spec.title, color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (spec.priceInr > 0 && locked) Text("\u20B9${spec.priceInr}", color = Color(0xFFF2C14E), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    else Text(spec.subtitle, color = Blanc.dim, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
-                        2 -> {
+                        2 -> LazyVerticalGrid(
+                            columns = GridCells.Adaptive(104.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 72.dp)
+                        ) {
+                            items(net.kdt.pojavlaunch.aerix.client.BlancEmotes.all, key = { it.id }) { e ->
+                                val owned = net.kdt.pojavlaunch.aerix.client.BlancStore.owns(e.id)
+                                val on = emoteSel == e.id
+                                val shape = RoundedCornerShape(16.dp)
+                                Column(
+                                    Modifier.height(120.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
+                                        .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
+                                        .clickable { emoteSel = e.id }.padding(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(e.glyph, fontSize = 34.sp)
+                                    Text(e.title, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(if (owned) (if (e.id in wheel) "On wheel" else "Owned") else "\u20B9${e.priceInr}", color = if (owned) Color(0xFF4CAF50) else Color(0xFFF2C14E),
+                                        fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                }
+                            }
+                        }
+                        3 -> {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("More skins", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.clip(CircleShape).background(Blanc.cardHi).clickable { offset = (offset + 48) % LIBRARY_SIZE }.padding(horizontal = 14.dp, vertical = 7.dp))
@@ -249,11 +433,11 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 }
                             }
                         }
-                        3 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        4 -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Build your own look. Pick every part, then Equip.", color = Blanc.dim, fontSize = 12.sp)
                             val rows = listOf(
-                                Triple("Skin tone", tones, cTone), Triple("Hair", hairs, cHair), Triple("Shirt", shirts, cShirt),
-                                Triple("Pants", pants, cPants), Triple("Accent", accents, cAccent)
+                                Triple("Skin tone", xTones, cTone), Triple("Hair", xHairs, cHair), Triple("Eyes", xEyes, cEyes), Triple("Shirt", xShirts, cShirt),
+                                Triple("Pants", xPants, cPants), Triple("Shoes", xShoes, cShoes), Triple("Accent / trim", xAccents, cAccent)
                             )
                             rows.forEachIndexed { r, (label, list, cur) ->
                                 Text(label, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -262,23 +446,23 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                         Box(
                                             Modifier.size(34.dp).clip(CircleShape).background(Color(c))
                                                 .border(BorderStroke(if (i == cur) 2.5.dp else 1.dp, if (i == cur) Blanc.violet else Blanc.line), CircleShape)
-                                                .clickable { when (r) { 0 -> cTone = i; 1 -> cHair = i; 2 -> cShirt = i; 3 -> cPants = i; else -> cAccent = i } }
+                                                .clickable { when (r) { 0 -> cTone = i; 1 -> cHair = i; 2 -> cEyes = i; 3 -> cShirt = i; 4 -> cPants = i; 5 -> cShoes = i; else -> cAccent = i } }
                                         )
                                     }
                                 }
                             }
-                            val custom = { PojavAccountBridge.generateSkinBitmap(tones[cTone], hairs[cHair], 0xFF1B2A41.toInt(), shirts[cShirt], accents[cAccent], shirts[cShirt], pants[cPants], 0xFF222222.toInt()) }
-                            val prev = remember(cTone, cHair, cShirt, cPants, cAccent) { PojavAccountBridge.renderSkinBodyPreview(custom()).asImageBitmap() }
+                            val custom = { PojavAccountBridge.generateSkinBitmap(xTones[cTone], xHairs[cHair], xEyes[cEyes], xShirts[cShirt], xAccents[cAccent], xShirts[cShirt], xPants[cPants], xShoes[cShoes]) }
+                            val prev = remember(cTone, cHair, cEyes, cShirt, cPants, cShoes, cAccent) { PojavAccountBridge.renderSkinBodyPreview(custom()).asImageBitmap() }
                             Image(prev, null, Modifier.height(170.dp).fillMaxWidth(), contentScale = ContentScale.Fit)
                             Text(
                                 if (busy) "..." else "EQUIP THIS LOOK", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
                                 modifier = Modifier.clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) {
-                                    equipBitmap("blanc-custom-$cTone$cHair$cShirt$cPants$cAccent", "My look", custom)
+                                    equipBitmap("blanc-custom-$cTone-$cHair-$cEyes-$cShirt-$cPants-$cShoes-$cAccent", "My look", custom)
                                 }.padding(horizontal = 28.dp, vertical = 12.dp)
                             )
                             Spacer(Modifier.height(60.dp))
                         }
-                        4 -> LazyVerticalGrid(
+                        5 -> LazyVerticalGrid(
                             columns = GridCells.Adaptive(92.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -327,13 +511,21 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         val sideImg = when (tab) {
                             0 -> rememberRemoteBitmap(bodyUrl(featured), targetMinEdgePx = 384)
                             1 -> remember(capeSel) { net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }?.let { capePreview(it) } }
+                            2 -> null
                             else -> preview
                         }
-                        Text(when (tab) { 0 -> featured; 1 -> net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }?.title ?: "Cape"; else -> "Blanc #$selected" },
+                        Text(when (tab) { 0 -> featured; 1 -> net.kdt.pojavlaunch.aerix.client.AerixClientCosmetics.capes.firstOrNull { it.id == capeSel }?.title ?: "Cape"; 2 -> net.kdt.pojavlaunch.aerix.client.BlancEmotes.all.firstOrNull { it.id == emoteSel }?.title ?: "Emote"; else -> "Blanc #$selected" },
                             color = Blanc.ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         if (sideImg != null) Image(sideImg, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
                             filterQuality = if (tab == 1) androidx.compose.ui.graphics.FilterQuality.None else androidx.compose.ui.graphics.FilterQuality.Low)
-                        else Spacer(Modifier.weight(1f))
+                        else if (tab == 2) {
+                            val inf = rememberInfiniteTransition(label = "emote")
+                            val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "t")
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text(net.kdt.pojavlaunch.aerix.client.BlancEmotes.all.firstOrNull { it.id == emoteSel }?.glyph ?: "", fontSize = 72.sp,
+                                    modifier = Modifier.graphicsLayer { rotationZ = (t - 0.5f) * 24f; translationY = -t * 18f })
+                            }
+                        } else Spacer(Modifier.weight(1f))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Wide" to false, "Slim" to true).forEach { (label, value) ->
                                 Text(
@@ -347,18 +539,18 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         }
                         Text(
                             if (busy) "..." else "EQUIP", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); else -> equipGenerated(selected) } }
+                            modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); 2 -> equipEmote(emoteSel); else -> equipGenerated(selected) } }
                                 .padding(vertical = 12.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                 }
             }
-            if (!wide && tab <= 2) {
+            if (!wide && tab <= 3) {
                 Text(
-                    if (busy) "..." else when (tab) { 0 -> "EQUIP $featured"; 1 -> "EQUIP CAPE"; else -> "EQUIP #$selected" }, color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
+                    if (busy) "..." else when (tab) { 0 -> "EQUIP $featured"; 1 -> "EQUIP CAPE"; 2 -> "ADD TO WHEEL"; else -> "EQUIP #$selected" }, color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(CircleShape).background(Blanc.hero)
-                        .clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); else -> equipGenerated(selected) } }.padding(horizontal = 28.dp, vertical = 12.dp)
+                        .clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); 2 -> equipEmote(emoteSel); else -> equipGenerated(selected) } }.padding(horizontal = 28.dp, vertical = 12.dp)
                 )
             }
         }

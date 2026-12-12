@@ -41,9 +41,11 @@ data class ClientCapeSpec(
     val emblemHex: Long,
     val animStyle: CapeAnimStyle,
     val requiredEmail: String? = null,
-    val badgeText: String? = null
+    val badgeText: String? = null,
+    val priceInr: Int = 0
 ) {
     fun isUnlockedFor(email: String?): Boolean {
+        if (priceInr > 0 && !BlancStore.owns(id)) return false
         val req = requiredEmail ?: return true
         return email?.trim()?.equals(req, ignoreCase = true) == true
     }
@@ -54,7 +56,7 @@ object AerixClientCosmetics {
     const val CO_OWNER_EMAIL = "kushaladhikari982648@gmail.com"
 
     /** Exact 15 Animated Capes displayed in the Aerix Client Capes menu. */
-    val capes: List<ClientCapeSpec> = listOf(
+    private val baseCapes: List<ClientCapeSpec> = listOf(
         ClientCapeSpec(
             id = "crimson_sovereign",
             title = "Crimson Sovereign",
@@ -196,6 +198,52 @@ object AerixClientCosmetics {
             badgeText = "(CO-OWNER)"
         )
     )
+
+    /** Premium capes: same animated engine, extra palettes. Paid. */
+    private val premiumCapes: List<ClientCapeSpec> = run {
+        val styles = CapeAnimStyle.values()
+        listOf(
+            Triple("Ocean Tide", "Deep sea blue with drifting light", longArrayOf(0xFF1E88E5, 0xFF0A1F3D, 0xFF80D8FF)),
+            Triple("Toxic Slime", "Radioactive green glow", longArrayOf(0xFF76FF03, 0xFF0F2A05, 0xFFCCFF90)),
+            Triple("Sakura Dream", "Soft pink petals in the wind", longArrayOf(0xFFF48FB1, 0xFF3B1226, 0xFFFFE0EC)),
+            Triple("Golden Pharaoh", "Gold sheen with royal crest", longArrayOf(0xFFFFC107, 0xFF3A2A00, 0xFFFFF59D)),
+            Triple("Void Walker", "Black hole purple shimmer", longArrayOf(0xFF7E57C2, 0xFF0B0615, 0xFFD1C4E9)),
+            Triple("Inferno King", "Burning orange flames", longArrayOf(0xFFFF6D00, 0xFF2B0A00, 0xFFFFD180)),
+            Triple("Frost Giant", "Icy white-blue crystals", longArrayOf(0xFFB3E5FC, 0xFF12344A, 0xFFFFFFFF)),
+            Triple("Neon Samurai", "Cyberpunk magenta and cyan", longArrayOf(0xFFFF1744, 0xFF0A0A1F, 0xFF18FFFF)),
+            Triple("Emerald Guardian", "Villager green and gold", longArrayOf(0xFF2E7D32, 0xFF0A1F0C, 0xFFFFD54F)),
+            Triple("Blood Moon", "Dark red lunar eclipse", longArrayOf(0xFFB71C1C, 0xFF140404, 0xFFFF8A80)),
+            Triple("Galaxy Rider", "Stars across deep space", longArrayOf(0xFF3949AB, 0xFF050818, 0xFFE8EAF6)),
+            Triple("Thunder God", "Electric yellow lightning", longArrayOf(0xFFFFEB3B, 0xFF1B1B00, 0xFFFFFFFF)),
+            Triple("Dragon Scale", "Ender dragon purple and black", longArrayOf(0xFF6A1B9A, 0xFF0D0214, 0xFFE040FB)),
+            Triple("Candy Pop", "Pink and mint sweet swirl", longArrayOf(0xFFFF80AB, 0xFF1A3A33, 0xFFA7FFEB)),
+            Triple("Steel Knight", "Brushed iron with a silver crest", longArrayOf(0xFF90A4AE, 0xFF1C2226, 0xFFECEFF1)),
+            Triple("Sunset Surf", "Orange to violet horizon", longArrayOf(0xFFFF7043, 0xFF311B92, 0xFFFFCCBC)),
+            Triple("Diamond Elite", "Cyan diamond sparkle", longArrayOf(0xFF26C6DA, 0xFF05252B, 0xFFE0F7FA)),
+            Triple("Netherite Lord", "Charred dark with ember glow", longArrayOf(0xFF4E342E, 0xFF120C0A, 0xFFFF7043)),
+            Triple("Rainbow Pulse", "Cycling spectrum", longArrayOf(0xFFE91E63, 0xFF1A1033, 0xFF00E5FF)),
+            Triple("Shadow Ninja", "Black cloth with red trim", longArrayOf(0xFF212121, 0xFF050505, 0xFFFF1744)),
+            Triple("Arctic Wolf", "Silver fur and pale blue", longArrayOf(0xFFCFD8DC, 0xFF263238, 0xFF80DEEA)),
+            Triple("Lava Flow", "Magma cracks", longArrayOf(0xFFFF3D00, 0xFF1F0600, 0xFFFFAB40)),
+            Triple("Royal Violet", "Kingly purple velvet", longArrayOf(0xFF8E24AA, 0xFF1A0626, 0xFFFFD54F)),
+            Triple("Matrix Code", "Falling green code", longArrayOf(0xFF00E676, 0xFF001A0A, 0xFFB9F6CA)),
+            Triple("Angel Wings", "White feathers, gold halo", longArrayOf(0xFFFFFFFF, 0xFF37474F, 0xFFFFE082)),
+            Triple("Hacker Glitch", "Glitchy cyan scan lines", longArrayOf(0xFF00BCD4, 0xFF07131A, 0xFFFF4081)),
+            Triple("Aurora Borealis", "Northern lights ribbons", longArrayOf(0xFF69F0AE, 0xFF0A1530, 0xFF7C4DFF)),
+            Triple("Pirate Captain", "Weathered red with gold", longArrayOf(0xFFC62828, 0xFF2A1A0A, 0xFFFFCA28)),
+            Triple("Cherry Blossom", "Spring pink and cream", longArrayOf(0xFFF8BBD0, 0xFF4A1F35, 0xFFFFFDE7)),
+            Triple("Ender Eye", "Teal portal with violet eye", longArrayOf(0xFF004D40, 0xFF000F0C, 0xFFD500F9))
+        ).mapIndexed { i, (title, sub, c) ->
+            ClientCapeSpec(
+                id = "prem_" + title.lowercase().replace(' ', '_'), title = title, subtitle = sub,
+                topHex = c[0], bottomHex = c[1], emblemHex = c[2], animStyle = styles[i % styles.size],
+                badgeText = "PREMIUM", priceInr = intArrayOf(49, 69, 79, 99, 129)[i % 5]
+            )
+        }
+    }
+
+    val capes: List<ClientCapeSpec> = baseCapes + premiumCapes
+
 
     fun currentEmail(): String? = SocialBackend.email
 
