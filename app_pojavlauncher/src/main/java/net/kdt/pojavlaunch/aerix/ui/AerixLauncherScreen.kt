@@ -160,6 +160,10 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
     LaunchedEffect(Unit) {
         AerixDiscordPresence.attach(activity)
     }
+    // A world was open to LAN when the game ended: keep it online in the background for friends.
+    LaunchedEffect(Unit) {
+        runCatching { net.kdt.pojavlaunch.aerix.hosting.LanHandoff.handoffIfPending(activity.applicationContext) }
+    }
     val activePartySnapshot = SocialBackend.parties
         .firstOrNull { !it.isExpired() }
         ?.let { "${it.id}:${it.memberCount}:${it.maxMembers}" }

@@ -25,6 +25,7 @@ object LanTunnelWatcher {
 
     @Volatile private var started = false
     @Volatile private var gameDir: File? = null
+    @Volatile private var version: String? = null
     private var tunnel: BoreTunnel? = null
     private var tunnelPort = 0
 
@@ -51,8 +52,10 @@ object LanTunnelWatcher {
     }
 
     @Synchronized
-    fun start(context: Context, dir: File) {
+    fun start(context: Context, dir: File, versionId: String? = null) {
         gameDir = dir
+        version = versionId
+        LanHandoff.pullBack(context, dir)
         loadPref(context)
         setAuto(dir, enabled)
         if (started) return
@@ -72,6 +75,13 @@ object LanTunnelWatcher {
         }, "Blanc-Lan-Watcher").apply { isDaemon = true }.start()
     }
 
+    /** Drops the LAN tunnel without waiting for the port file to go away (the game is over). */
+    @Synchronized
+    fun closeTunnel() {
+        tunnel?.stop(); tunnel = null; tunnelPort = 0
+        Handler(Looper.getMainLooper()).post { address = ""; status = "" }
+    }
+
     private fun poll(app: Context, main: Handler) {
         val dir = gameDir ?: return
         val port = runCatching { File(dir, "config/blanc_lan_port.txt").readText().trim().toInt() }.getOrDefault(0)
@@ -82,6 +92,7 @@ object LanTunnelWatcher {
             }
             return
         }
+        LanHandoff.markOpen(app, dir, version)
         if (port == tunnelPort && tunnel != null) return
         tunnel?.stop()
         tunnelPort = port
@@ -89,6 +100,7 @@ object LanTunnelWatcher {
         tunnel = BoreTunnel(BoreTunnel.DEFAULT_RELAY, port, 0, object : BoreTunnel.Listener {
             override fun onState(state: String) { main.post { if (address.isEmpty()) status = state } }
             override fun onPublicPort(publicPort: Int) {
+                LanHandoff.rememberPublicPort(app, publicPort)
                 val addr = "${BoreTunnel.DEFAULT_RELAY}:$publicPort"
                 runCatching { File(dir, "config/blanc_lan_address.txt").writeText(addr) }
                 main.post {
