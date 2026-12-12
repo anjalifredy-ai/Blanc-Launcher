@@ -187,6 +187,8 @@ object AerixClientInstaller {
             // The launcher's own half of the Client features. This is a copy out of the APK, so it
             // costs a few milliseconds and is what makes capes, Fullbright and ZOOM work at all.
             AerixClientModBridge.installIfNeeded(context, gameDir)
+            // Every world opens to LAN by itself; this puts the public tunnel in front of it.
+            runCatching { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.start(context, gameDir) }
             // A session that ended while boosted or zoomed must not keep those numbers.
             runCatching { ClientLiveOptionsBridge.restoreAtLaunch(gameDir) }.onFailure { error ->
                 android.util.Log.w("AerixClient", "Could not restore live options", error)

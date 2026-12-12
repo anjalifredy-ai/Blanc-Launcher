@@ -62,6 +62,8 @@ public final class AerixClientMod implements ClientModInitializer {
     private ModernCapeBridge modernCapeBridge;
     private final ClientVisualOverrides visualOverrides = new ClientVisualOverrides();
     private final ClientAdaptiveDistance adaptiveDistance = new ClientAdaptiveDistance();
+    /** Opens every single-player world to LAN and hands the port to the launcher's tunnel. */
+    private final ClientLanHost lanHost = new ClientLanHost();
     /** Fullbright, the ZOOM button and Server Boost, applied to the game's own Options. */
     private final ClientLiveOptions liveOptions = new ClientLiveOptions();
     /** What the cape path last reported, and when the launcher-readable status was written. */
@@ -193,6 +195,7 @@ public final class AerixClientMod implements ClientModInitializer {
         liveOptions.tick(mc, runDir, world);
         if (!modernRuntime) visualOverrides.tick(mc, runDir);
         adaptiveDistance.tick(mc, runDir);
+        lanHost.tick(mc, runDir);
         boolean assetSkin = modernRuntime || (handlesResolved && mSkinCompCape != null &&
                 clsIdentifier != null && !clsIdentifier.isAssignableFrom(mSkinCompCape.getReturnType()));
         slowCounter++;

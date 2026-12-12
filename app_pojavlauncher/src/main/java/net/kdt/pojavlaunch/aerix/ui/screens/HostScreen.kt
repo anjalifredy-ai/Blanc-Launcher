@@ -113,6 +113,28 @@ fun HostScreen(activity: FragmentActivity) {
                 "Sleeps when empty, wakes when a player joins. Friends join via a free tunnel address. Keep your phone on and connected.",
                 color = Blanc.dim, fontSize = 11.sp
             )
+            // Live address of the world you are playing: every world opens to LAN by itself.
+            val lanAddr = net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.address
+            val lanStatus = net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.status
+            if (lanAddr.isNotEmpty() || lanStatus.isNotEmpty()) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x334CAF50)).clickable(enabled = lanAddr.isNotEmpty()) {
+                        runCatching {
+                            (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                                .setPrimaryClip(android.content.ClipData.newPlainText("Blanc world address", lanAddr))
+                        }
+                        Toast.makeText(ctx, "Address copied", Toast.LENGTH_SHORT).show()
+                    }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("YOUR WORLD IS OPEN TO FRIENDS", color = Color(0xFF7BC74D), fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black)
+                        Text(if (lanAddr.isNotEmpty()) lanAddr else lanStatus, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    }
+                    if (lanAddr.isNotEmpty()) Text("COPY", color = Color.White, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Black)
+                }
+            }
             if (servers.isEmpty()) {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Blanc.hero).clickable { creating = true }.padding(22.dp),
