@@ -174,6 +174,24 @@ object AerixClientInstaller {
      * Fast synchronous local-only sync safe to call inside `GameActivity.onCreate` (`attachForInstance`)
      * right after Pojav's `MinecraftDownloader` has verified `<mcVersion>.jar` on disk!
      */
+    /**
+     * Light version for the player's own Fabric/Quilt instances: only the bridge mod, the cape frames,
+     * the live options and the LAN tunnel. Nothing else in the instance is touched. Without this the
+     * bridge only ever reached "Blanc Client" instances, so capes and auto-LAN did nothing elsewhere.
+     */
+    @JvmStatic
+    fun syncBridgeForManagedInstance(context: Context, instance: Instance) {
+        runCatching {
+            val gameDir = instance.gameDirectory?.apply { mkdirs() } ?: return
+            AerixClientModBridge.installIfNeeded(context, gameDir)
+            runCatching { AerixClientCosmetics.syncCapeAssetsToInstance(context, gameDir) }
+            runCatching { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.start(context, gameDir, instance.versionId) }
+            runCatching { ClientLiveOptionsBridge.restoreAtLaunch(gameDir) }
+            ClientLiveOptionsBridge.activeGameDir = gameDir
+            runCatching { ClientLiveOptionsBridge.syncAll(gameDir) }
+        }
+    }
+
     @JvmStatic
     fun syncLocalAssetsAtGameStart(context: Context, instance: Instance) {
         runCatching {
