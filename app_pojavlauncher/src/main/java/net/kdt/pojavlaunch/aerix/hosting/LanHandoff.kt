@@ -28,6 +28,7 @@ object LanHandoff {
     /** Called when the launcher screen is shown: a world was open when the game ended, so keep it online. */
     fun handoffIfPending(c: Context) {
         val p = prefs(c)
+        if (p.getString("hsId", null) != null) return          // already hosted
         val dir = p.getString("openDir", null)?.let { File(it) } ?: return
         LanTunnelWatcher.loadPref(c)
         LanTunnelWatcher.closeTunnel()
@@ -38,6 +39,8 @@ object LanHandoff {
         val port = p.getInt("publicPort", 0)
         p.edit().remove("openDir").apply()
         val save = newestSave(dir) ?: return
+        // The server now owns this world. Do not let the game open a second, older copy to LAN.
+        LanTunnelWatcher.setAuto(dir, false)
         val mc = net.kdt.pojavlaunch.aerix.bridge.GameDownloadTarget.minecraftVersionIn(version) ?: version
         if (mc.isBlank()) return
         Thread({

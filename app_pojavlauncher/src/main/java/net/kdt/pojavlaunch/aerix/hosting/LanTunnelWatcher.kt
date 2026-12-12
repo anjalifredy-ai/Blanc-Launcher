@@ -89,6 +89,8 @@ object LanTunnelWatcher {
             if (tunnel != null) {
                 tunnel?.stop(); tunnel = null; tunnelPort = 0
                 main.post { address = ""; status = "" }
+                // The world was left while the game is still running: keep it online right away.
+                LanHandoff.handoffIfPending(app)
             }
             return
         }
