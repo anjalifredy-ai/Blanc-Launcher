@@ -51,6 +51,21 @@ object RustMode {
         }
     }
 
+    /** The earlier Bedrock-style pack is gone for good: switch it off and delete it. */
+    private fun removeOldBedrockPack(gameDir: File) {
+        runCatching {
+            val opt = File(gameDir, "options.txt")
+            if (opt.isFile) opt.writeText(opt.readLines().joinToString("\n") { l ->
+                if (!l.startsWith("resourcePacks:")) l else {
+                    val list = l.removePrefix("resourcePacks:").trim().removePrefix("[").removeSuffix("]")
+                        .split(",").map { it.trim() }.filter { it.isNotEmpty() && it.trim('"') != "file/Blanc-Bedrock-UI.zip" }
+                    "resourcePacks:[" + list.joinToString(",") + "]"
+                }
+            } + "\n")
+            File(gameDir, "resourcepacks/Blanc-Bedrock-UI.zip").delete()
+        }
+    }
+
     /** Takes Rust mode out again: the pack stays in the folder but is switched off. */
     fun removePack(gameDir: File) {
         removeOldBedrockPack(gameDir)
