@@ -10,19 +10,19 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 
 /**
- * "Bedrock mode": a Bedrock-style UI resource pack plus the Fabric mods that make Java play like Bedrock
- * (Bedrockify, no attack cooldown). Mods come from Modrinth for the instance's own version and are checked
+ * "Rust mode": a grungy rusted-metal UI resource pack (own artwork).
+ * Optional mods come from Modrinth for the instance's own version and are checked
  * against Modrinth's hash. A mod that has no build for the version is simply skipped.
  */
-object BedrockMode {
-    private const val PACK = "Blanc-Bedrock-UI.zip"
-    private val mods = listOf("bedrockify", "combat-control")
+object RustMode {
+    private const val PACK = "Blanc-Rust-UI.zip"
+    private val mods = emptyList<String>()
 
-    fun enabled(c: Context) = c.getSharedPreferences("blanc_ui", Context.MODE_PRIVATE).getBoolean("bedrock_mode", false)
-    fun setEnabled(c: Context, on: Boolean) { c.getSharedPreferences("blanc_ui", Context.MODE_PRIVATE).edit().putBoolean("bedrock_mode", on).apply() }
+    fun enabled(c: Context) = c.getSharedPreferences("blanc_ui", Context.MODE_PRIVATE).getBoolean("rust_mode", false)
+    fun setEnabled(c: Context, on: Boolean) { c.getSharedPreferences("blanc_ui", Context.MODE_PRIVATE).edit().putBoolean("rust_mode", on).apply() }
 
     private fun get(url: String): ByteArray {
-        val req = Request.Builder().url(url).header("User-Agent", "BlancLauncher/1.0 BedrockMode").build()
+        val req = Request.Builder().url(url).header("User-Agent", "BlancLauncher/1.0 RustMode").build()
         SocialRealtime.restClient.newCall(req).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             val b = r.body ?: throw IOException("empty")
@@ -33,10 +33,11 @@ object BedrockMode {
 
     /** Resource pack: copied and switched on in options.txt. Safe to call on every launch. */
     fun applyPack(c: Context, gameDir: File) {
+        removeOldBedrockPack(gameDir)
         runCatching {
             val packs = File(gameDir, "resourcepacks").apply { mkdirs() }
             val dst = File(packs, PACK)
-            c.assets.open("blanc_bedrock_ui.zip").use { i -> dst.outputStream().use { o -> i.copyTo(o) } }
+            c.assets.open("blanc_rust_ui.zip").use { i -> dst.outputStream().use { o -> i.copyTo(o) } }
             val opt = File(gameDir, "options.txt")
             val lines = if (opt.isFile) opt.readLines().toMutableList() else mutableListOf()
             val entry = "file/$PACK"
@@ -50,8 +51,9 @@ object BedrockMode {
         }
     }
 
-    /** Takes Bedrock mode out again: the pack stays in the folder but is switched off. */
+    /** Takes Rust mode out again: the pack stays in the folder but is switched off. */
     fun removePack(gameDir: File) {
+        removeOldBedrockPack(gameDir)
         runCatching {
             val opt = File(gameDir, "options.txt")
             if (!opt.isFile) return
@@ -97,7 +99,7 @@ object BedrockMode {
         }
     }
 
-    /** Downloads the Bedrock mods. Call off the main thread; every failure is swallowed. */
+    /** Downloads optional mods. Call off the main thread; every failure is swallowed. */
     fun installMods(gameDir: File, mcVersion: String, loader: String = "fabric"): List<String> {
         val dir = File(gameDir, "mods").apply { mkdirs() }
         val added = mutableListOf<String>()

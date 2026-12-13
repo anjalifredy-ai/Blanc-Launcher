@@ -174,16 +174,16 @@ object AerixClientInstaller {
      * Fast synchronous local-only sync safe to call inside `GameActivity.onCreate` (`attachForInstance`)
      * right after Pojav's `MinecraftDownloader` has verified `<mcVersion>.jar` on disk!
      */
-    /** Bedrock mode: UI pack at once, the mods in the background (they need the instance's own version). */
+    /** Rust mode: UI pack at once, the mods in the background (they need the instance's own version). */
     @JvmStatic
-    fun applyBedrockMode(context: Context, instance: Instance) {
+    fun applyRustMode(context: Context, instance: Instance) {
         val dir = instance.gameDirectory ?: return
-        if (net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.enabled(context)) {
-            net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.applyPack(context, dir)
+        if (net.kdt.pojavlaunch.aerix.worldshare.RustMode.enabled(context)) {
+            net.kdt.pojavlaunch.aerix.worldshare.RustMode.applyPack(context, dir)
             val mc = net.kdt.pojavlaunch.aerix.bridge.GameDownloadTarget.minecraftVersionIn(instance.versionId) ?: return
             val loader = if (instance.versionId.orEmpty().lowercase().contains("quilt")) "quilt" else "fabric"
-            Thread({ runCatching { net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.installMods(dir, mc, loader) } }, "Blanc-Bedrock").start()
-        } else net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.removePack(dir)
+            Thread({ runCatching { net.kdt.pojavlaunch.aerix.worldshare.RustMode.installMods(dir, mc, loader) } }, "Blanc-Rust").start()
+        } else net.kdt.pojavlaunch.aerix.worldshare.RustMode.removePack(dir)
     }
 
     /** Puts the player's skin and cape on the Blanc cloud so friends running Blanc see them. */
@@ -234,7 +234,7 @@ object AerixClientInstaller {
             AerixClientModBridge.installIfNeeded(context, gameDir)
             runCatching { AerixClientCosmetics.syncCapeAssetsToInstance(context, gameDir) }
             publishLook(context, gameDir)
-            applyBedrockMode(context, instance)
+            applyRustMode(context, instance)
             // Every world opens to LAN by itself; this puts the public tunnel in front of it.
             runCatching { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.start(context, gameDir, instance.versionId) }
             // A session that ended while boosted or zoomed must not keep those numbers.
