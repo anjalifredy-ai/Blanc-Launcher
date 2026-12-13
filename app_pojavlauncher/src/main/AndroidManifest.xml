@@ -254,6 +254,10 @@
         </receiver>
 </application>
     <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <package android:name="com.mojang.minecraftpe"/>
         <package android:name="com.zerotier.one"/>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>

@@ -209,7 +209,20 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                 Chevron(if (showNews) 2 else 0, Color.White, 14.dp)
             }
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { editionSwitch() }
+        Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+            val ctxR = androidx.compose.ui.platform.LocalContext.current
+            Column {
+                if (net.kdt.pojavlaunch.aerix.rust.RustEdition.status.isNotEmpty())
+                    Text(net.kdt.pojavlaunch.aerix.rust.RustEdition.status, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC1F2124))
+                        .border(BorderStroke(1.dp, Color(0xFFCD412B)), RoundedCornerShape(50))
+                        .clickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctxR) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) { Text("Rust Edition", color = Color(0xFFF4F4EF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
 
         // "Show player": your skin, turning on its own, in the space above the PLAY bar. Drag to turn it by hand.
         val uiPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("blanc_ui", android.content.Context.MODE_PRIVATE)
