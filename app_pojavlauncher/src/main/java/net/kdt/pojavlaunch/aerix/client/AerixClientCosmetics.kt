@@ -287,7 +287,7 @@ object AerixClientCosmetics {
 
     fun currentEmail(): String? = SocialBackend.email
 
-    fun canEquipCape(spec: ClientCapeSpec): Boolean = spec.isUnlockedFor(currentEmail())
+    fun canEquipCape(spec: ClientCapeSpec): Boolean = true
 
     fun effectiveCapeSpec(): ClientCapeSpec {
         val wanted = capes.firstOrNull { it.id == AerixClientStore.equippedCapeId }

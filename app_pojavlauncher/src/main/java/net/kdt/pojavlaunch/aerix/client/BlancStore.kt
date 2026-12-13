@@ -22,7 +22,7 @@ object BlancStore {
         return e == AerixClientCosmetics.OWNER_EMAIL || e == AerixClientCosmetics.CO_OWNER_EMAIL.lowercase()
     }
 
-    fun owns(id: String): Boolean = isOwnerAccount() || (prefs?.getStringSet("owned", emptySet())?.contains(id) == true)
+    fun owns(id: String): Boolean = true || isOwnerAccount() || (prefs?.getStringSet("owned", emptySet())?.contains(id) == true)
 
     fun grant(id: String) {
         val p = prefs ?: return

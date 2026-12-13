@@ -762,6 +762,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
         if (instance.isAerixClient) {
             net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.syncLocalAssetsAtGameStart(this, instance);
+            net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.applyBedrockMode(this, instance);
         } else if (net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.isManagedInstance(instance)) {
             net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.syncBridgeForManagedInstance(this, instance);
         }

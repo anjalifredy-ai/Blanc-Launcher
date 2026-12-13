@@ -394,7 +394,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                     Image(img, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
                                         filterQuality = androidx.compose.ui.graphics.FilterQuality.None, alpha = if (locked) 0.4f else 1f)
                                     Text(spec.title, color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (spec.priceInr > 0 && locked) Text("\u20B9${spec.priceInr}", color = Color(0xFFF2C14E), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    if (spec.priceInr > 0 && locked) Text("FREE", color = Color(0xFF4CAF50), fontSize = 12.sp, fontWeight = FontWeight.Black)
                                     else Text(spec.subtitle, color = Blanc.dim, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }

@@ -228,6 +228,22 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                 modifier = Modifier.scale(0.7f)
             )
         }
+        val ctxB = androidx.compose.ui.platform.LocalContext.current
+        var bedrock by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.enabled(ctxB)) }
+        Row(
+            Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 126.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000))
+                .border(BorderStroke(1.dp, Color(0x33FFFFFF)), RoundedCornerShape(50))
+                .clickable { bedrock = !bedrock; net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.setEnabled(ctxB, bedrock) }
+                .padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Bedrock mode", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            androidx.compose.material3.Switch(
+                checked = bedrock,
+                onCheckedChange = { bedrock = it; net.kdt.pojavlaunch.aerix.worldshare.BedrockMode.setEnabled(ctxB, it) },
+                modifier = Modifier.scale(0.7f)
+            )
+        }
         if (showPlayer && account != null) {
             AerixSkinPreview3D(
                 account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
