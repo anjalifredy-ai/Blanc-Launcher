@@ -209,20 +209,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                 Chevron(if (showNews) 2 else 0, Color.White, 14.dp)
             }
         }
-        Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-            val ctxR = androidx.compose.ui.platform.LocalContext.current
-            Column {
-                if (net.kdt.pojavlaunch.aerix.rust.RustEdition.status.isNotEmpty())
-                    Text(net.kdt.pojavlaunch.aerix.rust.RustEdition.status, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC1F2124))
-                        .border(BorderStroke(1.dp, Color(0xFFCD412B)), RoundedCornerShape(50))
-                        .clickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctxR) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) { Text("Rust Edition", color = Color(0xFFF4F4EF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-            }
-        }
+        Box(Modifier.align(Alignment.BottomStart).padding(12.dp)) { editionSwitch() }
 
         // "Show player": your skin, turning on its own, in the space above the PLAY bar. Drag to turn it by hand.
         val uiPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("blanc_ui", android.content.Context.MODE_PRIVATE)
@@ -241,27 +228,23 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                 modifier = Modifier.scale(0.7f)
             )
         }
-        val ctxB = androidx.compose.ui.platform.LocalContext.current
-        var rust by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.worldshare.RustMode.enabled(ctxB)) }
-        Row(
-            Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 126.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000))
-                .border(BorderStroke(1.dp, Color(0x33FFFFFF)), RoundedCornerShape(50))
-                .clickable { rust = !rust; net.kdt.pojavlaunch.aerix.worldshare.RustMode.setEnabled(ctxB, rust) }
-                .padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Rust mode", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            androidx.compose.material3.Switch(
-                checked = rust,
-                onCheckedChange = { rust = it; net.kdt.pojavlaunch.aerix.worldshare.RustMode.setEnabled(ctxB, it) },
-                modifier = Modifier.scale(0.7f)
-            )
-        }
         if (showPlayer && account != null) {
             AerixSkinPreview3D(
                 account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).height(250.dp).width(220.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 128.dp).height(230.dp).width(210.dp)
             )
+        }
+        val ctxR = androidx.compose.ui.platform.LocalContext.current
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (net.kdt.pojavlaunch.aerix.rust.RustEdition.status.isNotEmpty())
+                Text(net.kdt.pojavlaunch.aerix.rust.RustEdition.status, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Color(0xE61F2124))
+                    .border(BorderStroke(1.dp, Color(0xFFCD412B)), RoundedCornerShape(50))
+                    .clickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctxR) }
+                    .padding(horizontal = 18.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center
+            ) { Text("Rust", color = Color(0xFFF4F4EF), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
         }
     }
 }

@@ -23,6 +23,37 @@ def sh(*a, **k):
     subprocess.run([str(x) for x in a], check=True, **k)
 
 
+BLANC_GLYPHS = """
+/// Blanc's B, L, A, N and C: face rectangles `[x0, y0, x1, y1)`, 32 wide and 39 tall.
+const GB: &[[usize; 4]] = &[[0, 0, 8, 39], [0, 0, 26, 8], [24, 6, 32, 18], [0, 15, 26, 23], [24, 21, 32, 34], [0, 31, 26, 39]];
+const GL: &[[usize; 4]] = &[[0, 0, 8, 39], [0, 31, 32, 39]];
+const GA: &[[usize; 4]] = &[[6, 0, 26, 8], [0, 6, 8, 39], [24, 6, 32, 39], [8, 19, 24, 27]];
+const GN: &[[usize; 4]] = &[[0, 0, 8, 39], [24, 0, 32, 39], [8, 4, 14, 14], [12, 12, 20, 24], [18, 22, 24, 35]];
+const GC: &[[usize; 4]] = &[[6, 0, 32, 8], [0, 6, 8, 33], [6, 31, 32, 39], [24, 6, 32, 12], [24, 27, 32, 33]];
+
+"""
+
+def patch_edition(root):
+    """The title screen's banner reads "BLANC EDITION" instead of "RUST EDITION"."""
+    f = root / "crates/horizon-client-render/src/title_edition.rs"
+    t = f.read_text(encoding="utf-8")
+    steps = [
+        ("const GLYPH_WIDTH: usize = 42;", "const GLYPH_WIDTH: usize = 32;"),
+        ("[R, U, S].into_iter().enumerate()", "[GB, GL, GA, GN, GC].into_iter().enumerate()"),
+        ("    let left = t_left();\n    for (x, y) in t_pixels(pixels) {\n        put(&mut out, x + left - T_BODY.0, y, pixel(pixels, x, y));\n    }\n", ""),
+        ("fn t_left() -> usize", "#[allow(dead_code)]\nfn t_left() -> usize"),
+        ("fn t_pixels(pixels: &[u8])", "#[allow(dead_code)]\nfn t_pixels(pixels: &[u8])"),
+        ("/// The banner rebuilt to read", BLANC_GLYPHS + "/// The banner rebuilt to read"),
+    ]
+    for old, new in steps:
+        if old not in t:
+            print("title_edition patch skipped, text not found:", old[:50])
+            return
+        t = t.replace(old, new, 1)
+    f.write_text(t, encoding="utf-8")
+    print("title banner now reads BLANC EDITION")
+
+
 def manifest_parts(src, blanc):
     """Permissions and the <application> children of Starling's manifest, ready for Blanc's."""
     perms = ""
@@ -60,6 +91,7 @@ def main():
     if not (WORK / "packaging" / "lowbudget" / "pack").exists():
         sh("python3", WORK / "packaging" / "lowbudget" / "make.py", cwd=WORK)
 
+    patch_edition(WORK)
     b.build_library(PROFILE, ndk, sdk)
     built = WORK / "target" / b.TRIPLE / PROFILE / f"lib{b.LIBRARY}.so"
     lib = out / f"lib{b.LIBRARY}.so"

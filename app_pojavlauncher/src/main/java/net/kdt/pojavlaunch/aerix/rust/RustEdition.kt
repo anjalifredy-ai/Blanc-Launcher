@@ -48,8 +48,30 @@ object RustEdition {
     fun bundled(): Boolean = runCatching { Class.forName(ENGINE_ACTIVITY); true }.getOrDefault(false) &&
         Build.VERSION.SDK_INT >= 26 && Build.SUPPORTED_64_BIT_ABIS.contains("arm64-v8a")
 
+    /**
+     * Gives Starling the player Blanc is signed in as, so there is no second sign-in. Blanc's own
+     * account becomes Starling's selected offline profile (a Microsoft token cannot be handed over).
+     */
+    fun syncAccount(c: Context) {
+        runCatching {
+            val name = net.kdt.pojavlaunch.aerix.bridge.PojavAccountBridge.current?.username.orEmpty().trim()
+            if (!Regex("[A-Za-z0-9_]{1,16}").matches(name)) return
+            val dir = File(c.filesDir, "accounts").apply { mkdirs() }
+            val file = File(dir, "accounts.json")
+            val json = runCatching { JSONObject(file.readText()) }.getOrNull() ?: JSONObject()
+            if (!json.has("accounts")) json.put("accounts", org.json.JSONArray())
+            val offline = json.optJSONArray("offline") ?: org.json.JSONArray()
+            if ((0 until offline.length()).none { offline.getString(it) == name }) offline.put(name)
+            json.put("offline", offline)
+            json.put("offline_selected", name)
+            json.put("selected", JSONObject.NULL)
+            file.writeText(json.toString())
+        }
+    }
+
     fun open(c: Context) {
         if (bundled()) {
+            syncAccount(c)
             runCatching { c.startActivity(Intent().setClassName(c.packageName, ENGINE_ACTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 .onFailure { status = "Could not start Rust Edition: ${it.message}" }
             return
