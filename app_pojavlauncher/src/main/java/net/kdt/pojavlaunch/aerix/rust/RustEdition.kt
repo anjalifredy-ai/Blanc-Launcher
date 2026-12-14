@@ -42,7 +42,18 @@ object RustEdition {
     fun isInstalled(c: Context) = runCatching { launchIntent(c) != null }.getOrDefault(false)
 
     /** Opens Starling if it is installed, otherwise downloads and installs it. */
+    private const val ENGINE_ACTIVITY = "io.github.juanluci.starling.StarlingActivity"
+
+    /** True when this build of Blanc carries the Starling engine itself (built into the APK by CI). */
+    fun bundled(): Boolean = runCatching { Class.forName(ENGINE_ACTIVITY); true }.getOrDefault(false) &&
+        Build.VERSION.SDK_INT >= 26 && Build.SUPPORTED_64_BIT_ABIS.contains("arm64-v8a")
+
     fun open(c: Context) {
+        if (bundled()) {
+            runCatching { c.startActivity(Intent().setClassName(c.packageName, ENGINE_ACTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { status = "Could not start Rust Edition: ${it.message}" }
+            return
+        }
         val intent = runCatching { launchIntent(c) }.getOrNull()
         if (intent != null) { c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }
         downloadAndInstall(c.applicationContext)
