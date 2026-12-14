@@ -22,6 +22,29 @@ def sh(*a, **k):
     print("+", " ".join(map(str, a)), flush=True)
     subprocess.run([str(x) for x in a], check=True, **k)
 
+
+def manifest_parts(src, blanc):
+    """Permissions and the <application> children of Starling's manifest, ready for Blanc's."""
+    perms = ""
+    for line in re.findall(r"    <uses-(?:permission|feature)\b[^>]*/>", src):
+        key = re.search(r'android:name="([^"]+)"', line).group(1)
+        if f'"{key}"' not in blanc:
+            perms += line.replace('android:required="true"', 'android:required="false"') + "\n"
+    inner = src.split("extractNativeLibs=\"true\">", 1)[1].rsplit("</application>", 1)[0]
+    inner = re.sub(r"<activity-alias.*?</activity-alias>", "", inner, flags=re.S)       # no second home icon
+    def launcher(mo):                                                                   # no zip/.starling intent filters
+        return re.sub(r"<intent-filter>.*?</intent-filter>", "", mo.group(0), flags=re.S)
+    inner = re.sub(r'<activity\s+android:name="io\.github\.juanluci\.starling\.LauncherActivity".*?</activity>', launcher, inner, flags=re.S)
+    inner = re.sub(r'android:process=":(\w+)"', r'android:process=":starling_\1"', inner)
+    inner = inner.replace("@APPLICATION_ID@.updates", "${applicationId}.starling_updates") \
+                 .replace("@APPLICATION_ID@.documents", "${applicationId}.starling_documents") \
+                 .replace("@APPLICATION_ID@", "${applicationId}")
+    # the game ends its process with its activity: give it, and the work service, one of their own
+    for name in ("GameActivity", "WorkService"):
+        inner = re.sub(r'(android:name="io\.github\.juanluci\.starling\.%s")(?![^>]*android:process)' % name,
+                       r'\1 android:process=":starling"', inner)
+    return perms, inner + "\n"
+
 def main():
     shutil.rmtree(WORK, ignore_errors=True)
     sh("git", "clone", "--depth", "1", "--branch", REF, REPO, WORK)
@@ -57,7 +80,7 @@ def main():
     # Blanc already owns "<package>.updates" (its own updater); Starling's gets another name.
     for f in (STAGE / "java").rglob("*.java"):
         t = f.read_text(encoding="utf-8")
-        n = t.replace('".updates"', '".starling_updates"')
+        n = t.replace('".updates"', '".starling_updates"').replace('".documents"', '".starling_documents"')
         if n != t:
             f.write_text(n, encoding="utf-8")
             print("renamed updates authority in", f.name)
@@ -65,32 +88,24 @@ def main():
     manifest = APP / "src" / "main" / "AndroidManifest.xml"
     m = manifest.read_text(encoding="utf-8")
     if "io.github.juanluci.starling" not in m:
-        perms = ""
-        for p in ("MANAGE_EXTERNAL_STORAGE", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"):
-            if f"android.permission.{p}" not in m:
-                perms += f'    <uses-permission android:name="android.permission.{p}" />\n'
-        perms += '    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="false" />\n'
-        block = """
-        <!-- Starling (Rust edition), staged by scripts/build_starling.py -->
-        <activity android:name="io.github.juanluci.starling.LauncherActivity" android:exported="false"
-            android:process=":starling_launcher" android:excludeFromRecents="true" android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <activity android:name="io.github.juanluci.starling.StarlingActivity" android:exported="false"
-            android:process=":starling" android:launchMode="singleTask" android:screenOrientation="sensorLandscape"
-            android:resizeableActivity="false" android:theme="@style/Starling.Game"
-            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender">
-            <meta-data android:name="android.app.lib_name" android:value="horizon_android" />
-            <meta-data android:name="android.app.func_name" android:value="starling_on_create" />
-        </activity>
-        <service android:name="io.github.juanluci.starling.WorkService" android:exported="false"
-            android:process=":starling" android:foregroundServiceType="dataSync" />
-        <provider android:name="io.github.juanluci.starling.UpdateProvider"
-            android:authorities="${applicationId}.starling_updates" android:exported="false"
-            android:process=":starling" android:grantUriPermissions="true" />
-"""
-        m = re.sub(r"(<application\b)", perms + r"\1", m, count=1) if False else m.replace("<application", perms + "    <application", 1)
+        perms, block = manifest_parts((b.HERE / "AndroidManifest.xml").read_text(encoding="utf-8"), m)
+        m = m.replace("<application", perms + "    <application", 1)
         m = m.replace("</application>", block + "    </application>", 1)
         manifest.write_text(m, encoding="utf-8")
+
+    # Starling's colours (build_apk.py makes them from its theme at build time) and the R import:
+    # its Java names R unqualified, Blanc's own R holds the merged resources.
+    theme = (WORK / "crates/horizon-theme/src/lib.rs").read_text(encoding="utf-8")
+    dark = theme.split("pub const DARK: Palette = Palette {", 1)[1].split("};", 1)[0]
+    colors = dict(re.findall(r"(\w+): 0x([0-9a-fA-F]{6})", dark))
+    entries = "\n".join(f'<color name="starling_{n}">#{colors[n]}</color>' for n in ("page", "rule", "ink", "ink_soft", "accent", "on_accent"))
+    (STAGE / "res" / "values" / "starling-colors.xml").write_text(f"<resources>\n{entries}\n</resources>\n", encoding="utf-8")
+    shutil.rmtree(STAGE / "res" / "xml", ignore_errors=True)
+    for f in (STAGE / "java").rglob("*.java"):
+        t = f.read_text(encoding="utf-8")
+        if re.search(r"(?<![\w.])R\.(color|string|style|id|drawable|xml|mipmap|layout)\b", t) and "import net.kdt.pojavlaunch.R;" not in t:
+            t = re.sub(r"(package [\w.]+;)", r"\1\nimport net.kdt.pojavlaunch.R;", t, count=1)
+            f.write_text(t, encoding="utf-8")
     print("Starling staged:", sorted(p.name for p in jni.iterdir()))
 
 if __name__ == "__main__":
