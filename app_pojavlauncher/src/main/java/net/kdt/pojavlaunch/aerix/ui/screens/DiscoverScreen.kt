@@ -1227,7 +1227,7 @@ private fun AssetDetailContent(
     val queuedFile = AerixInstallQueue.activeTasks.firstOrNull()?.steps?.firstOrNull()?.file?.fileName
     val installingFile = modpackInstalling ?: queuedFile
 
-    val runInstall: (AssetFile) -> Unit = { file ->
+    val runJavaInstall: (AssetFile) -> Unit = { file ->
         if (installingFile == null) {
             if (project.type == AssetType.MODPACK) {
                 // A modpack brings its own instance: no picker to show.
@@ -1271,6 +1271,26 @@ private fun AssetDetailContent(
                 }
             }
         }
+    }
+
+    // Java or Rust Edition: asked before anything but a modpack installs.
+    var targetChoice by remember { mutableStateOf<AssetFile?>(null) }
+    val runInstall: (AssetFile) -> Unit = { file ->
+        if (project.type == AssetType.MODPACK || !net.kdt.pojavlaunch.aerix.rust.RustEdition.bundled()) runJavaInstall(file)
+        else targetChoice = file
+    }
+    targetChoice?.let { file ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { targetChoice = null },
+            title = { Text("Kiske liye download karna hai?") },
+            text = { Text("Java instance me ya Rust Edition me install karein?") },
+            confirmButton = {
+                TextButton(onClick = { targetChoice = null; net.kdt.pojavlaunch.aerix.rust.RustEdition.installAsset(context, project.type, file) }) { Text("Rust Edition") }
+            },
+            dismissButton = {
+                TextButton(onClick = { targetChoice = null; runJavaInstall(file) }) { Text("Java") }
+            }
+        )
     }
 
     val screenshots = details?.screenshots.orEmpty()

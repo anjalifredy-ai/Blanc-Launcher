@@ -54,6 +54,19 @@ def patch_edition(root):
     print("title banner now reads BLANC EDITION")
 
 
+def patch_setup(root):
+    """No account screen: the game files download by themselves, whoever plays (Blanc's name is synced)."""
+    f = root / "crates/horizon-client/src/game/setup.rs"
+    t = f.read_text(encoding="utf-8")
+    old = "(Files::Missing, State::SignedIn(_))\n                if !self.setup.cancelled && self.setup.form.is_none() =>"
+    if old not in t:
+        print("setup patch skipped, text not found")
+        return
+    t = t.replace(old, "(Files::Missing, _)\n                if !self.setup.cancelled && self.setup.form.is_none() =>", 1)
+    f.write_text(t, encoding="utf-8")
+    print("setup now downloads files without the account screen")
+
+
 def manifest_parts(src, blanc):
     """Permissions and the <application> children of Starling's manifest, ready for Blanc's."""
     perms = ""
@@ -92,6 +105,7 @@ def main():
         sh("python3", WORK / "packaging" / "lowbudget" / "make.py", cwd=WORK)
 
     patch_edition(WORK)
+    patch_setup(WORK)
     b.build_library(PROFILE, ndk, sdk)
     built = WORK / "target" / b.TRIPLE / PROFILE / f"lib{b.LIBRARY}.so"
     lib = out / f"lib{b.LIBRARY}.so"

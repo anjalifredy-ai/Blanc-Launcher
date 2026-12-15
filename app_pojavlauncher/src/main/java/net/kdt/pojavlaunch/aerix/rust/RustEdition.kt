@@ -69,6 +69,49 @@ object RustEdition {
         }
     }
 
+    /** Starling's game folder: shared storage when it has one, else the app's own files. */
+    fun gameFolder(c: Context): File {
+        val shared = File(android.os.Environment.getExternalStorageDirectory(), "Starling")
+        val ok = Build.VERSION.SDK_INT >= 30 && android.os.Environment.isExternalStorageManager() && shared.isDirectory
+        return if (ok) shared else c.filesDir
+    }
+
+    private fun toast(c: Context, m: String) = post { android.widget.Toast.makeText(c, m, android.widget.Toast.LENGTH_LONG).show() }
+
+    /** Puts a Modrinth/CurseForge file where Rust Edition reads it. Only what Horizon can really use. */
+    fun installAsset(c: Context, type: net.kdt.pojavlaunch.aerix.bridge.AssetType, file: net.kdt.pojavlaunch.aerix.bridge.AssetFile) {
+        val app = c.applicationContext
+        val sub = when (type) {
+            net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK -> "resourcepacks"
+            net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK -> {
+                if (!file.fileName.endsWith(".hshader")) { toast(app, "Rust me sirf .hshader shaders chalte hain (Modrinth/OptiFine shaders nahi). Rust ke andar Mods > Shaders se lo."); return }
+                "shaderpacks"
+            }
+            net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD -> {
+                if (file.fileName.endsWith(".hmod")) "horizon-mods"
+                else if (file.fileName.endsWith(".hnmod")) "horizon-mods"
+                else { toast(app, "Java .jar mod Rust me nahi chalta. Rust ke andar apna mod browser hai jo Java mod ka data port karta hai."); return }
+            }
+            else -> { toast(app, "Ye type Rust Edition ke liye nahi hai"); return }
+        }
+        val url = file.url
+        if (url == null || !url.startsWith("https://cdn.modrinth.com/") && !url.startsWith("https://edge.forgecdn.net/") && !url.startsWith("https://mediafilez.forgecdn.net/")) {
+            toast(app, "Download address safe nahi hai"); return
+        }
+        toast(app, "Rust ke liye download ho raha hai: ${file.fileName}")
+        Thread({
+            try {
+                val dir = File(gameFolder(app), sub).apply { mkdirs() }
+                val out = File(dir, file.fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_"))
+                val con = open(url)
+                con.inputStream.use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+                toast(app, "Rust Edition me install ho gaya: ${out.name}")
+            } catch (e: Exception) {
+                toast(app, "Download fail: ${e.message}")
+            }
+        }, "rust-asset").start()
+    }
+
     fun open(c: Context) {
         if (bundled()) {
             syncAccount(c)
