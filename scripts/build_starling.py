@@ -63,6 +63,15 @@ def patch_setup(root):
         print("setup patch skipped, text not found")
         return
     t = t.replace(old, "(Files::Missing, _)\n                if !self.setup.cancelled && self.setup.form.is_none() =>", 1)
+    # No folder offer and no Horizon Android import offer either: straight to the download.
+    for a, b in [
+        ("if !private || setup.folder_later || declined().exists() {", "if true || !private || setup.folder_later || declined().exists() {"),
+        ("    if horizon_answered().exists() || HORIZON_LATER.load(std::sync::atomic::Ordering::Relaxed) {", "    if true || horizon_answered().exists() || HORIZON_LATER.load(std::sync::atomic::Ordering::Relaxed) {"),
+    ]:
+        if a in t:
+            t = t.replace(a, b, 1)
+        else:
+            print("setup offer patch skipped:", a[:40])
     f.write_text(t, encoding="utf-8")
     print("setup now downloads files without the account screen")
 
