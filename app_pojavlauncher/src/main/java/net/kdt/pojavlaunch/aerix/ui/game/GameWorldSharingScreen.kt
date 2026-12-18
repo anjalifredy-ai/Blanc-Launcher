@@ -216,8 +216,51 @@ fun GameWorldSharingScreen(
         } else {
             Text("No active public address detected. If one appears in Minecraft chat but not here, copy it from chat.", color = AerixSurface.textSecondary)
         }
+        BotsSection(target.gameDirectory, accent)
         Text("The host must keep the world open. Use the same Minecraft version and compatible mods. Connection and appearance depend on server authentication and the third-party relay.", color = AerixSurface.textSecondary)
         Text("To stop public sharing, use [Stop] in e4all's chat message or run /e4all stop in your own world. Closing the world also ends the session. Sharing uses the third-party e4mc relay; availability is not guaranteed.", color = AerixSurface.textSecondary)
         Text("e4all by Synquox, based on e4mc by vgskye · MIT license · github.com/Synquox/e4all", color = AerixSurface.textSecondary)
+    }
+}
+
+
+/** AI bots for your own world: the choice is written to config/blanc_bots.properties, which the Blanc client mod reads. */
+@Composable
+private fun BotsSection(gameDir: File?, accent: Color) {
+    if (gameDir == null) return
+    val file = remember(gameDir) { File(gameDir, "config/blanc_bots.properties") }
+    val saved = remember(file) {
+        runCatching { java.util.Properties().also { p -> file.inputStream().use { p.load(it) } } }.getOrNull()
+    }
+    var count by remember { mutableStateOf(saved?.getProperty("count")?.toIntOrNull() ?: 0) }
+    var lang by remember { mutableStateOf(saved?.getProperty("lang") ?: "hinglish") }
+    var level by remember { mutableStateOf(saved?.getProperty("level") ?: "pro") }
+    fun save(c: Int = count, l: String = lang, v: String = level) {
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText("count=$c\nlang=$l\nlevel=$v\nnames=Rahul,Aman,Vikram,Karan,Rohit,Arjun,Dev,Yash\n")
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("AI Bots", color = accent, fontWeight = FontWeight.Bold)
+        Text("Dost nahi hain? Bots tumhari world me aa kar khelenge, PvP karenge aur baat karenge.", color = AerixSurface.textSecondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { count = (count - 1).coerceAtLeast(0); save() }) { Text("-") }
+            Text("Bots: $count", color = AerixSurface.textPrimary, modifier = Modifier.padding(top = 12.dp))
+            OutlinedButton(onClick = { count = (count + 1).coerceAtMost(8); save() }) { Text("+") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("hindi" to "Hindi", "hinglish" to "Hinglish", "english" to "English").forEach { (k, label) ->
+                if (lang == k) Button(onClick = {}) { Text(label) }
+                else OutlinedButton(onClick = { lang = k; save(l = k) }) { Text(label) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("easy" to "Easy", "pro" to "Pro", "god" to "God PvP").forEach { (k, label) ->
+                if (level == k) Button(onClick = {}) { Text(label) }
+                else OutlinedButton(onClick = { level = k; save(v = k) }) { Text(label) }
+            }
+        }
+        Text(if (count == 0) "Bots band hain." else "World me $count bot(s) aayenge jab tum world khologe.", color = AerixSurface.textSecondary)
     }
 }
