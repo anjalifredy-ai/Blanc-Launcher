@@ -328,20 +328,31 @@ public final class BotPlayer extends ServerPlayer {
 
 
     // ---- fighting styles: sword, mace (wind jump + smash), spear, end crystals, elytra + rockets ----
-    private enum Style { SWORD, MACE, SPEAR, CRYSTAL }
+    private enum Style { SWORD, MACE, SPEAR, CRYSTAL, AXE, NETHPOT }
     private Style style = Style.SWORD;
-    private int styleLeft, crystalCool, rocketCool, maceJump;
+    private int styleLeft, crystalCool, rocketCool, maceJump, pearlCool, potCool, pots = 16;
 
     private void pickStyle() {
         java.util.ArrayList<Style> o = new java.util.ArrayList<>();
         o.add(Style.SWORD);
-        if (!level.equals("easy")) { o.add(Style.MACE); o.add(Style.SPEAR); }
-        if (level.equals("god")) o.add(Style.CRYSTAL);
+        if (!level.equals("easy")) { o.add(Style.MACE); o.add(Style.SPEAR); o.add(Style.AXE); }
+        if (level.equals("god")) { o.add(Style.CRYSTAL); o.add(Style.NETHPOT); o.add(Style.NETHPOT); }
         style = o.get(rnd.nextInt(o.size()));
         styleLeft = 500 + rnd.nextInt(600);
+        if (!level.equals("easy") && style != Style.NETHPOT) setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         switch (style) {
             case MACE -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.MACE));
             case SPEAR -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SPEAR : Items.DIAMOND_SPEAR));
+            case AXE -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_AXE : Items.DIAMOND_AXE));
+            case NETHPOT -> {
+                // Full netherite, an axe or sword, a totem in the off hand and the potion buffs of a pot fighter.
+                setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(rnd.nextBoolean() ? Items.NETHERITE_AXE : Items.NETHERITE_SWORD));
+                setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+                addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH, 9000, 1));
+                addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 9000, 1));
+                addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 9000, 0));
+                pots = 16;
+            }
             case SWORD, CRYSTAL -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SWORD : Items.DIAMOND_SWORD));
         }
     }
@@ -447,6 +458,17 @@ public final class BotPlayer extends ServerPlayer {
         float charge = getAttackStrengthScale(0.5f);
         if (!easy && onGround() && dist < 4.0 && charge > 0.75f && rnd.nextInt(god ? 2 : 5) == 0) jumpFromGround();
         boolean falling = !onGround() && getDeltaMovement().y < 0;
+        if (pvp && style == Style.NETHPOT) {
+            if (potCool > 0) potCool--;
+            if (pearlCool > 0) pearlCool--;
+            // Quick-pots while still fighting: instant health, no stopping to eat.
+            if (getHealth() < 11.0f && pots > 0 && potCool == 0) { heal(8.0f); pots--; potCool = 14; this.swing(InteractionHand.OFF_HAND); }
+            // Pearl in when the other player runs.
+            if (dist > 10 && dist < 40 && pearlCool == 0 && rnd.nextInt(10) == 0) {
+                this.connection.teleport(t.getX() - 2, t.getY(), t.getZ() - 2, getYRot(), getXRot());
+                pearlCool = 220;
+            }
+        }
         if (pvp && style == Style.CRYSTAL && crystalCool == 0 && dist > 3 && dist < 8 && rnd.nextInt(14) == 0) { crystalBlast(t); crystalCool = 60 + rnd.nextInt(50); }
         if (pvp && style == Style.MACE) {
             // Wind-charge style launch, then come down on the target: the mace's smash does the rest.
@@ -465,7 +487,7 @@ public final class BotPlayer extends ServerPlayer {
             }
         }
         double reach = style == Style.SPEAR ? 3.7 : god ? 3.1 : 2.95;
-        double need = easy ? 0.75 : god ? 0.96 : 0.9;
+        double need = easy ? 0.75 : style == Style.AXE ? 1.0 : god ? 0.96 : 0.9;
         if (nextHitIn > 0) nextHitIn--;
         boolean canHit = dist < reach && charge >= need && hitCool == 0 && nextHitIn == 0 && !isUsingItem();
         if (canHit && (falling || onGround() || easy || rnd.nextInt(4) == 0)) {
