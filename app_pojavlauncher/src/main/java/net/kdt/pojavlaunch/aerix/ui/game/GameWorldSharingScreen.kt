@@ -235,10 +235,11 @@ private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, acc
     var count by remember { mutableStateOf(saved?.getProperty("count")?.toIntOrNull() ?: 0) }
     var lang by remember { mutableStateOf(saved?.getProperty("lang") ?: "hinglish") }
     var level by remember { mutableStateOf(saved?.getProperty("level") ?: "pro") }
-    fun save(c: Int = count, l: String = lang, v: String = level) {
+    var style by remember { mutableStateOf(saved?.getProperty("style") ?: "mix") }
+    fun save(c: Int = count, l: String = lang, v: String = level, st: String = style) {
         runCatching {
             file.parentFile?.mkdirs()
-            file.writeText("count=$c\nlang=$l\nlevel=$v\nnames=Rahul,Aman,Vikram,Karan,Rohit,Arjun,Dev,Yash\n")
+            file.writeText("count=$c\nlang=$l\nlevel=$v\nstyle=$st\nnames=Rahul,Aman,Vikram,Karan,Rohit,Arjun,Dev,Yash\n")
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -253,6 +254,20 @@ private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, acc
             listOf("hindi" to "Hindi", "hinglish" to "Hinglish", "english" to "English").forEach { (k, label) ->
                 if (lang == k) Button(onClick = {}) { Text(label) }
                 else OutlinedButton(onClick = { lang = k; save(l = k) }) { Text(label) }
+            }
+        }
+        Text("Kaunsa gamemode / PvP style?", color = AerixSurface.textSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                listOf("mix" to "Mix", "sword" to "Sword", "axe" to "Axe", "spear" to "Spear"),
+                listOf("mace" to "Mace", "crystal" to "Crystal", "elytramace" to "Elytra+Mace", "nethpot" to "Nethpot")
+            ).forEach { rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rowItems.forEach { (k, label) ->
+                        if (style == k) Button(onClick = {}) { Text(label) }
+                        else OutlinedButton(onClick = { style = k; save(st = k) }) { Text(label) }
+                    }
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

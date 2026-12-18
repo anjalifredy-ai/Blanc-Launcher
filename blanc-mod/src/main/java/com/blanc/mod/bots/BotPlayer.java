@@ -30,6 +30,7 @@ public final class BotPlayer extends ServerPlayer {
     final FakeConnection fake;
     final String lang;
     final String level; // easy | pro | god
+    String forcedStyle = "mix";
     private final Random rnd = new Random();
     Mode mode = Mode.FOLLOW;
     UUID duelTarget;
@@ -328,7 +329,7 @@ public final class BotPlayer extends ServerPlayer {
 
 
     // ---- fighting styles: sword, mace (wind jump + smash), spear, end crystals, elytra + rockets ----
-    private enum Style { SWORD, MACE, SPEAR, CRYSTAL, AXE, NETHPOT }
+    private enum Style { SWORD, MACE, SPEAR, CRYSTAL, AXE, NETHPOT, ELYTRAMACE }
     private Style style = Style.SWORD;
     private int potRun;
     private int styleLeft, crystalCool, rocketCool, maceJump, pearlCool, potCool, pots = 16;
@@ -339,8 +340,18 @@ public final class BotPlayer extends ServerPlayer {
         if (!level.equals("easy")) { o.add(Style.MACE); o.add(Style.SPEAR); o.add(Style.AXE); }
         if (level.equals("god")) { o.add(Style.CRYSTAL); o.add(Style.NETHPOT); o.add(Style.NETHPOT); }
         style = o.get(rnd.nextInt(o.size()));
+        switch (forcedStyle) {
+            case "sword" -> style = Style.SWORD;
+            case "mace" -> style = Style.MACE;
+            case "spear" -> style = Style.SPEAR;
+            case "axe" -> style = Style.AXE;
+            case "crystal" -> style = Style.CRYSTAL;
+            case "nethpot" -> style = Style.NETHPOT;
+            case "elytramace" -> style = Style.ELYTRAMACE;
+            default -> {}
+        }
         styleLeft = 500 + rnd.nextInt(600);
-        if (!level.equals("easy") && style != Style.NETHPOT) setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        if (!level.equals("easy") && style != Style.NETHPOT && style != Style.CRYSTAL) setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         switch (style) {
             case MACE -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.MACE));
             case SPEAR -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SPEAR : Items.DIAMOND_SPEAR));
@@ -354,6 +365,7 @@ public final class BotPlayer extends ServerPlayer {
                 addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 9000, 0));
                 pots = 16;
             }
+            case ELYTRAMACE -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.MACE));
             case SWORD, CRYSTAL -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SWORD : Items.DIAMOND_SWORD));
         }
     }
@@ -374,9 +386,88 @@ public final class BotPlayer extends ServerPlayer {
         this.swing(InteractionHand.OFF_HAND);
     }
 
-    private void crystalBlast(LivingEntity t) {
+    private net.minecraft.world.entity.boss.enderdragon.EndCrystal pendingCrystal;
+    private int crystalDelay, emPhase, emCool, roam, roamLeft, comboLeft;
+
+    /** Real crystal PvP: obsidian next to the target, a real end crystal on it, then a hit that blows it up. */
+    private void placeCrystal(LivingEntity t) {
+        ServerLevel lvl = (ServerLevel) this.level();
+        int dx = (int) Math.signum(getX() - t.getX()), dz = (int) Math.signum(getZ() - t.getZ());
+        BlockPos base = t.blockPosition().below().offset(dx, 0, dz);
+        var st = lvl.getBlockState(base);
+        if (!st.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) && !st.is(net.minecraft.world.level.block.Blocks.BEDROCK))
+            lvl.setBlock(base, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+        if (!lvl.getBlockState(base.above()).isAir()) return;
+        var c = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(lvl, base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5);
+        c.setShowBottom(false);
+        lvl.addFreshEntity(c);
         this.swing(InteractionHand.MAIN_HAND);
-        ((ServerLevel) this.level()).explode(null, t.getX(), t.getY(), t.getZ(), 4.0f, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+        pendingCrystal = c;
+        crystalDelay = 3 + rnd.nextInt(3);
+    }
+
+    private void crystalTick() {
+        if (pendingCrystal == null) return;
+        if (pendingCrystal.isRemoved()) { pendingCrystal = null; return; }
+        if (crystalDelay-- > 0) return;
+        aimAt(pendingCrystal.position(), 60f);
+        this.attack(pendingCrystal);
+        this.swing(InteractionHand.MAIN_HAND);
+        pendingCrystal = null;
+    }
+
+    /** A real wind charge burst under its feet: the launch a mace player uses to get above a fight. */
+    private void windBoost() {
+        var w = new net.minecraft.world.entity.projectile.windcharge.WindCharge(net.minecraft.world.entity.EntityType.WIND_CHARGE, this.level());
+        w.setOwner(this);
+        w.setPos(getX(), getY() - 0.2, getZ());
+        w.setDeltaMovement(0, -1.5, 0);
+        setXRot(90f);
+        this.level().addFreshEntity(w);
+    }
+
+    /** Elytra + rockets up high, drop the wings, fall on the target with the mace. */
+    private void elytraMace(LivingEntity t, double dist) {
+        if (rocketCool > 0) rocketCool--;
+        if (emPhase == 0) {
+            if (onGround()) {
+                setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+                setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.MACE));
+                jumpFromGround();
+                emPhase = 1;
+            }
+            return;
+        }
+        if (emPhase == 1) {
+            if (!isFallFlying() && !onGround() && getDeltaMovement().y < 0) startFallFlying();
+            aimAt(new Vec3(t.getX(), getY() + 30, t.getZ()), 60f);
+            if (isFallFlying() && rocketCool == 0) {
+                ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
+                rocket.set(net.minecraft.core.component.DataComponents.FIREWORKS, new net.minecraft.world.item.component.Fireworks(2, java.util.List.of()));
+                this.level().addFreshEntity(new net.minecraft.world.entity.projectile.FireworkRocketEntity(this.level(), rocket, this));
+                rocketCool = 16 + rnd.nextInt(6);
+            }
+            if (getY() > t.getY() + 16) { emPhase = 2; if (isFallFlying()) stopFallFlying(); }
+            if (onGround() && age % 40 == 0) emPhase = 0;
+            return;
+        }
+        // Dive: wings away, steer in the air, smash.
+        if (isFallFlying()) stopFallFlying();
+        Vec3 d = new Vec3(t.getX() - getX(), 0, t.getZ() - getZ());
+        if (d.lengthSqr() > 0.01) { d = d.normalize().scale(0.35); setDeltaMovement(d.x, getDeltaMovement().y - 0.02, d.z); }
+        aimAt(t.getEyePosition(), 60f);
+        if (dist < 3.8 && this.fallDistance > 1.5) {
+            this.attack(t);
+            this.swing(InteractionHand.MAIN_HAND);
+            if (t.isDeadOrDying()) say("kill");
+            endElytraMace();
+        } else if (onGround()) endElytraMace();
+    }
+
+    private void endElytraMace() {
+        emPhase = 0;
+        emCool = 140;
+        setItemSlot(EquipmentSlot.CHEST, new ItemStack(level.equals("god") ? Items.NETHERITE_CHESTPLATE : Items.IRON_CHESTPLATE));
     }
 
     private void elytra(LivingEntity t, double dist) {
@@ -431,7 +522,10 @@ public final class BotPlayer extends ServerPlayer {
         double dist = Math.sqrt(t.distanceToSqr(this));
 
         if (pvp && !easy && styleLeft-- <= 0) pickStyle();
-        if (pvp && god && (dist > 20 || isFallFlying())) { elytra(t, dist); return; }
+        crystalTick();
+        if (emCool > 0) emCool--;
+        if (pvp && style == Style.ELYTRAMACE && (emPhase != 0 || (onGround() && emCool == 0 && dist > 6))) { elytraMace(t, dist); return; }
+        if (pvp && god && style != Style.ELYTRAMACE && (dist > 20 || isFallFlying())) { elytra(t, dist); return; }
         if (crystalCool > 0) crystalCool--;
         if (maceJump > 0) maceJump--;
         if (pvp && rnd.nextInt(260) == 0) say("taunt");
@@ -461,6 +555,13 @@ public final class BotPlayer extends ServerPlayer {
         else if (dist < ideal - 0.9) { this.zza = -0.7f; setSprinting(false); }
         else { this.zza = rnd.nextInt(6) == 0 ? 0.3f : 0f; setSprinting(false); }
         if (pvp || dist < 6) this.xxa = strafeDir * (easy ? 0.4f : 1.0f);
+        if (pvp && style == Style.NETHPOT) {
+            // Roams around the fight: circles, dashes through, hops back, bunny-hops in close.
+            if (roamLeft-- <= 0) { roam = rnd.nextInt(3); roamLeft = 25 + rnd.nextInt(40); }
+            if (roam == 1) { this.zza = 1.0f; setSprinting(true); }
+            else if (roam == 2) { this.zza = -0.8f; }
+            if (onGround() && dist < 7 && rnd.nextInt(12) == 0) jumpFromGround();
+        }
         if (horizontalCollision && onGround()) jumpFromGround();
 
         // Shield: raised while its own sword is recharging and the other is close, dropped to swing.
@@ -488,12 +589,11 @@ public final class BotPlayer extends ServerPlayer {
                 pearlCool = 220;
             }
         }
-        if (pvp && style == Style.CRYSTAL && crystalCool == 0 && dist > 3 && dist < 8 && rnd.nextInt(14) == 0) { crystalBlast(t); crystalCool = 60 + rnd.nextInt(50); }
+        if (pvp && style == Style.CRYSTAL && crystalCool == 0 && pendingCrystal == null && dist > 4 && dist < 8 && rnd.nextInt(10) == 0) { placeCrystal(t); crystalCool = 30 + rnd.nextInt(30); }
         if (pvp && style == Style.MACE) {
             // Wind-charge style launch, then come down on the target: the mace's smash does the rest.
-            if (onGround() && maceJump == 0 && dist > 2.5 && dist < 7 && rnd.nextInt(8) == 0) {
-                setDeltaMovement(getDeltaMovement().x, 1.25, getDeltaMovement().z);
-                this.hurtMarked = true;
+            if (onGround() && maceJump == 0 && dist > 2.5 && dist < 7 && rnd.nextInt(6) == 0) {
+                windBoost();
                 maceJump = 50;
             }
             if (!onGround() && this.fallDistance > 1.5 && dist < 3.6 && hitCool == 0) {
@@ -507,6 +607,7 @@ public final class BotPlayer extends ServerPlayer {
         }
         double reach = style == Style.SPEAR ? 3.7 : god ? 3.1 : 2.95;
         double need = easy ? 0.75 : style == Style.AXE ? 1.0 : god ? 0.96 : 0.9;
+        if (comboLeft > 0) need = 0.55;
         if (nextHitIn > 0) nextHitIn--;
         boolean canHit = dist < reach && charge >= need && hitCool == 0 && nextHitIn == 0 && !isUsingItem();
         if (canHit && (falling || onGround() || easy || rnd.nextInt(4) == 0)) {
@@ -516,6 +617,10 @@ public final class BotPlayer extends ServerPlayer {
             this.attack(t);
             this.swing(InteractionHand.MAIN_HAND);
             hitCool = 2;
+            if (style == Style.NETHPOT) {
+                comboLeft = comboLeft > 0 ? comboLeft - 1 : 3;
+                if (rnd.nextInt(3) == 0) setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(getMainHandItem().is(Items.NETHERITE_AXE) ? Items.NETHERITE_SWORD : Items.NETHERITE_AXE));
+            }
             nextHitIn = (god ? 1 : easy ? 6 : 3) + rnd.nextInt(god ? 3 : 6); // not a fixed click rhythm
             if (pvp && t.isDeadOrDying()) say("kill");
         }

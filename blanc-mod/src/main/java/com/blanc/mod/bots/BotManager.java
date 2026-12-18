@@ -54,7 +54,7 @@ public final class BotManager implements ModInitializer {
         try {
             File f = new File(FabricLoader.getInstance().getConfigDir().toFile(), "blanc_bots.properties");
             int want = 0;
-            String lang = "hinglish", level = "pro", names = "Rahul,Aman,Vikram,Karan";
+            String lang = "hinglish", level = "pro", style = "mix", names = "Rahul,Aman,Vikram,Karan";
             if (f.isFile()) {
                 Properties p = new Properties();
                 try (FileInputStream in = new FileInputStream(f)) { p.load(in); }
@@ -62,6 +62,7 @@ public final class BotManager implements ModInitializer {
                 lang = p.getProperty("lang", lang).trim().toLowerCase();
                 level = p.getProperty("level", level).trim().toLowerCase();
                 names = p.getProperty("names", names);
+                style = p.getProperty("style", style).trim().toLowerCase();
             }
             List<BotPlayer> have = bots(server);
             // A bot never starts before a real player is standing in the world.
@@ -75,6 +76,7 @@ public final class BotManager implements ModInitializer {
                 if (name.isEmpty() || server.getPlayerList().getPlayerByName(name) != null) name = "Bot" + (i + 1);
                 GameProfile profile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
                 BotPlayer bot = new BotPlayer(server, (net.minecraft.server.level.ServerLevel) owner.level(), profile, lang, level);
+                bot.forcedStyle = style;
                 server.getPlayerList().placeNewPlayer(bot.connectionStub(), bot,
                         new CommonListenerCookie(profile, 0, bot.clientInformation(), false));
                 bot.connection.teleport(owner.getX() + 2 + i, owner.getY(), owner.getZ() + 2, owner.getYRot(), 0f);
