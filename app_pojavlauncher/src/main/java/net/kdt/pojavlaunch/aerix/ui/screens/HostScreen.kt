@@ -86,7 +86,7 @@ fun HostScreen(activity: FragmentActivity) {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(Blanc.ink).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x448B7BFF), Color.Transparent), radius = 800f))) {
+    Box(Modifier.fillMaxSize().background(Blanc.ink).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x444CAF50), Color.Transparent), radius = 800f))) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -120,7 +120,7 @@ fun HostScreen(activity: FragmentActivity) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             LaunchedEffect(Unit) { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.loadPref(ctx) }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x338B7BFF)).padding(14.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x334CAF50)).padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
@@ -132,7 +132,7 @@ fun HostScreen(activity: FragmentActivity) {
                         Toast.makeText(ctx, "Address copied", Toast.LENGTH_SHORT).show()
                     }
                 ) {
-                    Text(if (lanOn) "WORLD ONLINE (AUTO)" else "WORLD ONLINE: OFF", color = Color(0xFFB28DFF), fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black)
+                    Text(if (lanOn) "WORLD ONLINE (AUTO)" else "WORLD ONLINE: OFF", color = Color(0xFF7BC74D), fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black)
                     Text(
                         when {
                             !lanOn -> "Switch on to let friends join your worlds"
@@ -407,7 +407,7 @@ private fun HostDetail(initial: HostedServer, globalStatus: HostStatus, logoRevi
     }
 
     val panelShape = RoundedCornerShape(24.dp)
-    Box(Modifier.fillMaxSize().background(Blanc.ink).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x448B7BFF), Color.Transparent), radius = 900f))) {
+    Box(Modifier.fillMaxSize().background(Blanc.ink).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x444CAF50), Color.Transparent), radius = 900f))) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
@@ -1287,7 +1287,7 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(if (bgGranted) "\u2713 Background running allowed" else "Permission needed: run in background", fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                        color = if (bgGranted) Color(0xFF8B7BFF) else Color(0xFFF2C14E))
+                        color = if (bgGranted) Color(0xFF4CAF50) else Color(0xFFF2C14E))
                     if (!bgGranted) {
                         Text("Why: Android stops apps that are closed or idle. To keep your world online 24/7 while you are not in the game, Blanc needs (1) notifications, for the always-on 'server running' notice, and (2) permission to ignore battery optimisation so the server is not killed. Nothing else is accessed.", fontSize = 11.sp, color = AerixSurface.textMuted)
                         Button(onClick = { askBackground() }, modifier = Modifier.fillMaxWidth()) { Text("Allow background running") }
