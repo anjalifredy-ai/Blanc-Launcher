@@ -63,12 +63,12 @@ import java.io.File
 import java.io.FileOutputStream
 
 private val tones = longArrayOf(0xFFF5CBA7, 0xFFE8B98C, 0xFFD39B6F, 0xFFB57A52, 0xFF8D5A3B, 0xFF6B4226, 0xFFFFE0C8, 0xFFA8D5A2).map { it.toInt() }
-private val hairs = longArrayOf(0xFF1B1B1B, 0xFF4A2F1B, 0xFF8B5A2B, 0xFFE0B44C, 0xFFB5381E, 0xFFEDEDED, 0xFF2E7D32, 0xFF2AA3D6, 0xFFE0559C, 0xFF3DA35D).map { it.toInt() }
+private val hairs = longArrayOf(0xFF1B1B1B, 0xFF4A2F1B, 0xFF8B5A2B, 0xFFE0B44C, 0xFFB5381E, 0xFFEDEDED, 0xFF6C5CE7, 0xFF2AA3D6, 0xFFE0559C, 0xFF3DA35D).map { it.toInt() }
 private val shirts = longArrayOf(
-    0xFF4CAF50, 0xFFE0455C, 0xFF2E86DE, 0xFF27AE60, 0xFFF39C12, 0xFF1F1F2E,
+    0xFF8B7BFF, 0xFFE0455C, 0xFF2E86DE, 0xFF27AE60, 0xFFF39C12, 0xFF1F1F2E,
     0xFFECF0F1, 0xFFE056A0, 0xFF16A085, 0xFF7F8C8D, 0xFFD35400, 0xFF34495E
 ).map { it.toInt() }
-private val pants = longArrayOf(0xFF2C3E50, 0xFF1B1B1B, 0xFF4A5A8A, 0xFF6D4C41, 0xFF2E7D32, 0xFF7F8C8D).map { it.toInt() }
+private val pants = longArrayOf(0xFF2C3E50, 0xFF1B1B1B, 0xFF4A5A8A, 0xFF6D4C41, 0xFF6C5CE7, 0xFF7F8C8D).map { it.toInt() }
 private val accents = longArrayOf(0xFFFFFFFF, 0xFF111111, 0xFFFFD54F, 0xFF80DEEA).map { it.toInt() }
 
 /** Skin number [n] of the built-in library: tones x hair x shirt x pants x accent = 23,040 looks. */
@@ -87,14 +87,14 @@ private const val LIBRARY_SIZE = 23040
 // Richer palettes for the Customize tab
 private fun pal(vararg v: Long) = v.map { it.toInt() }
 private val xTones = pal(0xFFFFE0C8, 0xFFF5CBA7, 0xFFE8B98C, 0xFFD39B6F, 0xFFC68642, 0xFFB57A52, 0xFF8D5A3B, 0xFF6B4226, 0xFF4A2C17, 0xFFA8D5A2, 0xFFB0C4DE, 0xFFD8B4F8)
-private val xHairs = pal(0xFF0B0B0B, 0xFF1B1B1B, 0xFF3B2414, 0xFF4A2F1B, 0xFF6B4423, 0xFF8B5A2B, 0xFFC9A66B, 0xFFE0B44C, 0xFFF5E6A8, 0xFFB5381E, 0xFFD2691E, 0xFFEDEDED, 0xFF9E9E9E, 0xFF2E7D32, 0xFF2AA3D6, 0xFF3F51B5, 0xFF7E57C2, 0xFFE0559C, 0xFFFF4081, 0xFF00E5FF)
+private val xHairs = pal(0xFF0B0B0B, 0xFF1B1B1B, 0xFF3B2414, 0xFF4A2F1B, 0xFF6B4423, 0xFF8B5A2B, 0xFFC9A66B, 0xFFE0B44C, 0xFFF5E6A8, 0xFFB5381E, 0xFFD2691E, 0xFFEDEDED, 0xFF9E9E9E, 0xFF6C5CE7, 0xFF2AA3D6, 0xFF3F51B5, 0xFF7E57C2, 0xFFE0559C, 0xFFFF4081, 0xFF00E5FF)
 private val xEyes = pal(0xFF1B2A41, 0xFF3E2723, 0xFF1B5E20, 0xFF0D47A1, 0xFF4FC3F7, 0xFF8E24AA, 0xFFE53935, 0xFFFFC107, 0xFF111111, 0xFFECEFF1)
 private val xShirts = pal(
-    0xFF4CAF50, 0xFFE0455C, 0xFF2E86DE, 0xFF27AE60, 0xFFF39C12, 0xFF1F1F2E, 0xFFECF0F1, 0xFFE056A0, 0xFF16A085, 0xFF7F8C8D, 0xFFD35400, 0xFF34495E,
+    0xFF8B7BFF, 0xFFE0455C, 0xFF2E86DE, 0xFF27AE60, 0xFFF39C12, 0xFF1F1F2E, 0xFFECF0F1, 0xFFE056A0, 0xFF16A085, 0xFF7F8C8D, 0xFFD35400, 0xFF34495E,
     0xFF6A1B9A, 0xFF00BCD4, 0xFFFFD54F, 0xFFB71C1C, 0xFF1A237E, 0xFF004D40, 0xFF3E2723, 0xFFFF7043, 0xFF9C27B0, 0xFF607D8B, 0xFF000000, 0xFFFFFFFF
 )
-private val xPants = pal(0xFF2C3E50, 0xFF1B1B1B, 0xFF4A5A8A, 0xFF6D4C41, 0xFF2E7D32, 0xFF7F8C8D, 0xFF000000, 0xFF37474F, 0xFF1A237E, 0xFFB71C1C, 0xFFF5F5F5, 0xFF5D4037)
-private val xShoes = pal(0xFF222222, 0xFF000000, 0xFFFFFFFF, 0xFF5D4037, 0xFFB71C1C, 0xFF1565C0, 0xFFFFD54F, 0xFF2E7D32)
+private val xPants = pal(0xFF2C3E50, 0xFF1B1B1B, 0xFF4A5A8A, 0xFF6D4C41, 0xFF6C5CE7, 0xFF7F8C8D, 0xFF000000, 0xFF37474F, 0xFF1A237E, 0xFFB71C1C, 0xFFF5F5F5, 0xFF5D4037)
+private val xShoes = pal(0xFF222222, 0xFF000000, 0xFFFFFFFF, 0xFF5D4037, 0xFFB71C1C, 0xFF1565C0, 0xFFFFD54F, 0xFF6C5CE7)
 private val xAccents = pal(0xFFFFFFFF, 0xFF111111, 0xFFFFD54F, 0xFF80DEEA, 0xFFFF4081, 0xFF69F0AE, 0xFFFF6D00, 0xFF7C4DFF)
 
 /** Real, hand-made skins: popular creators' skins, loaded live from public skin servers. */
@@ -330,7 +330,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
         )
     }
 
-    Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x444CAF50), Color.Transparent), radius = 900f))) {
+    Box(Modifier.fillMaxSize().background(Blanc.ink).background(Brush.radialGradient(listOf(Color(0x448B7BFF), Color.Transparent), radius = 900f))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 640.dp
             Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -394,7 +394,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                     Image(img, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
                                         filterQuality = androidx.compose.ui.graphics.FilterQuality.None, alpha = if (locked) 0.4f else 1f)
                                     Text(spec.title, color = Blanc.ivory, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (spec.priceInr > 0 && locked) Text("FREE", color = Color(0xFF4CAF50), fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    if (spec.priceInr > 0 && locked) Text("FREE", color = Color(0xFF8B7BFF), fontSize = 12.sp, fontWeight = FontWeight.Black)
                                     else Text(spec.subtitle, color = Blanc.dim, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -416,7 +416,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 ) {
                                     Text(if (e.premium) "ANIMATED" else "BASIC", color = if (e.premium) Color(0xFFF2C14E) else Blanc.dim, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Black)
                                     Text(e.title, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text(if (owned) (if (e.id in wheel) "On wheel" else "Owned") else "\u20B9${e.priceInr}", color = if (owned) Color(0xFF4CAF50) else Color(0xFFF2C14E),
+                                    Text(if (owned) (if (e.id in wheel) "On wheel" else "Owned") else "\u20B9${e.priceInr}", color = if (owned) Color(0xFF8B7BFF) else Color(0xFFF2C14E),
                                         fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 }
                             }
