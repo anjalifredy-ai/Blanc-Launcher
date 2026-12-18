@@ -330,6 +330,7 @@ public final class BotPlayer extends ServerPlayer {
     // ---- fighting styles: sword, mace (wind jump + smash), spear, end crystals, elytra + rockets ----
     private enum Style { SWORD, MACE, SPEAR, CRYSTAL, AXE, NETHPOT }
     private Style style = Style.SWORD;
+    private int potRun;
     private int styleLeft, crystalCool, rocketCool, maceJump, pearlCool, potCool, pots = 16;
 
     private void pickStyle() {
@@ -355,6 +356,22 @@ public final class BotPlayer extends ServerPlayer {
             }
             case SWORD, CRYSTAL -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SWORD : Items.DIAMOND_SWORD));
         }
+    }
+
+
+    /** A real golden apple: its regeneration and absorption, not a number poked into health. */
+    private void eatApple() {
+        new ItemStack(Items.ENCHANTED_GOLDEN_APPLE).finishUsingItem(this.level(), this);
+    }
+
+    /** A real splash potion of healing thrown at its own feet, as a pot fighter does while still moving. */
+    private void throwPot() {
+        ItemStack st = new ItemStack(Items.SPLASH_POTION);
+        st.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS, new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.STRONG_HEALING));
+        var pot = new net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion(this.level(), this, st);
+        pot.shootFromRotation(this, 90.0f, getYRot(), 0.0f, 0.4f, 0.0f);
+        this.level().addFreshEntity(pot);
+        this.swing(InteractionHand.OFF_HAND);
     }
 
     private void crystalBlast(LivingEntity t) {
@@ -424,14 +441,14 @@ public final class BotPlayer extends ServerPlayer {
         if (!pvp || dist > 12) reaction = Math.max(reaction, 0);
 
         // Low on health: back off and heal like someone eating a golden apple.
-        if (!easy && getHealth() < 7.0f && healCool == 0 && !retreating) { retreating = true; retreatTicks = 30 + rnd.nextInt(20); }
+        if (!easy && style != Style.NETHPOT && getHealth() < 7.0f && healCool == 0 && !retreating) { retreating = true; retreatTicks = 30 + rnd.nextInt(20); }
         if (retreating) {
             this.zza = -1.0f;
             this.xxa = strafeDir * 0.8f;
             setSprinting(true);
             if (--retreatTicks <= 0) {
                 retreating = false;
-                heal(god ? 8.0f : 5.0f);
+                eatApple();
                 healCool = god ? 240 : 500;
             }
             if (horizontalCollision && onGround()) jumpFromGround();
@@ -462,7 +479,9 @@ public final class BotPlayer extends ServerPlayer {
             if (potCool > 0) potCool--;
             if (pearlCool > 0) pearlCool--;
             // Quick-pots while still fighting: instant health, no stopping to eat.
-            if (getHealth() < 11.0f && pots > 0 && potCool == 0) { heal(8.0f); pots--; potCool = 14; this.swing(InteractionHand.OFF_HAND); }
+            if (getHealth() < 10.0f && pots > 0 && potCool == 0) { throwPot(); pots--; potCool = 16; potRun = 8; }
+            if (pots == 0 && potCool == 0) { pots = 12; potCool = 500; } // restock after a lull, like refilling the hotbar
+            if (potRun > 0) { potRun--; this.zza = -1.0f; this.xxa = strafeDir; setSprinting(true); }
             // Pearl in when the other player runs.
             if (dist > 10 && dist < 40 && pearlCool == 0 && rnd.nextInt(10) == 0) {
                 this.connection.teleport(t.getX() - 2, t.getY(), t.getZ() - 2, getYRot(), getXRot());
