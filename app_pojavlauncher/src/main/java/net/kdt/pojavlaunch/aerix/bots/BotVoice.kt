@@ -36,6 +36,7 @@ object BotVoice {
         running = true
         tts = TextToSpeech(context.applicationContext) { status -> ready = status == TextToSpeech.SUCCESS }
         main.post(poll)
+        if (context is Activity && File(dir, "config/blanc_bots.properties").isFile) attachMic(context)
     }
 
     private val poll = object : Runnable {
@@ -49,22 +50,65 @@ object BotVoice {
         val dir = gameDir ?: return
         val f = File(dir, "config/blanc_bot_speech.txt")
         if (!ready || !f.isFile) return
-        val parts = f.readText().trim().split("|", limit = 4)
-        if (parts.size < 4) return
+        val parts = f.readText().trim().split("|", limit = 5)
+        if (parts.size < 5) return
         val seq = parts[0].toIntOrNull() ?: return
         if (lastSeq == -1) { lastSeq = seq; return } // a line from an earlier session
         if (seq <= lastSeq) return
         lastSeq = seq
-        speak(parts[1], parts[2], parts[3])
+        speak(parts[1], parts[2], parts[3], parts[4])
     }
 
-    private fun speak(name: String, lang: String, text: String) {
+    /** Each bot keeps its own voice; feelings bend pitch and pace so it does not sound read off a page. */
+    private fun speak(name: String, lang: String, emotion: String, text: String) {
         val t = tts ?: return
-        t.language = if (lang == "english") Locale("en", "IN") else Locale("hi", "IN")
-        val h = (name.hashCode() and 0x7fffffff) % 7
-        t.setPitch(0.82f + h * 0.06f)
-        t.setSpeechRate(0.94f + ((h * 3) % 5) * 0.03f)
+        val locale = if (lang == "english") Locale("en", "IN") else Locale("hi", "IN")
+        t.language = locale
+        val h = (name.hashCode() and 0x7fffffff)
+        runCatching {
+            val voices = t.voices.filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
+                .ifEmpty { t.voices.filter { it.locale.language == locale.language } }
+                .sortedBy { it.name }
+            if (voices.isNotEmpty()) t.voice = voices[h % voices.size]
+        }
+        var pitch = 0.82f + (h % 7) * 0.06f
+        var rate = 0.94f + ((h / 7 % 5)) * 0.03f
+        when (emotion) {
+            "happy" -> { pitch += 0.08f; rate += 0.05f }
+            "excited" -> { pitch += 0.12f; rate += 0.12f }
+            "angry" -> { pitch -= 0.06f; rate += 0.14f }
+            "pain" -> { pitch += 0.10f; rate += 0.16f }
+            "sad" -> { pitch -= 0.10f; rate -= 0.10f }
+            "smug" -> { pitch -= 0.03f; rate -= 0.06f }
+        }
+        t.setPitch(pitch.coerceIn(0.5f, 1.6f))
+        t.setSpeechRate(rate.coerceIn(0.6f, 1.5f))
         t.speak(text, TextToSpeech.QUEUE_ADD, null, "bot-$lastSeq")
+    }
+
+    /** A small mic button on the game screen: tap, speak, and the bots hear it as chat. */
+    private fun attachMic(activity: Activity) {
+        activity.runOnUiThread {
+            runCatching {
+                val root = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                if (root.findViewWithTag<android.view.View>("blanc_mic") != null) return@runCatching
+                val d = activity.resources.displayMetrics.density
+                val b = android.widget.Button(activity)
+                b.tag = "blanc_mic"
+                b.text = "MIC"
+                b.textSize = 12f
+                b.alpha = 0.65f
+                b.setOnClickListener {
+                    listen(activity, { said ->
+                        net.kdt.pojavlaunch.aerix.client.AerixClientInputBridge.sendInGameChatMessage(said)
+                    }, { msg -> android.widget.Toast.makeText(activity, msg, android.widget.Toast.LENGTH_SHORT).show() })
+                }
+                val lp = android.widget.FrameLayout.LayoutParams((64 * d).toInt(), (40 * d).toInt())
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                lp.topMargin = (96 * d).toInt(); lp.rightMargin = (8 * d).toInt()
+                root.addView(b, lp)
+            }
+        }
     }
 
     /** One spoken sentence from the player, sent to the game as a chat message. */
@@ -96,6 +140,8 @@ object BotVoice {
         r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+            .putExtra("android.speech.extra.ADDITIONAL_LANGUAGES", arrayOf("en-IN", "pa-IN", "ta-IN", "te-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN", "es-ES", "ar-SA", "fr-FR"))
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false))
     }
 }

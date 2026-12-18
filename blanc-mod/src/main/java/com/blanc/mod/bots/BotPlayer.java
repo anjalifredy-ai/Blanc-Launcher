@@ -44,32 +44,36 @@ public final class BotPlayer extends ServerPlayer {
 
     FakeConnection connectionStub() { return fake; }
 
-    private final java.util.ArrayDeque<String> outbox = new java.util.ArrayDeque<>();
+    private record Line(String text, String emo) {}
+    private final java.util.ArrayDeque<Line> outbox = new java.util.ArrayDeque<>();
     private int outDelay = 0;
     private static int speechSeq = 0;
 
     /** Queues a line; it goes out after a typing pause so it does not appear at the speed of a machine. */
     void say(String key) {
         if (key == null || outbox.size() > 3) return;
-        outbox.add(BotChat.say(lang, key));
+        outbox.add(new Line(BotChat.say(lang, key), BotChat.emotion(key)));
     }
 
     private void flushSpeech() {
         if (outbox.isEmpty()) return;
-        if (outDelay <= 0) outDelay = 12 + rnd.nextInt(25) + outbox.peek().length() / 2;
+        if (outDelay <= 0) outDelay = 12 + rnd.nextInt(25) + outbox.peek().text().length() / 2;
         if (--outDelay > 0) return;
-        String text = outbox.poll();
+        Line line = outbox.poll();
         var server = this.level().getServer();
         if (server == null) return;
         String name = getGameProfile().name();
-        server.getPlayerList().broadcastSystemMessage(Component.literal("<" + name + "> " + text), false);
+        server.getPlayerList().broadcastSystemMessage(Component.literal("<" + name + "> " + line.text()), false);
         try {
             java.io.File f = new java.io.File(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().toFile(), "blanc_bot_speech.txt");
-            String line = (++speechSeq) + "|" + name + "|" + lang + "|" + text.replace('\n', ' ') + "\n";
-            java.nio.file.Files.write(f.toPath(), line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String out = (++speechSeq) + "|" + name + "|" + lang + "|" + line.emo() + "|" + line.text().replace('\n', ' ') + "\n";
+            java.nio.file.Files.write(f.toPath(), out.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (Throwable ignored) {
         }
     }
+
+    // ---- mood: it gets heated when it is losing and cocky when it is winning ----
+    private int hitsTaken, moodDecay, kills;
 
     void giveGear() {
         ItemStack sword, head, chest, legs, feet;
@@ -98,7 +102,10 @@ public final class BotPlayer extends ServerPlayer {
     @Override
     public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
         boolean r = super.hurtServer(world, source, amount);
-        if (r && age - wasHurtTick > 100 && rnd.nextInt(3) == 0) { wasHurtTick = age; say("hurt"); }
+        if (r) {
+            hitsTaken++; moodDecay = 400;
+            if (age - wasHurtTick > 100 && rnd.nextInt(3) == 0) { wasHurtTick = age; say(hitsTaken >= 4 && rnd.nextBoolean() ? "angry" : "hurt"); }
+        }
         return r;
     }
 
@@ -142,6 +149,7 @@ public final class BotPlayer extends ServerPlayer {
         this.zza = 0f;
         if (isDeadOrDying()) return;
         if (healCool > 0) healCool--;
+        if (moodDecay > 0 && --moodDecay == 0) hitsTaken = 0;
         if (hitCool > 0) hitCool--;
         ServerPlayer owner = owner();
         if (owner == null) return;
@@ -318,6 +326,51 @@ public final class BotPlayer extends ServerPlayer {
 
     private void duel(ServerPlayer t) { fight(t, true); }
 
+
+    // ---- fighting styles: sword, mace (wind jump + smash), spear, end crystals, elytra + rockets ----
+    private enum Style { SWORD, MACE, SPEAR, CRYSTAL }
+    private Style style = Style.SWORD;
+    private int styleLeft, crystalCool, rocketCool, maceJump;
+
+    private void pickStyle() {
+        java.util.ArrayList<Style> o = new java.util.ArrayList<>();
+        o.add(Style.SWORD);
+        if (!level.equals("easy")) { o.add(Style.MACE); o.add(Style.SPEAR); }
+        if (level.equals("god")) o.add(Style.CRYSTAL);
+        style = o.get(rnd.nextInt(o.size()));
+        styleLeft = 500 + rnd.nextInt(600);
+        switch (style) {
+            case MACE -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.MACE));
+            case SPEAR -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SPEAR : Items.DIAMOND_SPEAR));
+            case SWORD, CRYSTAL -> setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(level.equals("god") ? Items.NETHERITE_SWORD : Items.DIAMOND_SWORD));
+        }
+    }
+
+    private void crystalBlast(LivingEntity t) {
+        this.swing(InteractionHand.MAIN_HAND);
+        ((ServerLevel) this.level()).explode(null, t.getX(), t.getY(), t.getZ(), 4.0f, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+    }
+
+    private void elytra(LivingEntity t, double dist) {
+        if (rocketCool > 0) rocketCool--;
+        if (!isFallFlying()) {
+            if (onGround() && dist > 20) {
+                setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+                jumpFromGround();
+                startFallFlying();
+            }
+            return;
+        }
+        aimAt(t.getEyePosition(), 60f);
+        if (rocketCool == 0) {
+            ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
+            rocket.set(net.minecraft.core.component.DataComponents.FIREWORKS, new net.minecraft.world.item.component.Fireworks(2, java.util.List.of()));
+            this.level().addFreshEntity(new net.minecraft.world.entity.projectile.FireworkRocketEntity(this.level(), rocket, this));
+            rocketCool = 22 + rnd.nextInt(10);
+        }
+        if (dist < 8) { stopFallFlying(); setItemSlot(EquipmentSlot.CHEST, new ItemStack(level.equals("god") ? Items.NETHERITE_CHESTPLATE : Items.IRON_CHESTPLATE)); }
+    }
+
     /** Turns toward a point at a limited speed with a little shake, like a hand on a mouse. */
     private void aimAt(Vec3 p, float maxStep) {
         Vec3 e = getEyePosition();
@@ -348,6 +401,12 @@ public final class BotPlayer extends ServerPlayer {
         Vec3 aim = t.getEyePosition().subtract(0, 0.25 + rnd.nextDouble() * 0.5, 0).add((rnd.nextDouble() - 0.5) * 0.15, 0, (rnd.nextDouble() - 0.5) * 0.15);
         aimAt(aim, turn);
         double dist = Math.sqrt(t.distanceToSqr(this));
+
+        if (pvp && !easy && styleLeft-- <= 0) pickStyle();
+        if (pvp && god && (dist > 20 || isFallFlying())) { elytra(t, dist); return; }
+        if (crystalCool > 0) crystalCool--;
+        if (maceJump > 0) maceJump--;
+        if (pvp && rnd.nextInt(260) == 0) say("taunt");
 
         // A new fight: a short moment to notice before it reacts.
         if (reaction > 0) { reaction--; return; }
@@ -388,9 +447,27 @@ public final class BotPlayer extends ServerPlayer {
         float charge = getAttackStrengthScale(0.5f);
         if (!easy && onGround() && dist < 4.0 && charge > 0.75f && rnd.nextInt(god ? 2 : 5) == 0) jumpFromGround();
         boolean falling = !onGround() && getDeltaMovement().y < 0;
+        if (pvp && style == Style.CRYSTAL && crystalCool == 0 && dist > 3 && dist < 8 && rnd.nextInt(14) == 0) { crystalBlast(t); crystalCool = 60 + rnd.nextInt(50); }
+        if (pvp && style == Style.MACE) {
+            // Wind-charge style launch, then come down on the target: the mace's smash does the rest.
+            if (onGround() && maceJump == 0 && dist > 2.5 && dist < 7 && rnd.nextInt(8) == 0) {
+                setDeltaMovement(getDeltaMovement().x, 1.25, getDeltaMovement().z);
+                this.hurtMarked = true;
+                maceJump = 50;
+            }
+            if (!onGround() && this.fallDistance > 1.5 && dist < 3.6 && hitCool == 0) {
+                setSprinting(true);
+                this.attack(t);
+                this.swing(InteractionHand.MAIN_HAND);
+                hitCool = 3;
+                if (t.isDeadOrDying()) say("kill");
+                return;
+            }
+        }
+        double reach = style == Style.SPEAR ? 3.7 : god ? 3.1 : 2.95;
         double need = easy ? 0.75 : god ? 0.96 : 0.9;
         if (nextHitIn > 0) nextHitIn--;
-        boolean canHit = dist < (god ? 3.1 : 2.95) && charge >= need && hitCool == 0 && nextHitIn == 0 && !isUsingItem();
+        boolean canHit = dist < reach && charge >= need && hitCool == 0 && nextHitIn == 0 && !isUsingItem();
         if (canHit && (falling || onGround() || easy || rnd.nextInt(4) == 0)) {
             if (easy && rnd.nextInt(3) == 0) { hitCool = 8; return; }
             // Sprint-tap: let go of forward a moment before the hit so the knockback lands harder.
@@ -404,10 +481,10 @@ public final class BotPlayer extends ServerPlayer {
         if (pvp && !easy && rnd.nextInt(90) == 0) strafeDir = -strafeDir; // changes direction on a whim
     }
 
-    void onChat(ServerPlayer from, String topic) {
+    void onChat(ServerPlayer from, String topic, ServerPlayer victim) {
         if (topic == null) { if (rnd.nextInt(3) == 0) say("default"); return; }
         switch (topic) {
-            case "duel" -> { giveGear(); reaction = level.equals("god") ? 3 : level.equals("easy") ? 14 : 8; mode = Mode.DUEL; duelTarget = from.getUUID(); say("duel"); }
+            case "duel" -> { giveGear(); pickStyle(); reaction = level.equals("god") ? 3 : level.equals("easy") ? 14 : 8; mode = Mode.DUEL; duelTarget = (victim != null ? victim : from).getUUID(); say("duel"); }
             case "stop" -> { mode = Mode.FOLLOW; duelTarget = null; say("stop"); }
             case "stay" -> { mode = Mode.STAY; say("stay"); }
             case "follow" -> { mode = Mode.FOLLOW; say("follow"); }

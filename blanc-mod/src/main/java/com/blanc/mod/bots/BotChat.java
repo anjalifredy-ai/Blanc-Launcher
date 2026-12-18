@@ -26,11 +26,27 @@ final class BotChat {
             case "stay": return en ? new String[]{"ok, staying here"} : dev ? new String[]{"ठीक है, यहीं हूं"} : new String[]{"theek hai, yahin hu", "ruk gaya bhai"};
             case "duel": return en ? new String[]{"you asked for it, let's go", "1v1? let's go"} : dev ? new String[]{"चलो 1v1, आ जाओ", "देखते हैं कौन जीतता है"} : new String[]{"chal 1v1 karte hain", "aa ja, dekhte hain kaun jeetta hai", "ready ho ja bhai"};
             case "stop": return en ? new String[]{"ok, peace"} : dev ? new String[]{"ठीक है, बस"} : new String[]{"theek hai, bas", "chal done, dost hai tu"};
+            case "taunt": return en ? new String[]{"is that all you've got?", "come on, hit me", "too slow!"} : dev ? new String[]{"बस इतना ही?", "आओ ना, मारो मुझे", "बहुत धीमे हो!"} : new String[]{"bas itna hi bhai?", "aa na, maar mujhe", "bahut slow hai tu", "haha, ye kya tha?"};
+            case "angry": return en ? new String[]{"ok now I'm mad", "stop that!", "you're asking for it"} : dev ? new String[]{"अब गुस्सा आ गया", "रुक जा!", "तू गया अब"} : new String[]{"ab gussa aa gaya mujhe", "ruk ja, ab dekh", "bas bahut hua bhai!"};
+            case "win": return en ? new String[]{"that was fun, rematch?"} : dev ? new String[]{"मज़ा आया, एक और?"} : new String[]{"maza aaya, ek aur?", "chal rematch?"};
             default: return en ? new String[]{"hmm, say that again?", "didn't get that"} : dev ? new String[]{"फिर से बोलो?", "समझा नहीं"} : new String[]{"dobara bol bhai?", "samjha nahi yaar", "haan haan"};
         }
     }
 
     static String say(String lang, String key) { return pick(pool(lang, key)); }
+
+    /** How the line should sound: the voice layer bends pitch and pace by this. */
+    static String emotion(String key) {
+        switch (key) {
+            case "join": case "hello": case "follow": return "happy";
+            case "kill": case "taunt": return "smug";
+            case "hurt": return "pain";
+            case "angry": return "angry";
+            case "duel": case "win": return "excited";
+            case "death": case "stay": return "sad";
+            default: return "calm";
+        }
+    }
 
     /** The topic of a player's chat line, or null when it is not for the bot. */
     static String topic(String msg) {

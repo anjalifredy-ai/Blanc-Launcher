@@ -36,7 +36,10 @@ public final class BotManager implements ModInitializer {
                 if (text.toLowerCase().contains(b.getGameProfile().name().toLowerCase())) target = b;
             if (target == null && topic == null) return;
             if (target == null) target = bots.get((int) (Math.random() * bots.size()));
-            target.onChat(sender, topic);
+            ServerPlayer victim = null;
+            for (ServerPlayer p : sender.level().getServer().getPlayerList().getPlayers())
+                if (p != sender && text.toLowerCase().contains(p.getGameProfile().name().toLowerCase()) && !(p instanceof BotPlayer && p == target)) victim = p;
+            target.onChat(sender, topic, victim);
         });
     }
 
