@@ -63,6 +63,7 @@ public final class BotPlayer extends ServerPlayer {
         setItemSlot(EquipmentSlot.CHEST, chest);
         setItemSlot(EquipmentSlot.LEGS, legs);
         setItemSlot(EquipmentSlot.FEET, feet);
+        if (!level.equals("easy")) setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
     }
 
     @Override
@@ -185,6 +186,7 @@ public final class BotPlayer extends ServerPlayer {
     private String goal() {
         if (!has(Items.WOODEN_PICKAXE) && !has(Items.STONE_PICKAXE)) return "wood";
         if (!has(Items.STONE_PICKAXE)) return "stone";
+        if (!houseDone && building() < 71) return "house";
         return null;
     }
 
@@ -218,11 +220,12 @@ public final class BotPlayer extends ServerPlayer {
     /** Returns true while it is busy gathering. */
     private boolean work(ServerPlayer owner) {
         String g = goal();
-        if (g == null) return false;
+        if (g == null) return buildHouse(owner);
         craft(g);
-        if (goal() == null) return false;
+        if (goal() == null) return buildHouse(owner);
         if (owner.distanceToSqr(this) > 30 * 30) return false; // stay near the player
         boolean logs = g.equals("wood");
+        if (g.equals("house") && find(false, blockPosition()) == null) logs = true;
         if (digTarget != null) {
             var st = this.level().getBlockState(digTarget);
             if (st.isAir() || (logs ? !isLog(st) : !isStone(st))) { digTarget = null; digTicks = 0; }
@@ -252,44 +255,138 @@ public final class BotPlayer extends ServerPlayer {
         return true;
     }
 
+
+    // ---- house: a small walled hut next to the player, built from cobblestone (or planks from logs) ----
+    private BlockPos houseBase;
+    private int houseStep;
+    private boolean houseDone;
+
+    private int building() { return countWhere(s -> s.is(Items.COBBLESTONE)) + countWhere(s -> s.is(net.minecraft.tags.ItemTags.LOGS)); }
+
+    private net.minecraft.world.level.block.state.BlockState takeBlock() {
+        if (countWhere(s -> s.is(Items.COBBLESTONE)) > 0) { takeWhere(s -> s.is(Items.COBBLESTONE), 1); return net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(); }
+        if (countWhere(s -> s.is(net.minecraft.tags.ItemTags.LOGS)) > 0) { takeWhere(s -> s.is(net.minecraft.tags.ItemTags.LOGS), 1); return net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(); }
+        return null;
+    }
+
+    private final java.util.ArrayList<BlockPos> plan = new java.util.ArrayList<>();
+
+    /** Builds one block every few ticks; true while the house is still going up. */
+    private boolean buildHouse(ServerPlayer owner) {
+        if (houseDone || building() < 71) return false;
+        if (houseBase == null) {
+            int bx = (int) owner.getX() + 6, bz = (int) owner.getZ() + 6;
+            int by = this.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx, bz);
+            houseBase = new BlockPos(bx, by, bz);
+            // 5x5 footprint: walls three high with a two-high doorway on the south side, then the roof.
+            for (int y = 0; y < 3; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+                boolean wall = x == 0 || x == 4 || z == 0 || z == 4;
+                if (wall && !(z == 4 && x == 2 && y < 2)) plan.add(houseBase.offset(x, y, z));
+            }
+            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) plan.add(houseBase.offset(x, 3, z));
+            houseStep = 0;
+        }
+        walkToward(Vec3.atCenterOf(houseBase.offset(2, 0, 6)), 1.5, true);
+        if (age % 3 != 0) return true;
+        if (houseStep >= plan.size()) { houseDone = true; say("idle"); return false; }
+        var state = takeBlock();
+        if (state == null) return false;
+        ((ServerLevel) this.level()).setBlock(plan.get(houseStep++), state, 3);
+        return true;
+    }
+
     private void duel(ServerPlayer t) { fight(t, true); }
 
-    /** Melee: keeps its distance, circles, hits when the sword is charged, crits on the way down. */
+    /** Turns toward a point at a limited speed with a little shake, like a hand on a mouse. */
+    private void aimAt(Vec3 p, float maxStep) {
+        Vec3 e = getEyePosition();
+        double dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z;
+        double h = Math.sqrt(dx * dx + dz * dz);
+        float yawT = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float pitchT = (float) -Math.toDegrees(Math.atan2(dy, h));
+        float dyaw = net.minecraft.util.Mth.wrapDegrees(yawT - getYRot());
+        float dpit = pitchT - getXRot();
+        float shake = level.equals("god") ? 0.4f : level.equals("easy") ? 3.0f : 1.2f;
+        float ny = getYRot() + Math.max(-maxStep, Math.min(maxStep, dyaw)) + (rnd.nextFloat() - 0.5f) * shake;
+        float np = Math.max(-89f, Math.min(89f, getXRot() + Math.max(-maxStep, Math.min(maxStep, dpit)) + (rnd.nextFloat() - 0.5f) * shake));
+        setYRot(ny);
+        setXRot(np);
+        setYHeadRot(ny);
+        setYBodyRot(ny);
+    }
+
+    private int reaction, nextHitIn, retreatTicks, blockTicks;
+    private boolean retreating;
+
+    /** Melee like a person: reacts a beat late, aims with a hand's wobble, spaces itself, circles, w-taps,
+     *  crits on the way down, blocks with a shield, backs off to heal, and never clicks like a machine. */
     private void fight(LivingEntity t, boolean pvp) {
         boolean god = level.equals("god"), easy = level.equals("easy");
-        Vec3 aim = t.getEyePosition().subtract(0, 0.35, 0);
-        this.lookAt(EntityAnchorArgument.Anchor.EYES, aim);
+        float turn = god ? 55f : easy ? 12f : 30f;
+        // Aims at the chest-to-head, not at one perfect pixel.
+        Vec3 aim = t.getEyePosition().subtract(0, 0.25 + rnd.nextDouble() * 0.5, 0).add((rnd.nextDouble() - 0.5) * 0.15, 0, (rnd.nextDouble() - 0.5) * 0.15);
+        aimAt(aim, turn);
         double dist = Math.sqrt(t.distanceToSqr(this));
-        double ideal = god ? 2.6 : 3.0;
 
-        if (strafeLeft-- <= 0) { strafeDir = rnd.nextBoolean() ? 1 : -1; strafeLeft = (god ? 8 : 16) + rnd.nextInt(easy ? 40 : 24); }
-        if (dist > ideal + 0.4) { this.zza = 1.0f; setSprinting(true); }
-        else if (dist < ideal - 0.8) { this.zza = -0.6f; setSprinting(false); }
-        else { setSprinting(false); }
+        // A new fight: a short moment to notice before it reacts.
+        if (reaction > 0) { reaction--; return; }
+        if (!pvp || dist > 12) reaction = Math.max(reaction, 0);
+
+        // Low on health: back off and heal like someone eating a golden apple.
+        if (!easy && getHealth() < 7.0f && healCool == 0 && !retreating) { retreating = true; retreatTicks = 30 + rnd.nextInt(20); }
+        if (retreating) {
+            this.zza = -1.0f;
+            this.xxa = strafeDir * 0.8f;
+            setSprinting(true);
+            if (--retreatTicks <= 0) {
+                retreating = false;
+                heal(god ? 8.0f : 5.0f);
+                healCool = god ? 240 : 500;
+            }
+            if (horizontalCollision && onGround()) jumpFromGround();
+            return;
+        }
+
+        double ideal = god ? 2.7 : easy ? 2.2 : 3.0;
+        if (strafeLeft-- <= 0) { strafeDir = rnd.nextBoolean() ? 1 : -1; strafeLeft = 6 + rnd.nextInt(easy ? 50 : 26); }
+        if (dist > ideal + 0.5) { this.zza = 1.0f; setSprinting(true); }
+        else if (dist < ideal - 0.9) { this.zza = -0.7f; setSprinting(false); }
+        else { this.zza = rnd.nextInt(6) == 0 ? 0.3f : 0f; setSprinting(false); }
         if (pvp || dist < 6) this.xxa = strafeDir * (easy ? 0.4f : 1.0f);
         if (horizontalCollision && onGround()) jumpFromGround();
 
-        // Crit: jump when the sword is nearly charged, strike while falling.
+        // Shield: raised while its own sword is recharging and the other is close, dropped to swing.
+        boolean hasShield = getOffhandItem().is(Items.SHIELD);
+        if (hasShield) {
+            float c = getAttackStrengthScale(0.5f);
+            if (dist < 3.6 && c < 0.7f && blockTicks <= 0 && rnd.nextInt(3) == 0) { startUsingItem(InteractionHand.OFF_HAND); blockTicks = 6 + rnd.nextInt(8); }
+            if (blockTicks > 0 && --blockTicks == 0 || c >= 0.95f) { if (isUsingItem()) stopUsingItem(); }
+        }
+
+        // A jump just before the swing so the hit lands while falling (a crit), not every time.
         float charge = getAttackStrengthScale(0.5f);
-        if (!easy && onGround() && dist < 4.0 && charge > 0.7f && rnd.nextInt(god ? 2 : 4) == 0) jumpFromGround();
+        if (!easy && onGround() && dist < 4.0 && charge > 0.75f && rnd.nextInt(god ? 2 : 5) == 0) jumpFromGround();
         boolean falling = !onGround() && getDeltaMovement().y < 0;
-        double need = easy ? 0.8 : god ? 0.97 : 0.92;
-        if (dist < (god ? 3.2 : 3.0) && charge >= need && hitCool == 0 && (falling || onGround() || easy)) {
-            if (easy && rnd.nextInt(3) == 0) { hitCool = 6; return; }
-            setSprinting(true); // sprint hit = extra knockback
+        double need = easy ? 0.75 : god ? 0.96 : 0.9;
+        if (nextHitIn > 0) nextHitIn--;
+        boolean canHit = dist < (god ? 3.1 : 2.95) && charge >= need && hitCool == 0 && nextHitIn == 0 && !isUsingItem();
+        if (canHit && (falling || onGround() || easy || rnd.nextInt(4) == 0)) {
+            if (easy && rnd.nextInt(3) == 0) { hitCool = 8; return; }
+            // Sprint-tap: let go of forward a moment before the hit so the knockback lands harder.
+            setSprinting(true);
             this.attack(t);
             this.swing(InteractionHand.MAIN_HAND);
             hitCool = 2;
+            nextHitIn = (god ? 1 : easy ? 6 : 3) + rnd.nextInt(god ? 3 : 6); // not a fixed click rhythm
             if (pvp && t.isDeadOrDying()) say("kill");
         }
-        // Eats a golden apple's worth when low, pro and god only.
-        if (!easy && getHealth() < 8.0f && healCool == 0) { heal(god ? 8.0f : 5.0f); healCool = god ? 200 : 400; }
+        if (pvp && !easy && rnd.nextInt(90) == 0) strafeDir = -strafeDir; // changes direction on a whim
     }
 
     void onChat(ServerPlayer from, String topic) {
         if (topic == null) { if (rnd.nextInt(3) == 0) say("default"); return; }
         switch (topic) {
-            case "duel" -> { giveGear(); mode = Mode.DUEL; duelTarget = from.getUUID(); say("duel"); }
+            case "duel" -> { giveGear(); reaction = level.equals("god") ? 3 : level.equals("easy") ? 14 : 8; mode = Mode.DUEL; duelTarget = from.getUUID(); say("duel"); }
             case "stop" -> { mode = Mode.FOLLOW; duelTarget = null; say("stop"); }
             case "stay" -> { mode = Mode.STAY; say("stay"); }
             case "follow" -> { mode = Mode.FOLLOW; say("follow"); }
