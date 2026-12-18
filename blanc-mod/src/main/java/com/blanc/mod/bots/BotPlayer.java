@@ -204,8 +204,8 @@ public final class BotPlayer extends ServerPlayer {
     }
 
     private void craft(String goal) {
-        if (goal.equals("wood") && countWhere(s -> s.is(BlockTags.LOGS)) >= 4) {
-            takeWhere(s -> s.is(BlockTags.LOGS), 4);
+        if (goal.equals("wood") && countWhere(s -> s.is(net.minecraft.tags.ItemTags.LOGS)) >= 4) {
+            takeWhere(s -> s.is(net.minecraft.tags.ItemTags.LOGS), 4);
             give(Items.WOODEN_PICKAXE); give(Items.WOODEN_AXE); give(Items.WOODEN_SWORD);
             say("idle");
         } else if (goal.equals("stone") && countWhere(s -> s.is(Items.COBBLESTONE)) >= 8) {
