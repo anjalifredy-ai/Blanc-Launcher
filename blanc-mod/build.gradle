@@ -6,6 +6,8 @@ version = project.mod_version
 group = 'com.blanc'
 base { archivesName = 'blanc-client' }
 
+loom { accessWidenerPath = file('src/main/resources/blanc.accesswidener') }
+
 repositories { mavenCentral() }
 
 dependencies {

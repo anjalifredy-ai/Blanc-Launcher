@@ -5,6 +5,7 @@
   "name": "Blanc Client",
   "description": "Join Blanc Realms with a name.blanc address, right from Minecraft.",
   "authors": ["Blanc"],
+  "accessWidener": "blanc.accesswidener",
   "environment": "*",
   "entrypoints": { "client": ["com.blanc.mod.BlancClient"], "main": ["com.blanc.mod.bots.BotManager"] },
   "depends": { "fabricloader": ">=0.15", "minecraft": ">=1.21", "java": ">=21", "fabric-api": "*" }
