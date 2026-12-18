@@ -216,7 +216,7 @@ fun GameWorldSharingScreen(
         } else {
             Text("No active public address detected. If one appears in Minecraft chat but not here, copy it from chat.", color = AerixSurface.textSecondary)
         }
-        BotsSection(target.gameDirectory, accent)
+        BotsSection(target.gameDirectory, target.mcVersion, target.loader, accent)
         Text("The host must keep the world open. Use the same Minecraft version and compatible mods. Connection and appearance depend on server authentication and the third-party relay.", color = AerixSurface.textSecondary)
         Text("To stop public sharing, use [Stop] in e4all's chat message or run /e4all stop in your own world. Closing the world also ends the session. Sharing uses the third-party e4mc relay; availability is not guaranteed.", color = AerixSurface.textSecondary)
         Text("e4all by Synquox, based on e4mc by vgskye · MIT license · github.com/Synquox/e4all", color = AerixSurface.textSecondary)
@@ -226,7 +226,7 @@ fun GameWorldSharingScreen(
 
 /** AI bots for your own world: the choice is written to config/blanc_bots.properties, which the Blanc client mod reads. */
 @Composable
-private fun BotsSection(gameDir: File?, accent: Color) {
+private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, accent: Color) {
     if (gameDir == null) return
     val file = remember(gameDir) { File(gameDir, "config/blanc_bots.properties") }
     val saved = remember(file) {
@@ -261,6 +261,28 @@ private fun BotsSection(gameDir: File?, accent: Color) {
                 else OutlinedButton(onClick = { level = k; save(v = k) }) { Text(label) }
             }
         }
+        var modState by remember { mutableStateOf("") }
+        val supported = mcVersion == "1.21.11" && loader == "fabric"
+        LaunchedEffect(count, supported) {
+            if (count > 0 && supported) {
+                modState = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val mods = File(gameDir, "mods").apply { mkdirs() }
+                        val jar = File(mods, "blanc-client.jar")
+                        if (jar.length() < 1024) {
+                            val tmp = File(mods, "blanc-client.jar.part")
+                            val c = java.net.URL("https://github.com/anjalifredy-ai/Blanc-Launcher/releases/download/blanc-mod/blanc-client.jar").openConnection() as java.net.HttpURLConnection
+                            c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
+                            c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                            if (tmp.length() > 1024) { jar.delete(); tmp.renameTo(jar) } else tmp.delete()
+                        }
+                        if (jar.length() > 1024) "Bot mod ready. World restart karo." else "Bot mod download nahi hua."
+                    }.getOrElse { "Bot mod download fail: ${it.message}" }
+                }
+            }
+        }
+        if (count > 0 && !supported) Text("Abhi bots sirf Fabric 1.21.11 instance me chalte hain (baaki versions aane wale hain). Ye instance: ${mcVersion ?: "?"} ${loader ?: "vanilla"}.", color = AerixSurface.textSecondary)
+        if (modState.isNotEmpty()) Text(modState, color = AerixSurface.textSecondary)
         Text(if (count == 0) "Bots band hain." else "World me $count bot(s) aayenge jab tum world khologe.", color = AerixSurface.textSecondary)
     }
 }
