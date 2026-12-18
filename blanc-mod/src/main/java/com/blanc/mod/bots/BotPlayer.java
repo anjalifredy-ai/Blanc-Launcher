@@ -418,7 +418,7 @@ public final class BotPlayer extends ServerPlayer {
 
     /** A real wind charge burst under its feet: the launch a mace player uses to get above a fight. */
     private void windBoost() {
-        var w = new net.minecraft.world.entity.projectile.windcharge.WindCharge(net.minecraft.world.entity.EntityType.WIND_CHARGE, this.level());
+        var w = new net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge(net.minecraft.world.entity.EntityType.WIND_CHARGE, this.level());
         w.setOwner(this);
         w.setPos(getX(), getY() - 0.2, getZ());
         w.setDeltaMovement(0, -1.5, 0);
