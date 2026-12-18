@@ -44,11 +44,31 @@ public final class BotPlayer extends ServerPlayer {
 
     FakeConnection connectionStub() { return fake; }
 
+    private final java.util.ArrayDeque<String> outbox = new java.util.ArrayDeque<>();
+    private int outDelay = 0;
+    private static int speechSeq = 0;
+
+    /** Queues a line; it goes out after a typing pause so it does not appear at the speed of a machine. */
     void say(String key) {
-        if (key == null) return;
-        String text = BotChat.say(lang, key);
+        if (key == null || outbox.size() > 3) return;
+        outbox.add(BotChat.say(lang, key));
+    }
+
+    private void flushSpeech() {
+        if (outbox.isEmpty()) return;
+        if (outDelay <= 0) outDelay = 12 + rnd.nextInt(25) + outbox.peek().length() / 2;
+        if (--outDelay > 0) return;
+        String text = outbox.poll();
         var server = this.level().getServer();
-        if (server != null) server.getPlayerList().broadcastSystemMessage(Component.literal("<" + getGameProfile().name() + "> " + text), false);
+        if (server == null) return;
+        String name = getGameProfile().name();
+        server.getPlayerList().broadcastSystemMessage(Component.literal("<" + name + "> " + text), false);
+        try {
+            java.io.File f = new java.io.File(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().toFile(), "blanc_bot_speech.txt");
+            String line = (++speechSeq) + "|" + name + "|" + lang + "|" + text.replace('\n', ' ') + "\n";
+            java.nio.file.Files.write(f.toPath(), line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+        }
     }
 
     void giveGear() {
@@ -68,6 +88,7 @@ public final class BotPlayer extends ServerPlayer {
 
     @Override
     public void tick() {
+        flushSpeech();
         think();
         super.tick();
         this.doTick();

@@ -216,7 +216,7 @@ fun GameWorldSharingScreen(
         } else {
             Text("No active public address detected. If one appears in Minecraft chat but not here, copy it from chat.", color = AerixSurface.textSecondary)
         }
-        BotsSection(target.gameDirectory, target.mcVersion, target.loader, accent)
+        BotsSection(target.gameDirectory, target.mcVersion, target.loader, accent, onResumeGame)
         Text("The host must keep the world open. Use the same Minecraft version and compatible mods. Connection and appearance depend on server authentication and the third-party relay.", color = AerixSurface.textSecondary)
         Text("To stop public sharing, use [Stop] in e4all's chat message or run /e4all stop in your own world. Closing the world also ends the session. Sharing uses the third-party e4mc relay; availability is not guaranteed.", color = AerixSurface.textSecondary)
         Text("e4all by Synquox, based on e4mc by vgskye · MIT license · github.com/Synquox/e4all", color = AerixSurface.textSecondary)
@@ -226,7 +226,7 @@ fun GameWorldSharingScreen(
 
 /** AI bots for your own world: the choice is written to config/blanc_bots.properties, which the Blanc client mod reads. */
 @Composable
-private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, accent: Color) {
+private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, accent: Color, onResumeGame: () -> Unit) {
     if (gameDir == null) return
     val file = remember(gameDir) { File(gameDir, "config/blanc_bots.properties") }
     val saved = remember(file) {
@@ -261,6 +261,19 @@ private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, acc
                 else OutlinedButton(onClick = { level = k; save(v = k) }) { Text(label) }
             }
         }
+        val ctx = LocalContext.current
+        var micState by remember { mutableStateOf("") }
+        Button(onClick = {
+            val act = ctx as? android.app.Activity
+            if (act == null) micState = "Mic yahan nahi khul paya."
+            else net.kdt.pojavlaunch.aerix.bots.BotVoice.listen(act, { said ->
+                onResumeGame()
+                Handler(Looper.getMainLooper()).postDelayed({
+                    if (Platform.isGrabbing()) AerixClientInputBridge.sendInGameChatMessage(said)
+                }, 300L)
+            }, { micState = it })
+        }) { Text("Mic: bots se bolo") }
+        if (micState.isNotEmpty()) Text(micState, color = AerixSurface.textSecondary)
         var modState by remember { mutableStateOf("") }
         val supported = mcVersion == "1.21.11" && loader == "fabric"
         LaunchedEffect(count, supported) {

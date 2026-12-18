@@ -766,6 +766,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         } else if (net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.isManagedInstance(instance)) {
             net.kdt.pojavlaunch.aerix.client.AerixClientInstaller.syncBridgeForManagedInstance(this, instance);
         }
+        try { net.kdt.pojavlaunch.aerix.bots.BotVoice.INSTANCE.start(this, gamedir); } catch (Throwable ignored) {}
         GameRunner.launchGame(this, account, instance, versionId, classpath, mGameRenderer);
         //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
         Tools.runOnUiThread(()-> mServiceBinder.isActive = false);
