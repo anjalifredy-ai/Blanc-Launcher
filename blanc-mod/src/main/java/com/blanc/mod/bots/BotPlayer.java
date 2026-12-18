@@ -18,6 +18,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 
 /** A fake player the world treats like a real one: follows you, fights mobs, duels when asked, talks. */
@@ -141,12 +144,112 @@ public final class BotPlayer extends ServerPlayer {
         if (near != null && mode != Mode.STAY) { fight(near, false); return; }
         if (near != null && bd < 16.0) { fight(near, false); return; }
 
+        if (mode == Mode.FOLLOW && owner.distanceToSqr(this) < 20 * 20 && work(owner)) return;
         if (mode == Mode.FOLLOW) {
             double d = owner.distanceToSqr(this);
             if (d > 1600) this.connection.teleport(owner.getX(), owner.getY(), owner.getZ(), getYRot(), getXRot());
             else walkToward(owner.position(), 3.5, true);
             if (d < 36 && rnd.nextInt(60) == 0) this.lookAt(EntityAnchorArgument.Anchor.EYES, owner.getEyePosition());
         }
+    }
+
+
+    // ---- survival: wood, then stone, then tools (crafting is done straight in the inventory) ----
+    private BlockPos digTarget;
+    private int digTicks, stuck, scanCool;
+
+    private int countWhere(java.util.function.Predicate<ItemStack> f) {
+        int n = 0;
+        for (int i = 0; i < getInventory().getContainerSize(); i++) { ItemStack st = getInventory().getItem(i); if (!st.isEmpty() && f.test(st)) n += st.getCount(); }
+        return n;
+    }
+
+    private void takeWhere(java.util.function.Predicate<ItemStack> f, int n) {
+        for (int i = 0; i < getInventory().getContainerSize() && n > 0; i++) {
+            ItemStack st = getInventory().getItem(i);
+            if (st.isEmpty() || !f.test(st)) continue;
+            int t = Math.min(n, st.getCount());
+            st.shrink(t);
+            n -= t;
+        }
+    }
+
+    private boolean has(Item item) { return countWhere(s -> s.is(item)) > 0; }
+
+    private void give(Item item) { getInventory().add(new ItemStack(item)); }
+
+    private static boolean isLog(net.minecraft.world.level.block.state.BlockState b) { return b.is(BlockTags.LOGS); }
+    private static boolean isStone(net.minecraft.world.level.block.state.BlockState b) { return b.is(BlockTags.BASE_STONE_OVERWORLD) || b.is(net.minecraft.world.level.block.Blocks.COBBLESTONE); }
+
+    /** What the bot works on next, or null when it has everything it knows how to make. */
+    private String goal() {
+        if (!has(Items.WOODEN_PICKAXE) && !has(Items.STONE_PICKAXE)) return "wood";
+        if (!has(Items.STONE_PICKAXE)) return "stone";
+        return null;
+    }
+
+    private BlockPos find(boolean logs, BlockPos around) {
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int r = 14;
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) for (int dy = -4; dy <= 6; dy++) {
+            m.set(around.getX() + dx, around.getY() + dy, around.getZ() + dz);
+            var st = this.level().getBlockState(m);
+            if (logs ? !isLog(st) : !isStone(st)) continue;
+            double d = m.distSqr(blockPosition());
+            if (d < bd) { bd = d; best = m.immutable(); }
+        }
+        return best;
+    }
+
+    private void craft(String goal) {
+        if (goal.equals("wood") && countWhere(s -> s.is(BlockTags.LOGS)) >= 4) {
+            takeWhere(s -> s.is(BlockTags.LOGS), 4);
+            give(Items.WOODEN_PICKAXE); give(Items.WOODEN_AXE); give(Items.WOODEN_SWORD);
+            say("idle");
+        } else if (goal.equals("stone") && countWhere(s -> s.is(Items.COBBLESTONE)) >= 8) {
+            takeWhere(s -> s.is(Items.COBBLESTONE), 8);
+            give(Items.STONE_PICKAXE); give(Items.STONE_AXE); give(Items.STONE_SWORD);
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+        }
+    }
+
+    /** Returns true while it is busy gathering. */
+    private boolean work(ServerPlayer owner) {
+        String g = goal();
+        if (g == null) return false;
+        craft(g);
+        if (goal() == null) return false;
+        if (owner.distanceToSqr(this) > 30 * 30) return false; // stay near the player
+        boolean logs = g.equals("wood");
+        if (digTarget != null) {
+            var st = this.level().getBlockState(digTarget);
+            if (st.isAir() || (logs ? !isLog(st) : !isStone(st))) { digTarget = null; digTicks = 0; }
+        }
+        if (digTarget == null) {
+            if (scanCool-- > 0) return false;
+            scanCool = 40;
+            digTarget = find(logs, blockPosition());
+            digTicks = 0; stuck = 0;
+            if (digTarget == null) return false;
+        }
+        Vec3 c = Vec3.atCenterOf(digTarget);
+        double d = Math.sqrt(c.distanceToSqr(getEyePosition()));
+        if (d > 4.2) {
+            walkToward(c, 0.8, true);
+            if (++stuck > 160) { digTarget = null; scanCool = 0; }
+            return true;
+        }
+        this.lookAt(EntityAnchorArgument.Anchor.EYES, c);
+        this.zza = 0f;
+        setSprinting(false);
+        if (digTicks++ % 6 == 0) this.swing(InteractionHand.MAIN_HAND);
+        if (digTicks > (logs ? 22 : 30)) {
+            ((ServerLevel) this.level()).destroyBlock(digTarget, true, this);
+            digTarget = null; digTicks = 0;
+        }
+        return true;
     }
 
     private void duel(ServerPlayer t) { fight(t, true); }
@@ -186,7 +289,7 @@ public final class BotPlayer extends ServerPlayer {
     void onChat(ServerPlayer from, String topic) {
         if (topic == null) { if (rnd.nextInt(3) == 0) say("default"); return; }
         switch (topic) {
-            case "duel" -> { mode = Mode.DUEL; duelTarget = from.getUUID(); say("duel"); }
+            case "duel" -> { giveGear(); mode = Mode.DUEL; duelTarget = from.getUUID(); say("duel"); }
             case "stop" -> { mode = Mode.FOLLOW; duelTarget = null; say("stop"); }
             case "stay" -> { mode = Mode.STAY; say("stay"); }
             case "follow" -> { mode = Mode.FOLLOW; say("follow"); }

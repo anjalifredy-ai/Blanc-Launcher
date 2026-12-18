@@ -75,7 +75,7 @@ public final class BotManager implements ModInitializer {
                 server.getPlayerList().placeNewPlayer(bot.connectionStub(), bot,
                         new CommonListenerCookie(profile, 0, bot.clientInformation(), false));
                 bot.connection.teleport(owner.getX() + 2 + i, owner.getY(), owner.getZ() + 2, owner.getYRot(), 0f);
-                bot.giveGear();
+                bot.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD));
                 bot.say("join");
             }
         } catch (Throwable t) {
