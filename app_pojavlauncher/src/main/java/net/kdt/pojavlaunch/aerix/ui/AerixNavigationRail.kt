@@ -95,6 +95,8 @@ enum class LauncherSection {
     REALMS,
     /** Your own cloud servers on a Pterodactyl-panel host. */
     CLOUD,
+    /** Installed mods, resource packs and shaders: enable, disable, delete. */
+    MOD_MANAGER,
     /** Blanc version list with one-tap install. */
     VERSIONS,
     /** Skin wardrobe: browse thousands of skins, look up players, equip. */

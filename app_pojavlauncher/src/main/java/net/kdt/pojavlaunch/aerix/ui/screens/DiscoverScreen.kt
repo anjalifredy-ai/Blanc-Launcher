@@ -741,11 +741,7 @@ private fun SearchAssetsContent(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            val columns = when {
-                maxWidth > maxHeight && maxWidth >= 1040.dp -> 4
-                maxWidth > maxHeight && maxWidth >= 640.dp -> 3
-                else -> 2
-            }
+            val columns = 1
             val currentPage = page
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -934,125 +930,40 @@ internal fun ResultProjectLayout(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = Blanc.card,
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF1D2029),
         contentColor = Color.White,
-        border = BorderStroke(1.dp, Blanc.line),
+        border = BorderStroke(1.dp, Color(0xFF262A36)),
         onClick = onClick
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AerixSpacing.smPlus),
-            verticalArrangement = Arrangement.spacedBy(AerixSpacing.xs)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Top Row: 40dp Icon + Bold Title + Download Count Pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AerixSpacing.smPlus)
-            ) {
-                AerixImageWell(
-                    image = icon,
-                    fallback = R.drawable.aerix_ic_extension_outlined,
-                    size = 40.dp,
-                    radius = AerixRadii.controlSmall
-                )
-
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = project.title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                val downloadsText = remember(project.downloads) { formatDownloadCount(project.downloads) }
-                Surface(
-                    shape = RoundedCornerShape(AerixRadii.control),
-                    color = Blanc.cardHi
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = AerixSpacing.sm, vertical = AerixSpacing.tiny),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AerixSpacing.tiny)
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(12.dp),
-                            painter = painterResource(R.drawable.aerix_ic_download_2_outlined),
-                            contentDescription = null,
-                            tint = AerixSurface.textSecondary
-                        )
-                        Text(
-                            text = downloadsText,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AerixSurface.textPrimary
-                        )
-                    }
-                }
+            AerixImageWell(image = icon, fallback = R.drawable.aerix_ic_extension_outlined, size = 56.dp, radius = 12.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(project.title, fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("By " + project.author, fontSize = 11.sp, color = Color(0xFF8FA0B8), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(project.description, fontSize = 11.sp, color = AerixSurface.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-
-            // Middle: 2-line Summary Description
-            Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = project.description,
-                fontSize = 12.sp,
-                color = AerixSurface.textSecondary,
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            // One compact bottom row: loader badge, favorite, Install - always visible on the card
+            val downloadsText = remember(project.downloads) { formatDownloadCount(project.downloads) }
+            // The version side sits a step back; the Install button is last and in front.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AerixSpacing.sm)
+                Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF262A36)).padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Surface(
-                    modifier = Modifier.weight(1f, fill = false),
-                    shape = RoundedCornerShape(AerixRadii.control),
-                    color = AerixSurface.panel
-                ) {
-                    Text(
-                        text = primaryBadgeText,
-                        modifier = Modifier.padding(horizontal = AerixSpacing.smPlus, vertical = AerixSpacing.xs),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AerixSurface.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                FavoriteToggleLabel(
-                    isFavorite = isFavorite,
-                    onClick = onFavoriteClick,
-                    modifier = Modifier.height(32.dp)
-                )
-                Surface(
-                    modifier = Modifier.height(32.dp).widthIn(min = 84.dp),
-                    shape = RoundedCornerShape(50),
-                    color = if (isInstalled) AerixSurface.accentContainer else Color.Transparent,
-                    contentColor = if (isInstalled) accent else Color.White,
-                    onClick = onClick
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().then(if (isInstalled) Modifier else Modifier.background(Blanc.hero))
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isInstalled) "Installed" else "Install",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-                    }
-                }
+                Text(primaryBadgeText, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                Text("\u2022 " + downloadsText, fontSize = 11.sp, color = Color(0xFF8FA0B8), maxLines = 1)
+            }
+            FavoriteToggleLabel(isFavorite = isFavorite, onClick = onFavoriteClick, modifier = Modifier.height(36.dp))
+            Box(
+                Modifier.height(38.dp).widthIn(min = 96.dp).clip(RoundedCornerShape(10.dp))
+                    .then(if (isInstalled) Modifier.background(Color(0xFF262A36)) else Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF26E57A), Color(0xFF14B85A)))))
+                    .clickable(onClick = onClick).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (isInstalled) "INSTALLED" else "INSTALL", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
             }
         }
     }
@@ -1109,11 +1020,7 @@ private fun FavoritesContent(
         return
     }
     BoxWithConstraints(modifier = modifier) {
-        val columns = when {
-            maxWidth > maxHeight && maxWidth >= 1040.dp -> 4
-            maxWidth > maxHeight && maxWidth >= 640.dp -> 3
-            else -> 2
-        }
+        val columns = 1
         val rows = remember(favorites, columns) { favorites.chunked(columns) }
         LazyColumn(
             state = favoritesState,

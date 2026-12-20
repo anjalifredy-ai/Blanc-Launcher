@@ -103,16 +103,19 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
     val bg = BG
     val panel = PANEL
     val edge = EDGE
+    var showPicker by remember { mutableStateOf(false) }
+    if (showPicker) InstancePickerDialog(onDismiss = { showPicker = false }, navigate = navigate)
 
     fun openKind(kind: net.kdt.pojavlaunch.aerix.bridge.AssetType) {
         net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = kind
         AerixDownloadRequest.open(kind, navigate)
     }
-    Box(Modifier.fillMaxSize().padding(end = 12.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(end = 12.dp)) {
+    val heroH = (maxHeight - 76.dp).coerceAtLeast(170.dp)
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // ---- hero ----
         val heroShape = RoundedCornerShape(14.dp)
-        Box(Modifier.fillMaxWidth().height(170.dp).clip(heroShape).border(BorderStroke(2.dp, edge), heroShape)) {
+        Box(Modifier.fillMaxWidth().height(heroH).clip(heroShape).border(BorderStroke(2.dp, edge), heroShape)) {
             Image(
                 painter = androidx.compose.ui.res.painterResource(R.drawable.blanc_home_bg), contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
@@ -122,7 +125,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
             if (showPlayer && account != null) {
                 AerixSkinPreview3D(
                     account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp).height(150.dp).width(110.dp)
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp).height(heroH - 40.dp).width(150.dp)
                 )
             }
             Row(
@@ -153,7 +156,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                         )
                     }
                     Box(
-                        Modifier.fillMaxHeight().width(40.dp).clickable(role = Role.Button) { navigate(LauncherSection.INSTANCE_SELECTOR) },
+                        Modifier.fillMaxHeight().width(40.dp).clickable(role = Role.Button) { showPicker = true },
                         contentAlignment = Alignment.Center
                     ) { Chevron(0, Color.White, 18.dp) }
                 }
@@ -212,6 +215,7 @@ private fun tabOn(label: String, section: LauncherSection): Boolean = when (labe
         "RESOURCE PACKS" -> net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK
         else -> net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK
     }
+    "MY MODS" -> section == LauncherSection.MOD_MANAGER
     "MODPACKS" -> section == LauncherSection.MODPACKS
     "REALMS" -> section == LauncherSection.REALMS
     "MULTIPLAYER" -> section == LauncherSection.MULTIPLAYER
@@ -236,6 +240,7 @@ internal fun BlancRail(section: LauncherSection, navigate: (LauncherSection) -> 
         "INSTALLATIONS" to { navigate(LauncherSection.VERSIONS) },
         "SKINS" to { navigate(LauncherSection.WARDROBE) },
         "MODS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) },
+        "MY MODS" to { navigate(LauncherSection.MOD_MANAGER) },
         "RESOURCE PACKS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK) },
         "SHADERS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK) },
         "MODPACKS" to { navigate(LauncherSection.MODPACKS) },
@@ -295,6 +300,7 @@ internal fun BlancTopBar(section: LauncherSection, navigate: (LauncherSection) -
         "INSTALLATIONS" to { navigate(LauncherSection.VERSIONS) },
         "SKINS" to { navigate(LauncherSection.WARDROBE) },
         "MODS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) },
+        "MY MODS" to { navigate(LauncherSection.MOD_MANAGER) },
         "RESOURCE PACKS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK) },
         "SHADERS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK) },
         "MODPACKS" to { navigate(LauncherSection.MODPACKS) },
