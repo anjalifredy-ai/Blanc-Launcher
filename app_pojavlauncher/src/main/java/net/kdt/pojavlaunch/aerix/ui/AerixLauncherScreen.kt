@@ -253,7 +253,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                         }
                     }
 
-                    if (section != LauncherSection.SOCIALS) {
+                    if (section != LauncherSection.SOCIALS && section != LauncherSection.HOME) {
                         net.kdt.pojavlaunch.aerix.ui.screens.BlancTopNav(section, navigate, Modifier.align(Alignment.TopCenter))
                     }
 
