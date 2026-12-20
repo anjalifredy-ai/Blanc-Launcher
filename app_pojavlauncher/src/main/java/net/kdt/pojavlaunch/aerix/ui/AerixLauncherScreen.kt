@@ -181,8 +181,9 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
         Box(modifier = Modifier.fillMaxSize().padding(AerixWindowInsets.padding())) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
               val narrow = maxWidth < 600.dp
-              Row(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF1B1D20), net.kdt.pojavlaunch.aerix.ui.screens.Blanc.ink)))) {
-                // Socials has its own navigation; every other screen gets the Blanc sidebar.
+              Row(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF16181F), androidx.compose.ui.graphics.Color(0xFF16181F))))) {
+                // Socials has its own navigation; every other screen gets the Blanc rail.
+                if (section != LauncherSection.SOCIALS) net.kdt.pojavlaunch.aerix.ui.screens.BlancRail(section, navigate)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -190,7 +191,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                 ) {
                     AnimatedContent(
                         targetState = section,
-                        modifier = Modifier.padding(top = if (section == LauncherSection.HOME || section == LauncherSection.SOCIALS) 0.dp else 92.dp),
+                        modifier = Modifier.padding(top = if (section == LauncherSection.SOCIALS) 0.dp else 64.dp),
                         transitionSpec = { sectionTransition(transitionType, duration, extent) },
                         label = "aerixSection"
                     ) { target ->
@@ -253,8 +254,8 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                         }
                     }
 
-                    if (section != LauncherSection.SOCIALS && section != LauncherSection.HOME) {
-                        net.kdt.pojavlaunch.aerix.ui.screens.BlancTopNav(section, navigate, Modifier.align(Alignment.TopCenter))
+                    if (section != LauncherSection.SOCIALS) {
+                        net.kdt.pojavlaunch.aerix.ui.screens.BlancTopBar(section, navigate, Modifier.align(Alignment.TopCenter))
                     }
 
                     // Login progress bar, the Aerix replacement for the bar drawn under Pojav's AccountSpinner.

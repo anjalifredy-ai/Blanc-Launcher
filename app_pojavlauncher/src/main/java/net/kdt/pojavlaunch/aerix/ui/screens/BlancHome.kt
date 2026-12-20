@@ -100,11 +100,133 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
     val mc = if (selected != null) mcOf(selected.versionId) else ""
     val mcFont = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.minecraft_ten))
 
-    val bg = Color(0xFF16181F)
-    val panel = Color(0xFF1D2029)
-    val edge = Color(0xFF262A36)
-    val accent = Color(0xFF1ED760)
+    val bg = BG
+    val panel = PANEL
+    val edge = EDGE
 
+    fun openKind(kind: net.kdt.pojavlaunch.aerix.bridge.AssetType) {
+        net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = kind
+        AerixDownloadRequest.open(kind, navigate)
+    }
+    Box(Modifier.fillMaxSize().padding(end = 12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // ---- hero ----
+        val heroShape = RoundedCornerShape(14.dp)
+        Box(Modifier.fillMaxWidth().height(170.dp).clip(heroShape).border(BorderStroke(2.dp, edge), heroShape)) {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.blanc_home_bg), contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
+            )
+            val uiPrefs = ctx.getSharedPreferences("blanc_ui", android.content.Context.MODE_PRIVATE)
+            var showPlayer by remember { mutableStateOf(uiPrefs.getBoolean("show_player", true)) }
+            if (showPlayer && account != null) {
+                AerixSkinPreview3D(
+                    account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp).height(150.dp).width(110.dp)
+                )
+            }
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000))
+                    .clickable { showPlayer = !showPlayer; uiPrefs.edit().putBoolean("show_player", showPlayer).apply() }
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) { Text(if (showPlayer) "Hide player" else "Show player", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                val btn = RoundedCornerShape(10.dp)
+                Row(
+                    Modifier.width(280.dp).height(62.dp).clip(btn)
+                        .background(Brush.verticalGradient(listOf(Color(0xFF26E57A), Color(0xFF14B85A))))
+                        .border(BorderStroke(1.dp, Color(0x8890FFB8)), btn)
+                        .clickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            if (selected != null) "LAUNCH " + mc else "CREATE PROFILE", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black,
+                            fontFamily = mcFont, maxLines = 1,
+                            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x88000000), androidx.compose.ui.geometry.Offset(2f, 2f), 2f))
+                        )
+                        Text(
+                            if (selected != null) selected.name + " · " + loaderOf(selected.versionId) else "Tap to set up", color = Color(0xE6FFFFFF),
+                            fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, maxLines = 1
+                        )
+                    }
+                    Box(
+                        Modifier.fillMaxHeight().width(40.dp).clickable(role = Role.Button) { navigate(LauncherSection.INSTANCE_SELECTOR) },
+                        contentAlignment = Alignment.Center
+                    ) { Chevron(0, Color.White, 18.dp) }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (net.kdt.pojavlaunch.aerix.rust.RustEdition.status.isNotEmpty())
+                    Text(net.kdt.pojavlaunch.aerix.rust.RustEdition.status, color = Color.White, fontSize = 10.sp)
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC111318)).border(BorderStroke(1.dp, Color(0xFFCD412B)), RoundedCornerShape(50))
+                        .clickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctx) }.padding(horizontal = 16.dp, vertical = 4.dp)
+                ) { Text("Rust Edition", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+            }
+        }
+
+        // ---- MORE + SERVERS ----
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("MORE", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
+                val tiles = listOf<Triple<String, String, Pair<List<Color>, () -> Unit>>>(
+                    Triple("COSMETICS", "Build your look", listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)) to { navigate(LauncherSection.WARDROBE) }),
+                    Triple("REALMS", "Join anytime", listOf(Color(0xFF2B5BE0), Color(0xFF38D6FF)) to { navigate(LauncherSection.REALMS) }),
+                    Triple("HOSTING", "Your own server", listOf(Color(0xFF4B1FA8), Color(0xFF1ED760)) to { navigate(LauncherSection.HOST) }),
+                    Triple("MULTIPLAYER", "Join with a code", listOf(Color(0xFFE0562B), Color(0xFFF2C14E)) to { navigate(LauncherSection.MULTIPLAYER) }),
+                    Triple("MODS", "Browse and install", listOf(Color(0xFF0F766E), Color(0xFF5EEAD4)) to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) }),
+                    Triple("CLOUD", "Cloud servers", listOf(Color(0xFF334155), Color(0xFF94A3B8)) to { navigate(LauncherSection.CLOUD) })
+                )
+                tiles.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { (t, sub, cg) -> NewsTile(t, sub, cg.first, Modifier.weight(1f), cg.second) }
+                    }
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("SERVERS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                    Text("View servers", color = Color(0xFFB6BBC9), fontSize = 10.sp, modifier = Modifier.clickable { navigate(LauncherSection.SERVERS) })
+                }
+                MyServers(false, navigate)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+    }
+}
+
+
+private val BG = Color(0xFF16181F)
+private val PANEL = Color(0xFF1D2029)
+private val EDGE = Color(0xFF262A36)
+
+private fun tabOn(label: String, section: LauncherSection): Boolean = when (label) {
+    "PLAY" -> section == LauncherSection.HOME
+    "INSTALLATIONS" -> section == LauncherSection.VERSIONS || section == LauncherSection.LIBRARY || section == LauncherSection.INSTANCE_SELECTOR || section == LauncherSection.CREATE_INSTANCE || section == LauncherSection.INSTANCE_EDITOR
+    "SKINS" -> section == LauncherSection.WARDROBE
+    "MODS", "RESOURCE PACKS", "SHADERS" -> section == LauncherSection.DISCOVER && net.kdt.pojavlaunch.aerix.ui.BlancNav.kind == when (label) {
+        "MODS" -> net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD
+        "RESOURCE PACKS" -> net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK
+        else -> net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK
+    }
+    "MODPACKS" -> section == LauncherSection.MODPACKS
+    "REALMS" -> section == LauncherSection.REALMS
+    "MULTIPLAYER" -> section == LauncherSection.MULTIPLAYER
+    "SERVERS" -> section == LauncherSection.SERVERS
+    "HOSTING" -> section == LauncherSection.HOST
+    "CLOUD" -> section == LauncherSection.CLOUD
+    "ABOUT" -> section == LauncherSection.ABOUT
+    else -> false
+}
+
+/** The left icon rail, on every screen. */
+@Composable
+internal fun BlancRail(section: LauncherSection, navigate: (LauncherSection) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bg = BG; val panel = PANEL; val edge = EDGE
     fun openKind(kind: net.kdt.pojavlaunch.aerix.bridge.AssetType) {
         net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = kind
         AerixDownloadRequest.open(kind, navigate)
@@ -125,165 +247,108 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
         "ABOUT" to { navigate(LauncherSection.ABOUT) }
     )
 
-    Row(Modifier.fillMaxSize().background(bg)) {
-        // ---- left rail ----
-        Column(
-            Modifier.width(60.dp).fillMaxHeight().padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Image(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.blanc_logo),
-                contentDescription = "Blanc", modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
-            )
-            Spacer(Modifier.height(8.dp))
-            val rail: List<Triple<Int, Boolean, () -> Unit>> = listOf(
-                Triple(R.drawable.aerix_ic_home_filled, true) { navigate(LauncherSection.HOME) },
-                Triple(R.drawable.aerix_ic_extension_outlined, false) { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) },
-                Triple(R.drawable.aerix_ic_public, false) { navigate(LauncherSection.SERVERS) },
-                Triple(R.drawable.aerix_ic_group_outlined, false) { navigate(LauncherSection.MULTIPLAYER) },
-                Triple(R.drawable.aerix_ic_dashboard_outlined, false) { navigate(LauncherSection.HOST) }
-            )
-            rail.forEach { (icon, on, go) ->
-                Box(
-                    Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(if (on) edge else Color.Transparent).clickable(role = Role.Button) { go() },
-                    contentAlignment = Alignment.Center
-                ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), null, tint = if (on) Color.White else Color(0xFFB6BBC9), modifier = Modifier.size(24.dp)) }
-            }
-            Spacer(Modifier.weight(1f))
+
+    // ---- left rail ----
+    Column(
+        Modifier.width(60.dp).fillMaxHeight().padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.blanc_logo),
+            contentDescription = "Blanc", modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+        )
+        Spacer(Modifier.height(8.dp))
+        val rail: List<Triple<Int, Boolean, () -> Unit>> = listOf(
+            Triple(R.drawable.aerix_ic_home_filled, section == LauncherSection.HOME) { navigate(LauncherSection.HOME) },
+            Triple(R.drawable.aerix_ic_extension_outlined, section == LauncherSection.DISCOVER) { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) },
+            Triple(R.drawable.aerix_ic_public, section == LauncherSection.SERVERS) { navigate(LauncherSection.SERVERS) },
+            Triple(R.drawable.aerix_ic_group_outlined, section == LauncherSection.MULTIPLAYER) { navigate(LauncherSection.MULTIPLAYER) },
+            Triple(R.drawable.aerix_ic_dashboard_outlined, section == LauncherSection.HOST) { navigate(LauncherSection.HOST) }
+        )
+        rail.forEach { (icon, on, go) ->
             Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { navigate(LauncherSection.SETTINGS) },
+                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(if (on) edge else Color.Transparent).clickable(role = Role.Button) { go() },
                 contentAlignment = Alignment.Center
-            ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_settings_filled), null, tint = Color(0xFFB6BBC9), modifier = Modifier.size(24.dp)) }
+            ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), null, tint = if (on) Color.White else Color(0xFFB6BBC9), modifier = Modifier.size(24.dp)) }
         }
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { navigate(LauncherSection.SETTINGS) },
+            contentAlignment = Alignment.Center
+        ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_settings_filled), null, tint = Color(0xFFB6BBC9), modifier = Modifier.size(24.dp)) }
+    }
 
-        Column(Modifier.weight(1f).fillMaxHeight().padding(end = 12.dp, top = 8.dp)) {
-            // ---- top bar: navigation + account ----
-            Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(panel).border(BorderStroke(1.dp, edge), RoundedCornerShape(12.dp))
-                        .then(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())).padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    tabs.forEachIndexed { i, (label, go) ->
-                        val on = i == 0
-                        Text(
-                            label, color = if (on) Color.White else Color(0xFFB6BBC9), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp,
-                            maxLines = 1,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(edge) else Modifier)
-                                .clickable(role = Role.Tab) { go() }.padding(horizontal = 12.dp, vertical = 9.dp)
-                        )
-                    }
-                }
-                // Account: the player on a blue banner.
-                Box(
-                    Modifier.width(190.dp).height(44.dp).clip(RoundedCornerShape(10.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF2E8FE0), Color(0xFF45C0F0))))
-                        .border(BorderStroke(1.dp, Color(0x6693D9FF)), RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) { navigate(LauncherSection.ACCOUNTS) }
-                ) {
-                    AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 40.dp, radius = 8.dp)
-                    Column(Modifier.align(Alignment.CenterStart).padding(start = 50.dp)) {
-                        Text("Playing as", color = Color(0xCCFFFFFF), fontSize = 9.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-                        Text(
-                            (account?.username ?: "ADD ACCOUNT").uppercase(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(panel).border(BorderStroke(1.dp, edge), RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) { navigate(LauncherSection.LOGS) },
-                    contentAlignment = Alignment.Center
-                ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_terminal_outlined), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
-            }
 
-            Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // ---- hero ----
-                val heroShape = RoundedCornerShape(14.dp)
-                Box(Modifier.fillMaxWidth().height(170.dp).clip(heroShape).border(BorderStroke(2.dp, edge), heroShape)) {
-                    Image(
-                        painter = androidx.compose.ui.res.painterResource(R.drawable.blanc_home_bg), contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
-                    )
-                    val uiPrefs = ctx.getSharedPreferences("blanc_ui", android.content.Context.MODE_PRIVATE)
-                    var showPlayer by remember { mutableStateOf(uiPrefs.getBoolean("show_player", true)) }
-                    if (showPlayer && account != null) {
-                        AerixSkinPreview3D(
-                            account = account, interactionEnabled = true, autoRotate = true, autoRotateSpeed = 1.4f, useClientCape = true,
-                            modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp).height(150.dp).width(110.dp)
-                        )
-                    }
-                    Row(
-                        Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000))
-                            .clickable { showPlayer = !showPlayer; uiPrefs.edit().putBoolean("show_player", showPlayer).apply() }
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) { Text(if (showPlayer) "Hide player" else "Show player", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+}
 
-                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val btn = RoundedCornerShape(10.dp)
-                        Row(
-                            Modifier.width(280.dp).height(62.dp).clip(btn)
-                                .background(Brush.verticalGradient(listOf(Color(0xFF26E57A), Color(0xFF14B85A))))
-                                .border(BorderStroke(1.dp, Color(0x8890FFB8)), btn)
-                                .clickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    if (selected != null) "LAUNCH " + mc else "CREATE PROFILE", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black,
-                                    fontFamily = mcFont, maxLines = 1,
-                                    style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x88000000), androidx.compose.ui.geometry.Offset(2f, 2f), 2f))
-                                )
-                                Text(
-                                    if (selected != null) selected.name + " · " + loaderOf(selected.versionId) else "Tap to set up", color = Color(0xE6FFFFFF),
-                                    fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, maxLines = 1
-                                )
-                            }
-                            Box(
-                                Modifier.fillMaxHeight().width(40.dp).clickable(role = Role.Button) { navigate(LauncherSection.INSTANCE_SELECTOR) },
-                                contentAlignment = Alignment.Center
-                            ) { Chevron(0, Color.White, 18.dp) }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        if (net.kdt.pojavlaunch.aerix.rust.RustEdition.status.isNotEmpty())
-                            Text(net.kdt.pojavlaunch.aerix.rust.RustEdition.status, color = Color.White, fontSize = 10.sp)
-                        Box(
-                            Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC111318)).border(BorderStroke(1.dp, Color(0xFFCD412B)), RoundedCornerShape(50))
-                                .clickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctx) }.padding(horizontal = 16.dp, vertical = 4.dp)
-                        ) { Text("Rust Edition", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                    }
-                }
+/** The top bar on every screen: navigation tabs, the account banner and logs. */
+@Composable
+internal fun BlancTopBar(section: LauncherSection, navigate: (LauncherSection) -> Unit, modifier: Modifier = Modifier) {
+    val account = PojavAccountBridge.current
+    val bg = BG; val panel = PANEL; val edge = EDGE
+    fun openKind(kind: net.kdt.pojavlaunch.aerix.bridge.AssetType) {
+        net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = kind
+        AerixDownloadRequest.open(kind, navigate)
+    }
+    val tabs: List<Pair<String, () -> Unit>> = listOf(
+        "PLAY" to { navigate(LauncherSection.HOME) },
+        "INSTALLATIONS" to { navigate(LauncherSection.VERSIONS) },
+        "SKINS" to { navigate(LauncherSection.WARDROBE) },
+        "MODS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) },
+        "RESOURCE PACKS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK) },
+        "SHADERS" to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK) },
+        "MODPACKS" to { navigate(LauncherSection.MODPACKS) },
+        "REALMS" to { navigate(LauncherSection.REALMS) },
+        "MULTIPLAYER" to { navigate(LauncherSection.MULTIPLAYER) },
+        "SERVERS" to { navigate(LauncherSection.SERVERS) },
+        "HOSTING" to { navigate(LauncherSection.HOST) },
+        "CLOUD" to { navigate(LauncherSection.CLOUD) },
+        "ABOUT" to { navigate(LauncherSection.ABOUT) }
+    )
 
-                // ---- MORE + SERVERS ----
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("MORE", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
-                        val tiles = listOf<Triple<String, String, Pair<List<Color>, () -> Unit>>>(
-                            Triple("COSMETICS", "Build your look", listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)) to { navigate(LauncherSection.WARDROBE) }),
-                            Triple("REALMS", "Join anytime", listOf(Color(0xFF2B5BE0), Color(0xFF38D6FF)) to { navigate(LauncherSection.REALMS) }),
-                            Triple("HOSTING", "Your own server", listOf(Color(0xFF4B1FA8), Color(0xFF1ED760)) to { navigate(LauncherSection.HOST) }),
-                            Triple("MULTIPLAYER", "Join with a code", listOf(Color(0xFFE0562B), Color(0xFFF2C14E)) to { navigate(LauncherSection.MULTIPLAYER) }),
-                            Triple("MODS", "Browse and install", listOf(Color(0xFF0F766E), Color(0xFF5EEAD4)) to { openKind(net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD) }),
-                            Triple("CLOUD", "Cloud servers", listOf(Color(0xFF334155), Color(0xFF94A3B8)) to { navigate(LauncherSection.CLOUD) })
-                        )
-                        tiles.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                pair.forEach { (t, sub, cg) -> NewsTile(t, sub, cg.first, Modifier.weight(1f), cg.second) }
-                            }
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("SERVERS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-                            Text("View servers", color = Color(0xFFB6BBC9), fontSize = 10.sp, modifier = Modifier.clickable { navigate(LauncherSection.SERVERS) })
-                        }
-                        MyServers(false, navigate)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
+
+    Box(modifier.fillMaxWidth().padding(end = 12.dp, top = 8.dp)) {
+    // ---- top bar: navigation + account ----
+    Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).background(panel).border(BorderStroke(1.dp, edge), RoundedCornerShape(12.dp))
+                .then(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { i, (label, go) ->
+                val on = tabOn(label, section)
+                Text(
+                    label, color = if (on) Color.White else Color(0xFFB6BBC9), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(edge) else Modifier)
+                        .clickable(role = Role.Tab) { go() }.padding(horizontal = 12.dp, vertical = 9.dp)
+                )
             }
         }
+        // Account: the player on a blue banner.
+        Box(
+            Modifier.width(190.dp).height(44.dp).clip(RoundedCornerShape(10.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF2E8FE0), Color(0xFF45C0F0))))
+                .border(BorderStroke(1.dp, Color(0x6693D9FF)), RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button) { navigate(LauncherSection.ACCOUNTS) }
+        ) {
+            AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 40.dp, radius = 8.dp)
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 50.dp)) {
+                Text("Playing as", color = Color(0xCCFFFFFF), fontSize = 9.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+                Text(
+                    (account?.username ?: "ADD ACCOUNT").uppercase(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(panel).border(BorderStroke(1.dp, edge), RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button) { navigate(LauncherSection.LOGS) },
+            contentAlignment = Alignment.Center
+        ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_terminal_outlined), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+    }
+
+
     }
 }
 
