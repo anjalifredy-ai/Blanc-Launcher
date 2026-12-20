@@ -373,7 +373,7 @@ fun CreateInstanceScreen(activity: FragmentActivity, onClose: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            items(rows, key = { it }) { id ->
+                            androidx.compose.foundation.lazy.grid.items(rows, key = { it }) { id ->
                                 BannerVersionCard(
                                     versionId = id,
                                     selected = id == selectedVersion,
