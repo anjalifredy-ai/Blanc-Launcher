@@ -364,20 +364,20 @@ fun CreateInstanceScreen(activity: FragmentActivity, onClose: () -> Unit) {
                             )
                         }
                     } else {
-                        LazyColumn(
+                        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
                             contentPadding = PaddingValues(vertical = 2.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(rows, key = { it }) { id ->
-                                VersionRow(
+                                BannerVersionCard(
                                     versionId = id,
-                                    label = if (tabType == AerixVersionType.INSTALLED) id
-                                    else stringResource(R.string.aerix_create_loader_version, "Minecraft", id),
                                     selected = id == selectedVersion,
-                                    accent = accent,
+                                    loaderLabel = loader.name.lowercase().replaceFirstChar { it.uppercase() },
                                     onClick = { selectedVersion = id }
                                 )
                             }

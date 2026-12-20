@@ -217,3 +217,45 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
         )
     }
 }
+
+
+/** A version as a banner card, the way OneClient shows them: artwork, big version name, loader chip. */
+@Composable
+internal fun BannerVersionCard(versionId: String, selected: Boolean, loaderLabel: String, onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    val bannerId = remember(versionId) {
+        val r = ctx.resources
+        val mc = Regex("""\d+(\.\d+)+""").find(versionId)?.value ?: versionId
+        val under = mc.replace('.', '_')
+        val parts = mc.split('.')
+        val majorMinor = if (parts.size >= 2) parts[0] + "_" + parts[1] else under
+        var id = r.getIdentifier("banner_$under", "drawable", ctx.packageName)
+        if (id == 0) id = r.getIdentifier("banner_$majorMinor", "drawable", ctx.packageName)
+        if (id == 0) id = r.getIdentifier("banner_default", "drawable", ctx.packageName)
+        id
+    }
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier.fillMaxWidth().height(120.dp).clip(shape).background(PANEL2)
+            .border(BorderStroke(if (selected) 2.dp else 1.dp, if (selected) GREEN else EDGE2), shape)
+            .clickable(onClick = onClick)
+    ) {
+        if (bannerId != 0) Image(
+            painter = painterResource(bannerId), contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize()
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x33000000), Color(0xCC0B0D14)))))
+        Text(
+            loaderLabel, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0xAA1D2029)).padding(horizontal = 10.dp, vertical = 3.dp)
+        )
+        if (selected) Text(
+            "SELECTED", color = Color(0xFF04210F), fontSize = 9.sp, fontWeight = FontWeight.Black,
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(GREEN).padding(horizontal = 10.dp, vertical = 3.dp)
+        )
+        Text(
+            "Version $versionId", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+        )
+    }
+}
