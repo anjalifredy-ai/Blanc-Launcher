@@ -24,7 +24,7 @@ public final class BotManager implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerTickEvents.END_SERVER_TICK.register(this::onTick);
-        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> {
+        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> { try {
             if (sender instanceof BotPlayer) return;
             String text = message.signedContent();
             String topic = BotChat.topic(text);
@@ -40,7 +40,7 @@ public final class BotManager implements ModInitializer {
             for (ServerPlayer p : sender.level().getServer().getPlayerList().getPlayers())
                 if (p != sender && text.toLowerCase().contains(p.getGameProfile().name().toLowerCase()) && !(p instanceof BotPlayer && p == target)) victim = p;
             target.onChat(sender, topic, victim);
-        });
+        } catch (Throwable t) { } });
     }
 
     private static List<BotPlayer> bots(MinecraftServer server) {

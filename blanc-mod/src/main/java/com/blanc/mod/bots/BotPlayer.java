@@ -93,27 +93,33 @@ public final class BotPlayer extends ServerPlayer {
 
     @Override
     public void tick() {
-        flushSpeech();
-        think();
-        super.tick();
-        this.doTick();
-        fake.drain();
+        try { flushSpeech(); } catch (Throwable t) { fails++; }
+        try { think(); } catch (Throwable t) { fails++; }
+        try { super.tick(); } catch (Throwable t) { fails++; }
+        try { this.doTick(); } catch (Throwable t) { fails++; }
+        try { fake.drain(); } catch (Throwable t) { fails++; }
+        if (fails > 200 && !this.isRemoved()) {
+            // Too many errors: drop this bot quietly so the game never goes down with it.
+            fails = 0;
+            try { this.level().getServer().getPlayerList().remove(this); } catch (Throwable t) { }
+        }
     }
+    private int fails;
 
     @Override
     public boolean hurtServer(ServerLevel world, DamageSource source, float amount) {
         boolean r = super.hurtServer(world, source, amount);
-        if (r) {
+        if (r) try {
             hitsTaken++; moodDecay = 400;
             if (age - wasHurtTick > 100 && rnd.nextInt(3) == 0) { wasHurtTick = age; say(hitsTaken >= 4 && rnd.nextBoolean() ? "angry" : "hurt"); }
-        }
+        } catch (Throwable t) { }
         return r;
     }
 
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        say("death");
+        try { say("death"); } catch (Throwable t) { }
         mode = Mode.FOLLOW;
         duelTarget = null;
     }
