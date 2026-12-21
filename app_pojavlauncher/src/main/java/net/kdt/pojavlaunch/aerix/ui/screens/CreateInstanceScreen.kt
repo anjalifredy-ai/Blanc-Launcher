@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -373,7 +374,7 @@ fun CreateInstanceScreen(activity: FragmentActivity, onClose: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            androidx.compose.foundation.lazy.grid.items(rows, key = { it }) { id ->
+                            gridItems(rows, key = { it }) { id ->
                                 BannerVersionCard(
                                     versionId = id,
                                     selected = id == selectedVersion,
