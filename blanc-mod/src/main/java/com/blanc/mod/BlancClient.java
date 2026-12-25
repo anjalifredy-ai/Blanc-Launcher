@@ -15,14 +15,13 @@ import net.minecraft.network.chat.Component;
 
 public final class BlancClient implements ClientModInitializer {
     /** A small button with a pixel "two players" icon. */
-    private static final class IconButton extends Button {
+    private static final class IconButton extends Button.Plain {
         IconButton(int x, int y, net.minecraft.client.gui.screens.Screen screen) {
             super(x, y, 20, 20, Component.literal("Blanc Multiplayer"), b -> Minecraft.getInstance().setScreen(new BlancScreen(screen)), DEFAULT_NARRATION);
         }
 
         @Override
-        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
-            super.renderWidget(g, mx, my, pt);
+        protected void renderContents(GuiGraphics g, int mx, int my, float pt) {
             int x = getX(), y = getY();
             int on = BlancHost.hosting() ? 0xFF55FF55 : 0xFFFFFFFF;
             // back player
