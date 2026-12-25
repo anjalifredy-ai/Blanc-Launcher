@@ -11,6 +11,7 @@ loom { accessWidenerPath = file('src/main/resources/blanc.accesswidener') }
 repositories { mavenCentral() }
 
 configurations { kwikLib }
+configurations.implementation.extendsFrom configurations.kwikLib
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -19,7 +20,6 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     // Pure-Java QUIC client for the e4mc relay (LGPL-3.0). Bundled into the mod jar, with its own dependencies.
     kwikLib 'tech.kwik:kwik:0.10'
-    implementation configurations.kwikLib
 }
 
 afterEvaluate {
