@@ -3,7 +3,7 @@
   "id": "blanc",
   "version": "${version}",
   "name": "Blanc Client",
-  "description": "Join Blanc Realms with a name.blanc address, right from Minecraft.",
+  "description": "Blanc Multiplayer: host your world and join friends with a 5-letter room code, right from Minecraft.",
   "authors": ["Blanc"],
   "accessWidener": "blanc.accesswidener",
   "environment": "*",
