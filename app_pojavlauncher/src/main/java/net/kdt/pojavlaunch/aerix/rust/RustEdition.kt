@@ -84,28 +84,28 @@ object RustEdition {
         val sub = when (type) {
             net.kdt.pojavlaunch.aerix.bridge.AssetType.RESOURCE_PACK -> "resourcepacks"
             net.kdt.pojavlaunch.aerix.bridge.AssetType.SHADER_PACK -> {
-                if (!file.fileName.endsWith(".hshader")) { toast(app, "Rust me sirf .hshader shaders chalte hain (Modrinth/OptiFine shaders nahi). Rust ke andar Mods > Shaders se lo."); return }
+                if (!file.fileName.endsWith(".hshader")) { toast(app, "Rust Edition only runs .hshader shaders (not Modrinth/OptiFine shaders). Get them inside Rust under Mods > Shaders."); return }
                 "shaderpacks"
             }
             net.kdt.pojavlaunch.aerix.bridge.AssetType.MOD -> {
                 if (file.fileName.endsWith(".hmod")) "horizon-mods"
                 else if (file.fileName.endsWith(".hnmod")) "horizon-mods"
-                else { toast(app, "Java .jar mod Rust me nahi chalta. Rust ke andar apna mod browser hai jo Java mod ka data port karta hai."); return }
+                else { toast(app, "Java .jar mods do not run in Rust Edition. Rust has its own mod browser that ports Java mod data."); return }
             }
-            else -> { toast(app, "Ye type Rust Edition ke liye nahi hai"); return }
+            else -> { toast(app, "This type is not supported in Rust Edition"); return }
         }
         val url = file.url
         if (url == null || !url.startsWith("https://cdn.modrinth.com/") && !url.startsWith("https://edge.forgecdn.net/") && !url.startsWith("https://mediafilez.forgecdn.net/")) {
-            toast(app, "Download address safe nahi hai"); return
+            toast(app, "The download address is not safe"); return
         }
-        toast(app, "Rust ke liye download ho raha hai: ${file.fileName}")
+        toast(app, "Downloading for Rust Edition: ${file.fileName}")
         Thread({
             try {
                 val dir = File(gameFolder(app), sub).apply { mkdirs() }
                 val out = File(dir, file.fileName.replace(Regex("[^A-Za-z0-9._ -]"), "_"))
                 val con = open(url)
                 con.inputStream.use { i -> out.outputStream().use { o -> i.copyTo(o) } }
-                toast(app, "Rust Edition me install ho gaya: ${out.name}")
+                toast(app, "Installed into Rust Edition: ${out.name}")
             } catch (e: Exception) {
                 toast(app, "Download fail: ${e.message}")
             }

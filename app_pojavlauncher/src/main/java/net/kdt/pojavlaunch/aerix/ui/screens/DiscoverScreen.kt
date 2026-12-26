@@ -1189,8 +1189,8 @@ private fun AssetDetailContent(
     targetChoice?.let { file ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { targetChoice = null },
-            title = { Text("Kiske liye download karna hai?") },
-            text = { Text("Java instance me ya Rust Edition me install karein?") },
+            title = { Text("Download for which edition?") },
+            text = { Text("Install into a Java instance or into Rust Edition?") },
             confirmButton = {
                 TextButton(onClick = { targetChoice = null; net.kdt.pojavlaunch.aerix.rust.RustEdition.installAsset(context, project.type, file) }) { Text("Rust Edition") }
             },

@@ -244,7 +244,7 @@ private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, acc
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("AI Bots", color = accent, fontWeight = FontWeight.Bold)
-        Text("Dost nahi hain? Bots tumhari world me aa kar khelenge, PvP karenge aur baat karenge.", color = AerixSurface.textSecondary)
+        Text("No friends online? Bots will join your world, play, fight and chat with you.", color = AerixSurface.textSecondary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { count = (count - 1).coerceAtLeast(0); save() }) { Text("-") }
             Text("Bots: $count", color = AerixSurface.textPrimary, modifier = Modifier.padding(top = 12.dp))
@@ -280,7 +280,7 @@ private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, acc
         var micState by remember { mutableStateOf("") }
         Button(onClick = {
             val act = ctx as? android.app.Activity
-            if (act == null) micState = "Mic yahan nahi khul paya."
+            if (act == null) micState = "Could not open the microphone here."
             else net.kdt.pojavlaunch.aerix.bots.BotVoice.listen(act, { said ->
                 onResumeGame()
                 Handler(Looper.getMainLooper()).postDelayed({
@@ -304,13 +304,13 @@ private fun BotsSection(gameDir: File?, mcVersion: String?, loader: String?, acc
                             c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
                             if (tmp.length() > 1024) { jar.delete(); tmp.renameTo(jar) } else tmp.delete()
                         }
-                        if (jar.length() > 1024) "Bot mod ready. World restart karo." else "Bot mod download nahi hua."
+                        if (jar.length() > 1024) "Bot mod ready. Restart your world." else "Bot mod download failed."
                     }.getOrElse { "Bot mod download fail: ${it.message}" }
                 }
             }
         }
-        if (count > 0 && !supported) Text("Abhi bots sirf Fabric 1.21.11 instance me chalte hain (baaki versions aane wale hain). Ye instance: ${mcVersion ?: "?"} ${loader ?: "vanilla"}.", color = AerixSurface.textSecondary)
+        if (count > 0 && !supported) Text("Bots currently work only on Fabric 1.21.11 instances (more versions are coming). This instance: ${mcVersion ?: "?"} ${loader ?: "vanilla"}.", color = AerixSurface.textSecondary)
         if (modState.isNotEmpty()) Text(modState, color = AerixSurface.textSecondary)
-        Text(if (count == 0) "Bots band hain." else "World me $count bot(s) aayenge jab tum world khologe.", color = AerixSurface.textSecondary)
+        Text(if (count == 0) "Bots are off." else "$count bot(s) will join when you open the world.", color = AerixSurface.textSecondary)
     }
 }

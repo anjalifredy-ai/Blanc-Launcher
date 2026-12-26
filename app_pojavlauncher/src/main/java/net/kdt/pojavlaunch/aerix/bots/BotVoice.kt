@@ -113,10 +113,10 @@ object BotVoice {
 
     /** One spoken sentence from the player, sent to the game as a chat message. */
     fun listen(activity: Activity, onText: (String) -> Unit, onState: (String) -> Unit) {
-        if (!SpeechRecognizer.isRecognitionAvailable(activity)) { onState("Is phone me voice recognition nahi hai."); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(activity)) { onState("Voice recognition is not available on this phone."); return }
         if (activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 4711)
-            onState("Mic ki permission do, phir dobara dabao.")
+            onState("Allow microphone permission, then press again.")
             return
         }
         recognizer?.destroy()
@@ -125,10 +125,10 @@ object BotVoice {
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                if (text.isNotBlank()) { onState("Suna: $text"); onText(text) } else onState("Kuch suna nahi.")
+                if (text.isNotBlank()) { onState("Heard: $text"); onText(text) } else onState("Heard nothing.")
                 r.destroy()
             }
-            override fun onError(error: Int) { onState("Suna nahi, dobara try karo."); r.destroy() }
+            override fun onError(error: Int) { onState("Could not hear you, please try again."); r.destroy() }
             override fun onReadyForSpeech(params: Bundle?) { onState("Bolo...") }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}

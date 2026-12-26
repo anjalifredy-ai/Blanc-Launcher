@@ -176,7 +176,7 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
         }
         if (items.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("Kuch installed nahi hai. BROWSE se install karo.", color = Color(0xFF8FA0B8), fontSize = 13.sp)
+                Text("Nothing installed yet. Install something from BROWSE.", color = Color(0xFF8FA0B8), fontSize = 13.sp)
             }
         } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { it.file.absolutePath }) { m ->
@@ -195,7 +195,7 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
                         Text(if (m.enabled) "Enabled" else "Disabled", color = Color(0xFFB6BBC9), fontSize = 10.sp)
                         Switch(checked = m.enabled, onCheckedChange = {
                             val target = if (m.enabled) File(m.file.parentFile, m.file.name + ".disabled") else File(m.file.parentFile, m.file.name.removeSuffix(".disabled"))
-                            if (!m.file.renameTo(target)) Toast.makeText(ctx, "Change nahi ho paya", Toast.LENGTH_SHORT).show()
+                            if (!m.file.renameTo(target)) Toast.makeText(ctx, "Could not change it", Toast.LENGTH_SHORT).show()
                             refresh++
                         })
                     }
@@ -211,7 +211,7 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
         AlertDialog(
             onDismissRequest = { askDelete = null },
             title = { Text("Delete?") },
-            text = { Text(m.title + " ko delete karein?") },
+            text = { Text("Delete " + m.title + "?") },
             confirmButton = { TextButton(onClick = { m.file.delete(); askDelete = null; refresh++ }) { Text("Delete") } },
             dismissButton = { TextButton(onClick = { askDelete = null }) { Text("Cancel") } }
         )
