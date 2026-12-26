@@ -49,6 +49,7 @@ public final class BlancHost {
             if (!server.isPublished()) {
                 if (!server.publishServer(server.getDefaultGameType(), false, port)) throw new IllegalStateException("could not open the world to the network");
             }
+            writePortFile(port);
             tunnel = new Tunnel(port, LOG, BlancHost::onDomain);
             tunnel.start();
             beat = new Thread(BlancHost::heartbeat, "blanc-room-heartbeat");
@@ -65,11 +66,24 @@ public final class BlancHost {
 
     public static synchronized void stop() {
         if (tunnel != null) tunnel.stop();
+        clearPortFile();
         tunnel = null;
         if (beat != null) beat.interrupt();
         beat = null;
         state = State.OFF;
         address = "";
+    }
+
+    /** Tells the Blanc launcher a world is open, so it can keep it online after the player leaves. */
+    private static void writePortFile(int port) {
+        try {
+            Path cfg = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+            Files.writeString(cfg.resolve("blanc_lan_port.txt"), String.valueOf(port), StandardCharsets.UTF_8);
+        } catch (Exception ignored) { }
+    }
+
+    private static void clearPortFile() {
+        try { Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("blanc_lan_port.txt")); } catch (Exception ignored) { }
     }
 
     private static void onDomain(String domain) {

@@ -74,8 +74,37 @@ object LanHandoff {
                 save.copyRecursively(dest, overwrite = true)
                 HostClient.startNow(c, sv.id)
                 say("World server started. Friends can keep joining the same address.")
+                keepRoomCode(c, sv.id, File(dest, "blanc_room.json"))
             }.onFailure { say("Could not keep the world online: ${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}") }
         }, "Blanc-Lan-Handoff").start()
+    }
+
+    private val roomCode = Regex("\"code\"\\s*:\\s*\"([A-Z0-9]{5})\"")
+    private val roomToken = Regex("\"token\"\\s*:\\s*\"([^\"]+)\"")
+
+    /**
+     * The in-game mod gives every world a 5-letter room code. While the hosted server runs, keep that code
+     * pointing at the server's newest tunnel address, so friends can still type the same code after the player left.
+     */
+    private fun keepRoomCode(c: Context, id: String, file: File) {
+        val text = runCatching { file.readText() }.getOrNull() ?: return
+        val code = roomCode.find(text)?.groupValues?.get(1) ?: return
+        val token = roomToken.find(text)?.groupValues?.get(1) ?: return
+        Thread({
+            var last = ""
+            var sinceBeat = 0
+            while (prefs(c).getString("hsId", null) == id) {
+                runCatching {
+                    val raw = HostClient.consoleTail(c, id, 64 * 1024)
+                    val addr = net.kdt.pojavlaunch.aerix.worldshare.BlancTunnelInstaller.address(raw)
+                    if (addr != null && (addr != last || sinceBeat >= 20)) {
+                        if (net.kdt.pojavlaunch.aerix.cloud.BlancCloud.publishWith(code, token, addr) != null) { last = addr; sinceBeat = 0 }
+                    }
+                }
+                sinceBeat++
+                Thread.sleep(3000)
+            }
+        }, "Blanc-Room-Keeper").apply { isDaemon = true }.start()
     }
 
     /** Called right before the game starts: take the world back from the hosted server. */

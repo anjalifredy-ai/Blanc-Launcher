@@ -38,6 +38,10 @@ object BlancCloud {
     fun publish(c: Context, name: String, address: String): String? =
         rpc("blanc_publish", JSONObject().put("p_name", slug(name)).put("p_token", token(c)).put("p_address", address))
 
+    /** Same as [publish] but with an explicit token (a room code made by the in-game mod owns its own token). */
+    fun publishWith(name: String, token: String, address: String): String? =
+        rpc("blanc_publish", JSONObject().put("p_name", slug(name)).put("p_token", token).put("p_address", address))
+
     /** The realm's latest address, or null if the name is unknown or we are offline. */
     fun resolve(name: String): String? = rpc("blanc_resolve", JSONObject().put("p_name", slug(name)))
 
