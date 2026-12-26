@@ -145,6 +145,37 @@ fun HostScreen(activity: FragmentActivity) {
                 }
                 Switch(lanOn, { net.kdt.pojavlaunch.aerix.hosting.LanTunnelWatcher.setEnabled(ctx, it) })
             }
+            // Remote panel: manage these servers from the Blanc website.
+            var remoteOn by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.hosting.RemotePanel.enabled(ctx)) }
+            var remoteLink by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.hosting.RemotePanel.link(ctx)) }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x334C7DFF)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("WEBSITE PANEL", color = Color(0xFF8FB0FF), fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black)
+                        Text("Create and control servers from blancstudios.vercel.app", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Switch(remoteOn, { remoteOn = it; net.kdt.pojavlaunch.aerix.hosting.RemotePanel.setEnabled(ctx, it) })
+                }
+                if (remoteOn) {
+                    Text(remoteLink, color = Blanc.dim, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BlancButton("Copy panel link", true) {
+                            runCatching {
+                                (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                                    .setPrimaryClip(android.content.ClipData.newPlainText("Blanc panel link", remoteLink))
+                            }
+                            Toast.makeText(ctx, "Link copied. Keep it private: it controls your servers.", Toast.LENGTH_LONG).show()
+                        }
+                        BlancButton("New link", false) {
+                            net.kdt.pojavlaunch.aerix.hosting.RemotePanel.resetKey(ctx)
+                            remoteLink = net.kdt.pojavlaunch.aerix.hosting.RemotePanel.link(ctx)
+                        }
+                    }
+                }
+            }
             if (servers.isEmpty()) {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Blanc.hero).clickable { creating = true }.padding(22.dp),
