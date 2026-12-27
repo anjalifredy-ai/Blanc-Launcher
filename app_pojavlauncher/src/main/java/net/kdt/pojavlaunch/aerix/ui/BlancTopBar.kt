@@ -97,7 +97,7 @@ fun BlancTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(34.dp).clip(CircleShape).clickable(role = Role.Button) { onNavigate(LauncherSection.HOME) }
+                modifier = Modifier.size(34.dp).clip(CircleShape).pressClickable(role = Role.Button) { onNavigate(LauncherSection.HOME) }
                     .semantics { contentDescription = "Blanc Home" },
                 contentAlignment = Alignment.Center
             ) {
@@ -137,7 +137,7 @@ fun BlancTopBar(
                     .size(32.dp)
                     .clip(CircleShape)
                     .border(BorderStroke(if (accountSelected) 2.dp else 1.dp, if (accountSelected) accent else AerixSurface.borderSoft), CircleShape)
-                    .clickable(role = Role.Button) { onNavigate(LauncherSection.ACCOUNTS) }
+                    .pressClickable(role = Role.Button) { onNavigate(LauncherSection.ACCOUNTS) }
                     .semantics { contentDescription = account?.username ?: "Accounts" },
                 contentAlignment = Alignment.Center
             ) {
@@ -157,7 +157,7 @@ private fun TopTab(label: String, icon: Int, selected: Boolean, accent: Color, g
             .size(width = 40.dp, height = 34.dp)
             .clip(CircleShape)
             .background(bg)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .pressClickable(role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
@@ -173,7 +173,7 @@ private fun IconAction(icon: Int, label: String, selected: Boolean, accent: Colo
             .size(34.dp)
             .clip(CircleShape)
             .background(if (selected) accent.copy(alpha = 0.20f) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressClickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {

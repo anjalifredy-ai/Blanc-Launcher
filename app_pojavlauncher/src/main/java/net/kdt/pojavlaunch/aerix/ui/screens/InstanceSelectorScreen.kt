@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -133,7 +134,7 @@ private fun InstanceSelectorRow(
         ) {
             AerixImageWell(instance.icon, R.drawable.aerix_ic_videogame_asset_outlined, 38.dp, radius = AerixRadii.tiny)
             Spacer(Modifier.width(AerixSpacing.sm))
-            Column(Modifier.weight(1f).clickable(onClick = onSelect).padding(vertical = AerixSpacing.xs)) {
+            Column(Modifier.weight(1f).pressClickable(onClick = onSelect).padding(vertical = AerixSpacing.xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(instance.name, color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold,
                         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -143,7 +144,7 @@ private fun InstanceSelectorRow(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text("EDIT", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.clickable(onClick = onEdit).padding(8.dp))
+                modifier = Modifier.pressClickable(onClick = onEdit).padding(8.dp))
         }
     }
 }

@@ -118,7 +118,7 @@ fun BlancSideBar(
                         .then(if (on) Modifier.shadow(14.dp, CircleShape, ambientColor = Blanc.violet, spotColor = Blanc.violet) else Modifier)
                         .clip(CircleShape)
                         .then(if (on) Modifier.background(Blanc.hero).border(BorderStroke(1.dp, Color(0x66FFFFFF)), CircleShape) else Modifier.background(Color(0x0DFFFFFF)))
-                        .clickable(role = Role.Tab) { e.go(onNavigate) }
+                        .pressClickable(role = Role.Tab) { e.go(onNavigate) }
                         .semantics { contentDescription = e.label },
                     contentAlignment = Alignment.Center
                 ) {

@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -197,7 +198,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                             val addr = "$vpn:${mp.lanPort}"
                             Text("Give this address to friends on your ZeroTier network. They paste it in JOIN A WORLD.", color = Blanc.dim, fontSize = 11.sp)
                             Text(addr, color = Blanc.ivory, fontSize = 18.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.clickable {
+                                modifier = Modifier.pressClickable {
                                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     cb.setPrimaryClip(ClipData.newPlainText("Address", addr)); toast("Address copied")
                                 })
@@ -208,7 +209,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                     Card(Modifier.fillMaxWidth(), "PUBLIC ADDRESS (e4mc)") {
                         Text("Works from anywhere, no VPN. Friends paste this in JOIN A WORLD. It changes every time you host.", color = Blanc.dim, fontSize = 11.sp)
                         Text(addr, color = Blanc.ivory, fontSize = 18.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.pressClickable {
                                 val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cb.setPrimaryClip(ClipData.newPlainText("Address", addr)); toast("Address copied")
                             })
@@ -228,7 +229,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                                 val on = inst == selected
                                 Text(
                                     inst.name, color = if (on) Color.White else Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.clip(CircleShape).background(if (on) Blanc.violet else Blanc.cardHi).clickable { PojavInstanceBridge.select(inst) }.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    modifier = Modifier.clip(CircleShape).background(if (on) Blanc.violet else Blanc.cardHi).pressClickable { PojavInstanceBridge.select(inst) }.padding(horizontal = 14.dp, vertical = 8.dp)
                                 )
                             }
                         }
@@ -250,7 +251,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                             Text("RECENT WORLDS", color = Blanc.dim, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
                             recent.forEach { c ->
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).clickable { join(c) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).pressClickable { join(c) }.padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Box(Modifier.size(30.dp).clip(CircleShape).background(Blanc.hero), contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 11.sp) }
@@ -293,7 +294,7 @@ internal fun Pill(text: String, primary: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(46.dp).clip(shape)
             .then(if (primary) Modifier.background(Blanc.hero) else Modifier.background(Color(0x1FFFFFFF)))
-            .clickable(onClick = onClick),
+            .pressClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text(text, color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black) }
 }
@@ -306,9 +307,9 @@ internal fun LiveCodeCard(mp: MpState, onStop: () -> Unit, onCopy: () -> Unit) {
         Text(mp.code, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("COPY", color = Color(0xFF2A1670), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.clip(CircleShape).background(Color.White).clickable(onClick = onCopy).padding(horizontal = 22.dp, vertical = 11.dp))
+                modifier = Modifier.clip(CircleShape).background(Color.White).pressClickable(onClick = onCopy).padding(horizontal = 22.dp, vertical = 11.dp))
             Text("STOP", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.clip(CircleShape).background(Color(0x33FFFFFF)).clickable(onClick = onStop).padding(horizontal = 22.dp, vertical = 11.dp))
+                modifier = Modifier.clip(CircleShape).background(Color(0x33FFFFFF)).pressClickable(onClick = onStop).padding(horizontal = 22.dp, vertical = 11.dp))
         }
     }
 }

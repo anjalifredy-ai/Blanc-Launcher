@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -94,14 +95,14 @@ fun HostScreen(activity: FragmentActivity) {
                     Text("Your servers", color = Blanc.ivory, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 }
                 Row(
-                    Modifier.height(42.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).clickable { hostingWorld = true }.padding(horizontal = 16.dp),
+                    Modifier.height(42.dp).clip(RoundedCornerShape(50)).background(Color(0x33FFFFFF)).pressClickable { hostingWorld = true }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("HOST A WORLD", color = Color.White, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.width(8.dp))
                 Row(
-                    Modifier.height(42.dp).clip(RoundedCornerShape(50)).background(Blanc.hero).clickable { creating = true }.padding(horizontal = 16.dp),
+                    Modifier.height(42.dp).clip(RoundedCornerShape(50)).background(Blanc.hero).pressClickable { creating = true }.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(painterResource(R.drawable.aerix_ic_add), null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -124,7 +125,7 @@ fun HostScreen(activity: FragmentActivity) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
-                    Modifier.weight(1f).clickable(enabled = lanAddr.isNotEmpty()) {
+                    Modifier.weight(1f).pressClickable(enabled = lanAddr.isNotEmpty()) {
                         runCatching {
                             (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
                                 .setPrimaryClip(android.content.ClipData.newPlainText("Blanc world address", lanAddr))
@@ -178,7 +179,7 @@ fun HostScreen(activity: FragmentActivity) {
             }
             if (servers.isEmpty()) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Blanc.hero).clickable { creating = true }.padding(22.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Blanc.hero).pressClickable { creating = true }.padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("No servers yet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
@@ -260,7 +261,7 @@ private fun StatusChip(text: String, color: Color) {
 @Composable
 private fun ServerRow(server: HostedServer, status: HostStatus?, logoRevision: Int, onClick: () -> Unit) {
     val (label, color) = stateLabel(server, status)
-    Surface(shape = RoundedCornerShape(22.dp), color = Blanc.card, border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.45f)), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Surface(shape = RoundedCornerShape(22.dp), color = Blanc.card, border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.45f)), modifier = Modifier.fillMaxWidth().pressClickable(onClick = onClick)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LogoImage(server.id, logoRevision, 52)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -331,7 +332,7 @@ private fun CreateServerDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerSt
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(eula, { eula = it })
-                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.clickable { eula = !eula })
+                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.pressClickable { eula = !eula })
                 }
                 if (software.needsInstaller) {
                     Text("${software.displayName} runs an installer first. That takes a few minutes.", fontSize = 11.sp, color = AerixSurface.textMuted)
@@ -442,7 +443,7 @@ private fun HostDetail(initial: HostedServer, globalStatus: HostStatus, logoRevi
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).clickable(onClick = onBack),
+                    Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF)).pressClickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) { Icon(painterResource(R.drawable.aerix_ic_close), "Back", tint = Blanc.ivory, modifier = Modifier.size(18.dp)) }
                 LogoImage(server.id, logoRevision, 44)
@@ -872,7 +873,7 @@ private fun FilesTab(server: HostedServer, modifier: Modifier) {
                     items(entries, key = { it.name }) { e ->
                         val path = ServerFiles.join(dir, e.name)
                         Row(
-                            Modifier.fillMaxWidth().clickable {
+                            Modifier.fillMaxWidth().pressClickable {
                                 when {
                                     e.directory -> dir = path
                                     ServerFiles.isEditable(e.name, e.size) -> scope.launch {
@@ -1208,7 +1209,7 @@ private fun BlancButton(text: String, primary: Boolean, enabled: Boolean = true,
         Modifier.height(44.dp).clip(shape)
             .background(if (primary) (if (enabled) Color.White else Color(0x55FFFFFF)) else Color(0x1FFFFFFF))
             .border(androidx.compose.foundation.BorderStroke(1.dp, if (primary) Color.Transparent else Color(0x33FFFFFF)), shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .pressClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -1229,7 +1230,7 @@ private fun BlancTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Un
         labels.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).height(34.dp).clip(shape).then(if (on) Modifier.background(Blanc.hero) else Modifier).clickable { onSelect(i) },
+                Modifier.weight(1f).height(34.dp).clip(shape).then(if (on) Modifier.background(Blanc.hero) else Modifier).pressClickable { onSelect(i) },
                 contentAlignment = Alignment.Center
             ) { Text(label, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium, maxLines = 1) }
         }
@@ -1326,7 +1327,7 @@ private fun HostWorldDialog(store: net.kdt.pojavlaunch.aerix.hosting.ServerStore
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(eula, { eula = it })
-                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.clickable { eula = !eula })
+                    Text("I accept the Minecraft EULA (aka.ms/MinecraftEULA)", fontSize = 12.sp, modifier = Modifier.pressClickable { eula = !eula })
                 }
                 if (instances.isEmpty()) {
                     Text("No instances found. Create an instance and open a world once first.", color = Color(0xFFFF6B6B), fontSize = 12.sp)

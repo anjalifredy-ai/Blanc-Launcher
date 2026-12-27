@@ -23,6 +23,7 @@
 
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -421,7 +422,7 @@ fun CreateInstanceScreen(activity: FragmentActivity, onClose: () -> Unit) {
                                 image = icon?.asImageBitmap(),
                                 fallback = R.drawable.aerix_loader_vanilla,
                                 size = 42.dp,
-                                modifier = Modifier.clickable(role = Role.Button) {
+                                modifier = Modifier.pressClickable(role = Role.Button) {
                                     AerixIconCropper.start(activity) { icon = it }
                                 }
                             )
@@ -598,7 +599,7 @@ fun CreateInstanceScreen(activity: FragmentActivity, onClose: () -> Unit) {
                                                         if (isSelected) accent.copy(alpha = 0.16f)
                                                         else Color.Transparent
                                                     )
-                                                    .clickable { loaderBuild = build }
+                                                    .pressClickable { loaderBuild = build }
                                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)

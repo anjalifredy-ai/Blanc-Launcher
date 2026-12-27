@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -130,18 +131,29 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
             }
             Row(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0x99000000))
-                    .clickable { showPlayer = !showPlayer; uiPrefs.edit().putBoolean("show_player", showPlayer).apply() }
+                    .pressClickable { showPlayer = !showPlayer; uiPrefs.edit().putBoolean("show_player", showPlayer).apply() }
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) { Text(if (showPlayer) "Hide player" else "Show player", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
 
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 val btn = RoundedCornerShape(10.dp)
+                val breathe = androidx.compose.animation.core.rememberInfiniteTransition(label = "playGlow")
+                val glow by breathe.animateFloat(
+                    initialValue = 4f, targetValue = 18f,
+                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                        androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                        androidx.compose.animation.core.RepeatMode.Reverse
+                    ),
+                    label = "glow"
+                )
                 Row(
-                    Modifier.width(280.dp).height(62.dp).clip(btn)
+                    Modifier.width(280.dp).height(62.dp)
+                        .shadow(glow.dp, btn, ambientColor = Color(0xFF26E57A), spotColor = Color(0xFF26E57A))
+                        .clip(btn)
                         .background(Brush.verticalGradient(listOf(Color(0xFF26E57A), Color(0xFF14B85A))))
                         .border(BorderStroke(1.dp, Color(0x8890FFB8)), btn)
-                        .clickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
+                        .pressClickable(role = Role.Button) { if (selected != null) play() else navigate(LauncherSection.CREATE_INSTANCE) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -156,7 +168,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                         )
                     }
                     Box(
-                        Modifier.fillMaxHeight().width(40.dp).clickable(role = Role.Button) { showPicker = true },
+                        Modifier.fillMaxHeight().width(40.dp).pressClickable(role = Role.Button) { showPicker = true },
                         contentAlignment = Alignment.Center
                     ) { Chevron(0, Color.White, 18.dp) }
                 }
@@ -165,7 +177,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
                     Text(net.kdt.pojavlaunch.aerix.rust.RustEdition.status, color = Color.White, fontSize = 10.sp)
                 Box(
                     Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC111318)).border(BorderStroke(1.dp, Color(0xFFCD412B)), RoundedCornerShape(50))
-                        .clickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctx) }.padding(horizontal = 16.dp, vertical = 4.dp)
+                        .pressClickable { net.kdt.pojavlaunch.aerix.rust.RustEdition.open(ctx) }.padding(horizontal = 16.dp, vertical = 4.dp)
                 ) { Text("Rust Edition", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
@@ -191,7 +203,7 @@ fun BlancHome(activity: FragmentActivity, navigate: (LauncherSection) -> Unit, e
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("SERVERS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-                    Text("View servers", color = Color(0xFFB6BBC9), fontSize = 10.sp, modifier = Modifier.clickable { navigate(LauncherSection.SERVERS) })
+                    Text("View servers", color = Color(0xFFB6BBC9), fontSize = 10.sp, modifier = Modifier.pressClickable { navigate(LauncherSection.SERVERS) })
                 }
                 MyServers(false, navigate)
             }
@@ -272,13 +284,13 @@ internal fun BlancRail(section: LauncherSection, navigate: (LauncherSection) -> 
         )
         rail.forEach { (icon, on, go) ->
             Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(if (on) edge else Color.Transparent).clickable(role = Role.Button) { go() },
+                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(if (on) edge else Color.Transparent).pressClickable(role = Role.Button) { go() },
                 contentAlignment = Alignment.Center
             ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), null, tint = if (on) Color.White else Color(0xFFB6BBC9), modifier = Modifier.size(24.dp)) }
         }
         Spacer(Modifier.weight(1f))
         Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { navigate(LauncherSection.SETTINGS) },
+            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).pressClickable(role = Role.Button) { navigate(LauncherSection.SETTINGS) },
             contentAlignment = Alignment.Center
         ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_settings_filled), null, tint = Color(0xFFB6BBC9), modifier = Modifier.size(24.dp)) }
     }
@@ -327,7 +339,7 @@ internal fun BlancTopBar(section: LauncherSection, navigate: (LauncherSection) -
                     label, color = if (on) Color.White else Color(0xFFB6BBC9), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp,
                     maxLines = 1,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(edge) else Modifier)
-                        .clickable(role = Role.Tab) { go() }.padding(horizontal = 12.dp, vertical = 9.dp)
+                        .pressClickable(role = Role.Tab) { go() }.padding(horizontal = 12.dp, vertical = 9.dp)
                 )
             }
         }
@@ -336,7 +348,7 @@ internal fun BlancTopBar(section: LauncherSection, navigate: (LauncherSection) -
             Modifier.width(190.dp).height(44.dp).clip(RoundedCornerShape(10.dp))
                 .background(Brush.horizontalGradient(listOf(Color(0xFF2E8FE0), Color(0xFF45C0F0))))
                 .border(BorderStroke(1.dp, Color(0x6693D9FF)), RoundedCornerShape(10.dp))
-                .clickable(role = Role.Button) { navigate(LauncherSection.ACCOUNTS) }
+                .pressClickable(role = Role.Button) { navigate(LauncherSection.ACCOUNTS) }
         ) {
             AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 40.dp, radius = 8.dp)
             Column(Modifier.align(Alignment.CenterStart).padding(start = 50.dp)) {
@@ -349,7 +361,7 @@ internal fun BlancTopBar(section: LauncherSection, navigate: (LauncherSection) -
         }
         Box(
             Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(panel).border(BorderStroke(1.dp, edge), RoundedCornerShape(10.dp))
-                .clickable(role = Role.Button) { navigate(LauncherSection.LOGS) },
+                .pressClickable(role = Role.Button) { navigate(LauncherSection.LOGS) },
             contentAlignment = Alignment.Center
         ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.aerix_ic_terminal_outlined), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
     }
@@ -434,14 +446,14 @@ private fun Hero(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
-                Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button) { if (selected != null) onPlay() else onCreate() },
+                Modifier.weight(1f).fillMaxHeight().pressClickable(role = Role.Button) { if (selected != null) onPlay() else onCreate() },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
             ) {
                 Text(if (selected != null) "LAUNCH GAME" else "CREATE INSTANCE", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 if (selected != null) Text(mcOf(selected.versionId) + " - " + loaderOf(selected.versionId), color = Color(0xDDFFFFFF), fontSize = 10.sp, maxLines = 1)
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0x44FFFFFF)))
-            Box(Modifier.width(44.dp).fillMaxHeight().clickable(role = Role.Button, onClick = onVersions), contentAlignment = Alignment.Center) {
+            Box(Modifier.width(44.dp).fillMaxHeight().pressClickable(role = Role.Button, onClick = onVersions), contentAlignment = Alignment.Center) {
                 Chevron(0, Color.White, 20.dp)
             }
         }
@@ -457,7 +469,7 @@ private fun ProfileSlots(instances: List<net.kdt.pojavlaunch.aerix.bridge.AerixI
             val sh = RoundedCornerShape(14.dp)
             Row(
                 Modifier.weight(1f).fillMaxHeight().clip(sh).background(if (on) Blanc.cardHi else Blanc.card)
-                    .border(BorderStroke(1.dp, if (on) Blanc.violet else Blanc.line), sh).clickable { onPick(inst) }.padding(horizontal = 10.dp),
+                    .border(BorderStroke(1.dp, if (on) Blanc.violet else Blanc.line), sh).pressClickable { onPick(inst) }.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(inst.name, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -466,7 +478,7 @@ private fun ProfileSlots(instances: List<net.kdt.pojavlaunch.aerix.bridge.AerixI
         repeat(3 - shown.size) {
             val sh = RoundedCornerShape(14.dp)
             Row(
-                Modifier.weight(1f).fillMaxHeight().clip(sh).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), sh).clickable(onClick = onAdd),
+                Modifier.weight(1f).fillMaxHeight().clip(sh).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), sh).pressClickable(onClick = onAdd),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
             ) { Text("+  Add a Profile", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         }
@@ -514,7 +526,7 @@ private fun ColumnScope.MyServers(wide: Boolean, navigate: (LauncherSection) -> 
         if (saved.isEmpty()) {
             Box(
                 Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), RoundedCornerShape(14.dp))
-                    .clickable { navigate(LauncherSection.SERVERS) },
+                    .pressClickable { navigate(LauncherSection.SERVERS) },
                 contentAlignment = Alignment.Center
             ) { Text("+  Add your first server", color = Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         } else {
@@ -551,7 +563,7 @@ private fun PromoCard(title: String, sub: String, action: String, colors: List<C
         }
         Text(
             action, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)).pressClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }
 }
@@ -562,7 +574,7 @@ private class LiveServer(val online: Int?, val icon: androidx.compose.ui.graphic
 private fun ServerRow(s: PopularServer, modifier: Modifier, live: LiveServer? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        modifier.fillMaxWidth().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape).pressClickable(onClick = onClick).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(s.colors)), contentAlignment = Alignment.Center) {
@@ -595,7 +607,7 @@ private fun InfoCard(modifier: Modifier = Modifier, fill: Boolean = false, onCli
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.fillMaxWidth().then(if (fill) Modifier.fillMaxHeight() else Modifier).clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.pressClickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center
     ) { content() }
@@ -624,7 +636,7 @@ private fun Feature(title: String, subtitle: String, icon: Int, modifier: Modifi
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.fillMaxHeight().clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp),
+            .pressClickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Icon(painterResource(icon), null, tint = Blanc.violet, modifier = Modifier.size(20.dp))
@@ -663,7 +675,7 @@ private fun NewsTile(title: String, sub: String, colors: List<Color>, modifier: 
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier.fillMaxHeight().clip(shape).background(Brush.linearGradient(colors)).border(BorderStroke(1.dp, Color(0x44FFFFFF)), shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressClickable(role = Role.Button, onClick = onClick)
     ) {
         CubeArt(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f))
         Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
@@ -760,7 +772,7 @@ private fun RefHero(
                 val pill = RoundedCornerShape(12.dp)
                 Column(
                     Modifier.height(46.dp).widthIn(min = 170.dp).clip(pill).background(Color(0xFF6BD13A))
-                        .clickable(role = Role.Button) { if (selected != null) onPlay() else onCreate() }.padding(horizontal = 18.dp),
+                        .pressClickable(role = Role.Button) { if (selected != null) onPlay() else onCreate() }.padding(horizontal = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                 ) {
                     Text(if (selected != null) "LAUNCH " + mc else "CREATE PROFILE", color = Color(0xFF0B1A05), fontSize = 14.sp, fontWeight = FontWeight.Black)
@@ -768,7 +780,7 @@ private fun RefHero(
                 }
                 Box(
                     Modifier.size(46.dp).clip(pill).background(Color(0x33FFFFFF)).border(BorderStroke(1.dp, Color(0x44FFFFFF)), pill)
-                        .clickable(role = Role.Button, onClick = onVersions),
+                        .pressClickable(role = Role.Button, onClick = onVersions),
                     contentAlignment = Alignment.Center
                 ) { Chevron(0, Color.White, 20.dp) }
             }
@@ -803,13 +815,13 @@ private fun RefProfile(
                 .border(BorderStroke(1.dp, Color(0x884CAF50)), pill).padding(horizontal = 18.dp, vertical = 5.dp)
         )
         Box(
-            Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0xFF3F9B3F)).clickable(role = Role.Button, onClick = onManage),
+            Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0xFF3F9B3F)).pressClickable(role = Role.Button, onClick = onManage),
             contentAlignment = Alignment.Center
         ) { Text("Manage Account", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(6.dp))
         Box(
             Modifier.fillMaxWidth().height(34.dp).clip(pill).background(Color(0x22FFFFFF)).border(BorderStroke(1.dp, Blanc.line), pill)
-                .clickable(role = Role.Button, onClick = onFriends),
+                .pressClickable(role = Role.Button, onClick = onFriends),
             contentAlignment = Alignment.Center
         ) { Text("Your Friends", color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
     }
@@ -883,7 +895,7 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
             // Account
             val accShape = RoundedCornerShape(24.dp)
             Row(
-                Modifier.align(Alignment.CenterStart).clip(accShape).clickable { onNavigate(LauncherSection.ACCOUNTS) }.padding(start = 2.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
+                Modifier.align(Alignment.CenterStart).clip(accShape).pressClickable { onNavigate(LauncherSection.ACCOUNTS) }.padding(start = 2.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AerixImageWell(image = account?.face, fallback = R.drawable.aerix_head_steve, size = 44.dp, radius = 22.dp)
@@ -903,7 +915,7 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
                     Column(
                         Modifier.height(50.dp).clip(sh).background(if (on) Color(0x77FFFFFF) else Color(0x44FFFFFF))
                             .border(BorderStroke(1.dp, Color(0x55FFFFFF)), sh)
-                            .clickable(role = Role.Tab) { firstOf(g) }.padding(horizontal = if (on) 12.dp else 11.dp),
+                            .pressClickable(role = Role.Tab) { firstOf(g) }.padding(horizontal = if (on) 12.dp else 11.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -923,7 +935,7 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
                     val sh = RoundedCornerShape(10.dp)
                     Box(
                         Modifier.size(46.dp).clip(sh).background(Color(0x44FFFFFF)).border(BorderStroke(1.dp, Color(0x55FFFFFF)), sh)
-                            .clickable(role = Role.Button) { onNavigate(target) },
+                            .pressClickable(role = Role.Button) { onNavigate(target) },
                         contentAlignment = Alignment.Center
                     ) {
                         androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), null, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -944,7 +956,7 @@ internal fun BlancTopNav(section: LauncherSection, onNavigate: (LauncherSection)
                     Text(
                         sub.label, color = Color.White, fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium,
                         modifier = Modifier.clip(RoundedCornerShape(9.dp)).then(if (on) Modifier.background(Color(0x44000000)) else Modifier)
-                            .clickable(role = Role.Tab) { sub.go(onNavigate) }.padding(horizontal = 12.dp, vertical = 5.dp)
+                            .pressClickable(role = Role.Tab) { sub.go(onNavigate) }.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
             }

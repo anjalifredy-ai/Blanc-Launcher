@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -79,7 +80,7 @@ fun InstancePickerDialog(onDismiss: () -> Unit, navigate: (LauncherSection) -> U
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) Color(0xFF173626) else PANEL2)
                             .border(BorderStroke(1.dp, if (on) GREEN else EDGE2), RoundedCornerShape(12.dp))
-                            .clickable { PojavInstanceBridge.select(inst); onDismiss() }.padding(10.dp),
+                            .pressClickable { PojavInstanceBridge.select(inst); onDismiss() }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(EDGE2), contentAlignment = Alignment.Center) {
@@ -96,12 +97,12 @@ fun InstancePickerDialog(onDismiss: () -> Unit, navigate: (LauncherSection) -> U
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(Color(0xFF26E57A), Color(0xFF14B85A))))
-                        .clickable { onDismiss(); navigate(LauncherSection.CREATE_INSTANCE) },
+                        .pressClickable { onDismiss(); navigate(LauncherSection.CREATE_INSTANCE) },
                     contentAlignment = Alignment.Center
                 ) { Text("CREATE NEW", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black) }
                 Box(
                     Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(EDGE2)
-                        .clickable { onDismiss(); navigate(LauncherSection.LIBRARY) },
+                        .pressClickable { onDismiss(); navigate(LauncherSection.LIBRARY) },
                     contentAlignment = Alignment.Center
                 ) { Text("MANAGE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black) }
             }
@@ -156,7 +157,7 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
             }
             Box(
                 Modifier.height(40.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(listOf(Color(0xFF26E57A), Color(0xFF14B85A))))
-                    .clickable {
+                    .pressClickable {
                         val kind = when (tab) { 0 -> AssetType.MOD; 1 -> AssetType.RESOURCE_PACK; else -> AssetType.SHADER_PACK }
                         net.kdt.pojavlaunch.aerix.ui.BlancNav.kind = kind
                         AerixDownloadRequest.open(kind, navigate)
@@ -170,7 +171,7 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
                     label, color = if (tab == i) Color.White else Color(0xFFB6BBC9), fontSize = 11.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(if (tab == i) Color(0xFF173626) else PANEL2)
                         .border(BorderStroke(1.dp, if (tab == i) GREEN else EDGE2), RoundedCornerShape(50))
-                        .clickable { tab = i }.padding(horizontal = 14.dp, vertical = 7.dp)
+                        .pressClickable { tab = i }.padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
         }
@@ -200,7 +201,7 @@ fun ModManagerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> 
                         })
                     }
                     Box(
-                        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A1D22)).clickable { askDelete = m },
+                        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A1D22)).pressClickable { askDelete = m },
                         contentAlignment = Alignment.Center
                     ) { Icon(painterResource(R.drawable.aerix_ic_delete_outlined), null, tint = Color(0xFFFF6B6B), modifier = Modifier.size(20.dp)) }
                 }
@@ -238,7 +239,7 @@ internal fun BannerVersionCard(versionId: String, selected: Boolean, loaderLabel
     Box(
         Modifier.fillMaxWidth().height(120.dp).clip(shape).background(PANEL2)
             .border(BorderStroke(if (selected) 2.dp else 1.dp, if (selected) GREEN else EDGE2), shape)
-            .clickable(onClick = onClick)
+            .pressClickable(onClick = onClick)
     ) {
         if (bannerId != 0) Image(
             painter = painterResource(bannerId), contentDescription = null,

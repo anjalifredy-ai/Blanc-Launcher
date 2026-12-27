@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -228,11 +229,11 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                 Card(Modifier.fillMaxWidth(), rn.uppercase()) {
                     val shown = if (on) live else last.ifBlank { null }
                     Text("${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(rn)}.blanc", color = Color(0xFFB7A9FF), fontSize = 15.sp, fontWeight = FontWeight.Black,
-                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", "${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(rn)}.blanc")); toast("Copied") })
+                        modifier = Modifier.pressClickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", "${net.kdt.pojavlaunch.aerix.cloud.BlancCloud.slug(rn)}.blanc")); toast("Copied") })
                     Text("Stable name. Friends can always join with this while the realm is live.", color = Blanc.dim, fontSize = 11.sp)
                     if (shown != null) {
                         Text(shown, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", shown)); toast("Copied") })
+                            modifier = Modifier.pressClickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", shown)); toast("Copied") })
                         Text(if (on) "Live now. Friends paste this in JOIN A REALM." else "Last address. It changes each time you start the realm.", color = if (on) Color(0xFF6FE3C8) else Blanc.dim, fontSize = 11.sp)
                         Pill("COPY ADDRESS", false) {
                             (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Realm", shown)); toast("Copied")
@@ -272,9 +273,9 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     val lan = remember(st) { localIp() }
                     val vpn = remember(st) { vpnIp() }
                     if (mine && st != HostStatus.OFF && vpn != null) Text("Friends network (ZeroTier): $vpn:$fp  (tap to copy)", color = Color(0xFF6FE3C8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$vpn:$fp")); toast("Copied $vpn:$fp") })
+                        modifier = Modifier.pressClickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$vpn:$fp")); toast("Copied $vpn:$fp") })
                     if (mine && st != HostStatus.OFF && lan != null) Text("Same Wi-Fi or hotspot: $lan:$fp  (tap to copy)", color = Blanc.rose, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$lan:$fp")); toast("Copied $lan:$fp") })
+                        modifier = Modifier.pressClickable { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Address", "$lan:$fp")); toast("Copied $lan:$fp") })
                     if (addr != null) {
                         Text(addr, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Pill("COPY ADDRESS", false) {
@@ -298,7 +299,7 @@ fun RealmsScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit
                     placeholder = { Text("xyz.e4mc.link or myrealm-1A4S6.blanc") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
                 Pill("JOIN REALM", true) { join(address) }
                 joined.forEach { a ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).clickable { join(a) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).pressClickable { join(a) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Blanc.hero), contentAlignment = Alignment.Center) { Text("▶", color = Color.White, fontSize = 11.sp) }
                         Spacer(Modifier.width(10.dp))
                         Text(a, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

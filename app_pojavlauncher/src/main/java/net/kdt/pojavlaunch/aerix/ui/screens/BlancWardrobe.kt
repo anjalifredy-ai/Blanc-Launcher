@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -347,7 +348,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 label, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Black else FontWeight.Medium,
                                 modifier = Modifier.clip(CircleShape)
                                     .then(if (on) Modifier.background(Blanc.hero) else Modifier.background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), CircleShape))
-                                    .clickable { tab = i }.padding(horizontal = 18.dp, vertical = 9.dp)
+                                    .pressClickable { tab = i }.padding(horizontal = 18.dp, vertical = 9.dp)
                             )
                         }
                     }
@@ -364,7 +365,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 Column(
                                     Modifier.height(168.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
                                         .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
-                                        .clickable { featured = name }.padding(8.dp),
+                                        .pressClickable { featured = name }.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -388,7 +389,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 Column(
                                     Modifier.height(190.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
                                         .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
-                                        .clickable { capeSel = spec.id }.padding(8.dp),
+                                        .pressClickable { capeSel = spec.id }.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Image(img, null, Modifier.weight(1f).fillMaxWidth(), contentScale = ContentScale.Fit,
@@ -411,7 +412,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 Column(
                                     Modifier.height(120.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
                                         .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
-                                        .clickable { emoteSel = e.id }.padding(8.dp),
+                                        .pressClickable { emoteSel = e.id }.padding(8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(if (e.premium) "ANIMATED" else "BASIC", color = if (e.premium) Color(0xFFF2C14E) else Blanc.dim, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Black)
@@ -424,9 +425,9 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         3 -> {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("More skins", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(Blanc.cardHi).clickable { offset = (offset + 48) % LIBRARY_SIZE }.padding(horizontal = 14.dp, vertical = 7.dp))
+                                    modifier = Modifier.clip(CircleShape).background(Blanc.cardHi).pressClickable { offset = (offset + 48) % LIBRARY_SIZE }.padding(horizontal = 14.dp, vertical = 7.dp))
                                 Text("Random", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(Blanc.cardHi).clickable { offset = (0 until LIBRARY_SIZE).random() }.padding(horizontal = 14.dp, vertical = 7.dp))
+                                    modifier = Modifier.clip(CircleShape).background(Blanc.cardHi).pressClickable { offset = (0 until LIBRARY_SIZE).random() }.padding(horizontal = 14.dp, vertical = 7.dp))
                             }
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive(92.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -440,7 +441,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                     Box(
                                         Modifier.height(128.dp).clip(shape).background(if (on) Blanc.cardHi else Blanc.card)
                                             .border(BorderStroke(if (on) 1.5.dp else 1.dp, if (on) Blanc.violet else Blanc.line), shape)
-                                            .clickable { selected = n }.padding(8.dp),
+                                            .pressClickable { selected = n }.padding(8.dp),
                                         contentAlignment = Alignment.Center
                                     ) { Image(preview, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                                 }
@@ -459,7 +460,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                         Box(
                                             Modifier.size(34.dp).clip(CircleShape).background(Color(c))
                                                 .border(BorderStroke(if (i == cur) 2.5.dp else 1.dp, if (i == cur) Blanc.violet else Blanc.line), CircleShape)
-                                                .clickable { when (r) { 0 -> cTone = i; 1 -> cHair = i; 2 -> cEyes = i; 3 -> cShirt = i; 4 -> cPants = i; 5 -> cShoes = i; else -> cAccent = i } }
+                                                .pressClickable { when (r) { 0 -> cTone = i; 1 -> cHair = i; 2 -> cEyes = i; 3 -> cShirt = i; 4 -> cPants = i; 5 -> cShoes = i; else -> cAccent = i } }
                                         )
                                     }
                                 }
@@ -469,7 +470,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                             Image(prev, null, Modifier.height(170.dp).fillMaxWidth(), contentScale = ContentScale.Fit)
                             Text(
                                 if (busy) "..." else "EQUIP THIS LOOK", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) {
+                                modifier = Modifier.clip(CircleShape).background(Blanc.hero).pressClickable(enabled = !busy) {
                                     equipBitmap("blanc-custom-$cTone-$cHair-$cEyes-$cShirt-$cPants-$cShoes-$cAccent", "My look", custom)
                                 }.padding(horizontal = 28.dp, vertical = 12.dp)
                             )
@@ -483,7 +484,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                                 val shape = RoundedCornerShape(16.dp)
                                 Column(
                                     Modifier.height(140.dp).clip(shape).background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), shape)
-                                        .clickable {
+                                        .pressClickable {
                                             val acc = account
                                             if (acc == null) toast("Add an account first")
                                             else PojavAccountBridge.equipSkinPreset(context, acc, preset) { ok -> toast(if (ok) "Skin equipped" else "Could not equip skin") }
@@ -500,9 +501,9 @@ fun BlancWardrobe(activity: FragmentActivity) {
                             OutlinedTextField(lookup, { lookup = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Player name") })
                             Text(
                                 if (busy) "Working..." else "GET SKIN", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                                modifier = Modifier.clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy && lookup.isNotBlank()) {
+                                modifier = Modifier.clip(CircleShape).background(Blanc.hero).pressClickable(enabled = !busy && lookup.isNotBlank()) {
                                     val acc = account
-                                    if (acc == null) { toast("Add an account first"); return@clickable }
+                                    if (acc == null) { toast("Add an account first"); return@pressClickable }
                                     val name = lookup.trim()
                                     busy = true
                                     PojavAccountBridge.equipOnlineSkin(
@@ -555,7 +556,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                             listOf("Wide" to false, "Slim" to true).forEach { (label, value) ->
                                 Text(
                                     label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(if (slim == value) Blanc.violet else Blanc.cardHi).clickable {
+                                    modifier = Modifier.clip(CircleShape).background(if (slim == value) Blanc.violet else Blanc.cardHi).pressClickable {
                                         slim = value
                                         account?.let { PojavAccountBridge.setSlimModel(context, it, value) }
                                     }.padding(horizontal = 14.dp, vertical = 6.dp)
@@ -564,7 +565,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                         }
                         Text(
                             if (busy) "..." else "EQUIP", color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
-                            modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Blanc.hero).clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); 2 -> equipEmote(emoteSel); else -> equipGenerated(selected) } }
+                            modifier = Modifier.fillMaxWidth().clip(CircleShape).background(Blanc.hero).pressClickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); 2 -> equipEmote(emoteSel); else -> equipGenerated(selected) } }
                                 .padding(vertical = 12.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
@@ -575,7 +576,7 @@ fun BlancWardrobe(activity: FragmentActivity) {
                 Text(
                     if (busy) "..." else when (tab) { 0 -> "EQUIP $featured"; 1 -> "EQUIP CAPE"; 2 -> "ADD TO WHEEL"; else -> "EQUIP #$selected" }, color = Color.White, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).clip(CircleShape).background(Blanc.hero)
-                        .clickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); 2 -> equipEmote(emoteSel); else -> equipGenerated(selected) } }.padding(horizontal = 28.dp, vertical = 12.dp)
+                        .pressClickable(enabled = !busy) { when (tab) { 0 -> equipFeatured(featured); 1 -> equipCape(capeSel); 2 -> equipEmote(emoteSel); else -> equipGenerated(selected) } }.padding(horizontal = 28.dp, vertical = 12.dp)
                 )
             }
         }

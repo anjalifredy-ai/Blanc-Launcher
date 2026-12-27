@@ -25,6 +25,7 @@
 
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -811,7 +812,7 @@ private fun CompactHomeDashboard(
 private fun AerixAccountHomeCard(accent: Color, onClick: () -> Unit) {
     val signedIn = net.kdt.pojavlaunch.aerix.social.SocialBackend.signedIn
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().pressClickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(AerixRadii.card),
         color = AerixSurface.panelRaised,
         border = BorderStroke(AerixSpacing.hairline, accent.copy(alpha = 0.5f))
@@ -1060,7 +1061,7 @@ private fun RecentWorldsPanel(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable(onClick = actions.library)
+                        .pressClickable(onClick = actions.library)
                         .padding(horizontal = AerixSpacing.sm, vertical = AerixSpacing.xs)
                 )
             }
@@ -1090,7 +1091,7 @@ private fun RecentWorldRow(instance: AerixInstance, isSelected: Boolean, accent:
             .fillMaxWidth()
             .clip(shape)
             .background(if (isSelected) accent.copy(alpha = 0.14f) else AerixSurface.panelRaised.copy(alpha = 0.17f))
-            .clickable(role = Role.Button) { actions.select(instance) }
+            .pressClickable(role = Role.Button) { actions.select(instance) }
             .padding(horizontal = AerixSpacing.sm, vertical = AerixSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AerixSpacing.smPlus)
@@ -1160,7 +1161,7 @@ private fun HomeToolAction(label: String, iconRes: Int, accent: Color, onClick: 
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(AerixRadii.control))
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = AerixSpacing.xs, vertical = AerixSpacing.smCompact),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AerixSpacing.smPlus)
@@ -1199,7 +1200,7 @@ private fun SameVersionNudgeStrip(
         border = BorderStroke(AerixSpacing.hairline, accent.copy(alpha = 0.48f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpenSocials)
+            .pressClickable(role = Role.Button, onClick = onOpenSocials)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AerixSpacing.md, vertical = AerixSpacing.xsPlus),
@@ -1268,7 +1269,7 @@ private fun AerixUiStyleSwitch(modifier: Modifier = Modifier) {
                     .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
                     .background(accent.copy(alpha = 0.28f * pillAlpha))
-                    .clickable { AerixPreferences.saveUiStyle(style) }
+                    .pressClickable { AerixPreferences.saveUiStyle(style) }
                     .padding(vertical = 7.dp),
                 color = if (active) AerixSurface.textPrimary else AerixSurface.textSecondary,
                 fontSize = 11.sp,

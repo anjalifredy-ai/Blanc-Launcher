@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import androidx.compose.foundation.layout.PaddingValues
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -96,7 +97,7 @@ fun BlancVersions(activity: FragmentActivity, navigate: (LauncherSection) -> Uni
                                 fontWeight = if (on) FontWeight.Black else FontWeight.Medium, maxLines = 1,
                                 modifier = Modifier.clip(CircleShape)
                                     .then(if (on) Modifier.background(Blanc.hero) else Modifier.background(Blanc.card).border(BorderStroke(1.dp, Blanc.line), CircleShape))
-                                    .clickable {
+                                    .pressClickable {
                                         when (i) {
                                             3 -> navigate(LauncherSection.CREATE_INSTANCE)
                                             4 -> navigate(LauncherSection.LIBRARY)
@@ -142,7 +143,7 @@ fun BlancVersions(activity: FragmentActivity, navigate: (LauncherSection) -> Uni
                                 Row(
                                     Modifier.height(36.dp).clip(pill)
                                         .then(if (have) Modifier.background(Color(0x334CAF50)) else Modifier.background(Blanc.hero))
-                                        .clickable(enabled = !installing) {
+                                        .pressClickable(enabled = !installing) {
                                             if (have) {
                                                 navigate(LauncherSection.LIBRARY)
                                             } else {
