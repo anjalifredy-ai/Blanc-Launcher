@@ -354,6 +354,10 @@ object PojavCreateInstanceBridge {
                 }
             }
         }
+        // VoxelPort (India relay) for the 26.x versions it supports. A failed download never blocks the install.
+        if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
+            runCatching { net.kdt.pojavlaunch.aerix.worldshare.VoxelPortTunnel.install(instance.gameDirectory, gameVersion) }
+        }
         if (instance != null) {
             if (icon != null) {
                 instance.encodeNewIcon(icon)

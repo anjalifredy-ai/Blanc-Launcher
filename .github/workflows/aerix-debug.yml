@@ -169,6 +169,10 @@ jobs:
             app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/aerix/worldshare/WorldSharePolicy.java \
             tests/WorldSharePolicySmokeTest.java
           java -cp "$RUNNER_TEMP/aerix-worldshare-test" WorldSharePolicySmokeTest
+          javac -d "$RUNNER_TEMP/aerix-worldshare-test" \
+            app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/aerix/worldshare/VoxelPortPolicy.java \
+            tests/VoxelPortPolicySmokeTest.java
+          java -cp "$RUNNER_TEMP/aerix-worldshare-test" VoxelPortPolicySmokeTest
           mkdir -p "$RUNNER_TEMP/aerix-memory-test"
           javac -d "$RUNNER_TEMP/aerix-memory-test" \
             app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/ControlKeycodes.java \

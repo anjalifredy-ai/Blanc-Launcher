@@ -144,6 +144,16 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                 }.getOrNull()
             }
             if (note != null) toast(note)
+            // Existing 26.x Fabric instances get the VoxelPort mod here; new ones get it at creation.
+            val added = withContext(Dispatchers.IO) {
+                runCatching {
+                    val inst = net.kdt.pojavlaunch.instances.Instances.loadSelectedInstance()
+                    val id = inst?.versionId.orEmpty()
+                    inst != null && id.startsWith("fabric-loader-") &&
+                        net.kdt.pojavlaunch.aerix.worldshare.VoxelPortTunnel.install(inst.gameDirectory, id.substringAfterLast('-'))
+                }.getOrDefault(false)
+            }
+            if (added) toast("VoxelPort installed")
             PojavLaunchBridge.play(activity)
         }
     }
@@ -208,6 +218,7 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
                         }
                     }
                 }
+                VoxelPortCard()
                 ZeroTierCard(::toast)
                 val hostCard: @Composable (Modifier) -> Unit = { mod ->
                     Card(mod, "HOST A WORLD") {
