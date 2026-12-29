@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
+import androidx.compose.animation.core.animateFloat
 import net.kdt.pojavlaunch.aerix.ui.pressClickable
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.BorderStroke
