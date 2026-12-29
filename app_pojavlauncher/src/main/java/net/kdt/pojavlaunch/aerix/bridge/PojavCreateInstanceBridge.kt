@@ -341,23 +341,7 @@ object PojavCreateInstanceBridge {
                 created
             }
         }
-        if (instance != null && loader == AerixLoader.FABRIC && gameVersion == BLANC_MOD_MC) installBlancMod(instance.gameDirectory)
-        // Lithium, FerriteCore and ModernFix: more FPS and less memory use, no GPU requirements.
-        if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
-            runCatching { net.kdt.pojavlaunch.aerix.worldshare.PerfModsInstaller.install(instance.gameDirectory, gameVersion) }
-        }
-        // World sharing (e4mc) rides along too, so "Open to LAN" gives an internet address straight away.
-        if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
-            runCatching {
-                kotlinx.coroutines.runBlocking {
-                    net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", gameVersion, instance.gameDirectory)
-                }
-            }
-        }
-        // VoxelPort (India relay) for the 26.x versions it supports. A failed download never blocks the install.
-        if (instance != null && loader == AerixLoader.FABRIC && gameVersion != null) {
-            runCatching { net.kdt.pojavlaunch.aerix.worldshare.VoxelPortTunnel.install(instance.gameDirectory, gameVersion) }
-        }
+        // No mods are installed automatically: My Mods stays empty until the user adds something.
         if (instance != null) {
             if (icon != null) {
                 instance.encodeNewIcon(icon)

@@ -96,16 +96,7 @@ internal fun readE4(file: File): String? {
 }
 
 /** Makes sure the selected Fabric instance has e4mc world sharing. Returns a short note when it just installed it. */
-internal suspend fun ensureE4all(): String? = withContext(Dispatchers.IO) {
-    runCatching {
-        val inst = net.kdt.pojavlaunch.instances.Instances.loadSelectedInstance()
-        val id = inst?.versionId.orEmpty()
-        if (inst != null && id.startsWith("fabric-loader-") && !net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installedIn(inst.gameDirectory)) {
-            net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", id.substringAfterLast('-'), inst.gameDirectory)
-            "e4mc installed"
-        } else null
-    }.getOrNull()
-}
+internal suspend fun ensureE4all(): String? = null
 
 @Composable
 fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) -> Unit) {
@@ -133,28 +124,6 @@ fun MultiplayerScreen(activity: FragmentActivity, navigate: (LauncherSection) ->
         val log = File(Tools.DIR_GAME_HOME, "latestlog.txt").absolutePath
         send(Intent(context, MultiplayerService::class.java).setAction(MultiplayerService.ACTION_HOST).putExtra(MultiplayerService.EXTRA_LOG, log))
         scope.launch {
-            // Fabric instances get e4mc world sharing before the game starts (a no-op if it is already there).
-            val note = withContext(Dispatchers.IO) {
-                runCatching {
-                    val inst = net.kdt.pojavlaunch.instances.Instances.loadSelectedInstance()
-                    val id = inst?.versionId.orEmpty()
-                    if (inst != null && id.startsWith("fabric-loader-") && !net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installedIn(inst.gameDirectory)) {
-                        net.kdt.pojavlaunch.aerix.worldshare.WorldShareInstaller.installFor("fabric", id.substringAfterLast('-'), inst.gameDirectory)
-                        "e4mc installed"
-                    } else null
-                }.getOrNull()
-            }
-            if (note != null) toast(note)
-            // Existing 26.x Fabric instances get the VoxelPort mod here; new ones get it at creation.
-            val added = withContext(Dispatchers.IO) {
-                runCatching {
-                    val inst = net.kdt.pojavlaunch.instances.Instances.loadSelectedInstance()
-                    val id = inst?.versionId.orEmpty()
-                    inst != null && id.startsWith("fabric-loader-") &&
-                        net.kdt.pojavlaunch.aerix.worldshare.VoxelPortTunnel.install(inst.gameDirectory, id.substringAfterLast('-'))
-                }.getOrDefault(false)
-            }
-            if (added) toast("VoxelPort installed")
             PojavLaunchBridge.play(activity)
         }
     }
