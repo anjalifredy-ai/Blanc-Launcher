@@ -26,7 +26,7 @@ class MusicService : Service() {
         fun refresh() { instance?.update() }
 
         /** Used from the game process (menu): sends a control action to the launcher-process player. */
-        fun send(context: Context, action: String) {
+        @JvmStatic fun send(context: Context, action: String) {
             val i = Intent(context, MusicService::class.java).setAction(action)
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i) else context.startService(i)
         }
