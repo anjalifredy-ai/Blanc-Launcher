@@ -234,6 +234,10 @@ private fun tabOn(label: String, section: LauncherSection): Boolean = when (labe
     "MULTIPLAYER" -> section == LauncherSection.MULTIPLAYER
     "SERVERS" -> section == LauncherSection.SERVERS
     "HOSTING" -> section == LauncherSection.HOST
+    "BROWSE" -> section == LauncherSection.BROWSE
+    "FEED" -> section == LauncherSection.FEED
+    "VOICE" -> section == LauncherSection.VOICE
+    "MUSIC" -> section == LauncherSection.MUSIC
     "CLOUD" -> section == LauncherSection.CLOUD
     "ABOUT" -> section == LauncherSection.ABOUT
     else -> false
@@ -261,6 +265,10 @@ internal fun BlancRail(section: LauncherSection, navigate: (LauncherSection) -> 
         "MULTIPLAYER" to { navigate(LauncherSection.MULTIPLAYER) },
         "SERVERS" to { navigate(LauncherSection.SERVERS) },
         "HOSTING" to { navigate(LauncherSection.HOST) },
+        "BROWSE" to { navigate(LauncherSection.BROWSE) },
+        "FEED" to { navigate(LauncherSection.FEED) },
+        "VOICE" to { navigate(LauncherSection.VOICE) },
+        "MUSIC" to { navigate(LauncherSection.MUSIC) },
         "CLOUD" to { navigate(LauncherSection.CLOUD) },
         "ABOUT" to { navigate(LauncherSection.ABOUT) }
     )

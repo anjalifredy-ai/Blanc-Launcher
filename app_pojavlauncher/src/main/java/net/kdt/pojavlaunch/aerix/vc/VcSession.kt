@@ -42,7 +42,7 @@ object VcSession {
             isOwner = t.owner; canPublish = t.canPublish
             val r = LiveKit.create(ctx.applicationContext)
             room = r
-            eventsJob = scope.launch { r.events.collect { tick++ } }
+            eventsJob = scope.launch { r.events.events.collect { tick++ } }
             r.connect(t.url, t.token)
             connected = true; status = ""
             startService(ctx, micGranted && t.canPublish)
