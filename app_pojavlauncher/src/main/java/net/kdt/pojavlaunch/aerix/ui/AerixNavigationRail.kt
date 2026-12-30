@@ -90,6 +90,10 @@ enum class LauncherSection {
     SERVERS,
     /** Host your own Minecraft servers on this device. */
     HOST,
+    /** Browse public servers worldwide and add them to Minecraft. */
+    BROWSE,
+    /** Free music that keeps playing in game. */
+    MUSIC,
     /** Share a LAN world with a five-word code, or join one. */
     MULTIPLAYER,
     REALMS,

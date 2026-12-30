@@ -1,0 +1,193 @@
+package net.kdt.pojavlaunch.aerix.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
+import net.kdt.pojavlaunch.R
+import net.kdt.pojavlaunch.aerix.music.MusicPlayer
+import net.kdt.pojavlaunch.aerix.music.Track
+
+private val GENRES = listOf("Trending", "Electronic", "Hip-Hop/Rap", "Pop", "Rock", "Lo-Fi", "Ambient", "Alternative", "Dance", "Jazz", "Classical", "Indie")
+
+private fun mmss(ms: Int): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
+
+@Composable
+private fun Cover(url: String?, size: Int, radius: Int = 10) {
+    var bmp by remember(url) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(url) { bmp = MusicPlayer.cover(url) }
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape(radius.dp)).background(Blanc.cardHi), contentAlignment = Alignment.Center) {
+        val b = bmp
+        if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Text("♪", color = Blanc.dim, fontSize = (size / 3).sp)
+    }
+}
+
+@Composable
+private fun TrackCard(t: Track, onClick: () -> Unit) {
+    Column(Modifier.width(132.dp).pressClickable(onClick = onClick)) {
+        Cover(t.art, 132, 12)
+        Spacer(Modifier.height(6.dp))
+        Text(t.title, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t.artist, color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun MusicScreen(activity: FragmentActivity) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { MusicPlayer.init(ctx) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var genre by rememberSaveable { mutableStateOf("Trending") }
+    var results by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var shelf by remember { mutableStateOf<Map<String, List<Track>>>(emptyMap()) }
+    var busy by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+    var searched by remember { mutableStateOf("") }
+
+    LaunchedEffect(genre) {
+        if (shelf.containsKey(genre)) return@LaunchedEffect
+        busy = true; err = null
+        runCatching { MusicPlayer.trending(if (genre == "Trending") null else genre) }
+            .onSuccess { shelf = shelf + (genre to it) }.onFailure { err = it.message }
+        busy = false
+    }
+    LaunchedEffect(Unit) {
+        // Extra horizontal rows so the page feels full: a few genres load in the background.
+        for (g in listOf("Electronic", "Lo-Fi", "Pop")) {
+            if (!shelf.containsKey(g)) runCatching { MusicPlayer.trending(g) }.onSuccess { shelf = shelf + (g to it) }
+        }
+    }
+    suspend fun doSearch() {
+        if (query.isBlank()) { results = emptyList(); searched = ""; return }
+        busy = true; err = null
+        runCatching { MusicPlayer.search(query.trim()) }.onSuccess { results = it; searched = query.trim() }.onFailure { err = it.message }
+        busy = false
+    }
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Text("Music", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("Free songs. Keeps playing while Minecraft runs.", color = Blanc.dim, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = query, onValueChange = { query = it }, singleLine = true,
+            placeholder = { Text("Search songs, artists") },
+            leadingIcon = { Icon(painterResource(R.drawable.aerix_ic_search), null, Modifier.size(18.dp)) },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { scope.launch { doSearch() } }),
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GENRES.forEach { g ->
+                val on = g == genre && searched.isEmpty()
+                Text(g, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Blanc.violet else Blanc.card)
+                        .pressClickable { query = ""; searched = ""; results = emptyList(); genre = g }.padding(horizontal = 14.dp, vertical = 7.dp))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blanc.violet)
+        err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
+
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            if (searched.isNotEmpty()) {
+                item { Text("Results for \"$searched\"", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                item {
+                    if (results.isEmpty() && !busy) Text("Nothing found.", color = Blanc.dim, fontSize = 12.sp)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        itemsIndexed(results) { i, t -> TrackCard(t) { MusicPlayer.playList(results, i) } }
+                    }
+                }
+                items(results.take(15)) { t -> TrackRow(t) { MusicPlayer.playList(results, results.indexOf(t)) } }
+            } else {
+                shelf.entries.sortedBy { if (it.key == genre) 0 else 1 }.forEach { (name, list) ->
+                    item(key = name) {
+                        Text(if (name == "Trending") "Trending this week" else name, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Spacer(Modifier.height(8.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            itemsIndexed(list) { i, t -> TrackCard(t) { MusicPlayer.playList(list, i) } }
+                        }
+                    }
+                }
+            }
+        }
+        NowPlayingBar()
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun TrackRow(t: Track, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Blanc.card).pressClickable(onClick = onClick).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Cover(t.art, 44, 8)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(t.title, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.artist, color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(mmss(t.seconds * 1000), color = Blanc.dim, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun NowPlayingBar() {
+    val t = MusicPlayer.current ?: return
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Blanc.cardHi).padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Cover(t.art, 46, 10)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t.title, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(MusicPlayer.error ?: if (MusicPlayer.loading) "Loading…" else t.artist,
+                    color = if (MusicPlayer.error != null) Color(0xFFFF8A80) else Blanc.dim, fontSize = 11.sp, maxLines = 1)
+            }
+            Text("⏮", color = Blanc.ivory, fontSize = 20.sp, modifier = Modifier.pressClickable { MusicPlayer.prev() }.padding(8.dp))
+            Text(if (MusicPlayer.playing) "⏸" else "▶", color = Blanc.violet, fontSize = 24.sp, modifier = Modifier.pressClickable { MusicPlayer.toggle() }.padding(8.dp))
+            Text("⏭", color = Blanc.ivory, fontSize = 20.sp, modifier = Modifier.pressClickable { MusicPlayer.next() }.padding(8.dp))
+            Text("✕", color = Blanc.dim, fontSize = 16.sp, modifier = Modifier.pressClickable { MusicPlayer.stop() }.padding(8.dp))
+        }
+        val dur = MusicPlayer.duration.coerceAtLeast(1)
+        Slider(value = MusicPlayer.position.toFloat().coerceIn(0f, dur.toFloat()), onValueChange = { MusicPlayer.seek(it.toInt()) },
+            valueRange = 0f..dur.toFloat(), modifier = Modifier.height(24.dp),
+            colors = SliderDefaults.colors(thumbColor = Blanc.violet, activeTrackColor = Blanc.violet))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(mmss(MusicPlayer.position) + " / " + mmss(MusicPlayer.duration), color = Blanc.dim, fontSize = 10.sp)
+            Spacer(Modifier.weight(1f))
+            Text("Vol", color = Blanc.dim, fontSize = 10.sp)
+            Slider(value = MusicPlayer.volume, onValueChange = { MusicPlayer.setVolumeLevel(it) }, modifier = Modifier.width(110.dp).height(24.dp),
+                colors = SliderDefaults.colors(thumbColor = Blanc.ivory, activeTrackColor = Blanc.ivory))
+            Text(if (MusicPlayer.shuffle) "Shuffle on" else "Shuffle", color = if (MusicPlayer.shuffle) Blanc.violet else Blanc.dim, fontSize = 10.sp,
+                modifier = Modifier.pressClickable { MusicPlayer.shuffle = !MusicPlayer.shuffle }.padding(start = 8.dp))
+        }
+    }
+}

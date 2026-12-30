@@ -69,6 +69,8 @@ fun BlancTopBar(
         BlancTab(LauncherSection.LIBRARY, "Library", R.drawable.aerix_ic_dashboard_filled, AerixGuideState.LIBRARY),
         BlancTab(LauncherSection.MULTIPLAYER, "Multiplayer", R.drawable.aerix_ic_sports_esports_outlined),
         BlancTab(LauncherSection.HOST, "Host", R.drawable.aerix_ic_terminal_outlined),
+        BlancTab(LauncherSection.BROWSE, "Browse", R.drawable.aerix_ic_search),
+        BlancTab(LauncherSection.MUSIC, "Music", R.drawable.aerix_ic_play_arrow_filled),
         BlancTab(LauncherSection.SERVERS, "Servers", R.drawable.aerix_ic_public),
         BlancTab(LauncherSection.DISCOVER, "Discover", R.drawable.aerix_ic_public),
         BlancTab(LauncherSection.MODPACKS, "Modpacks", R.drawable.aerix_ic_archive_filled, AerixGuideState.MODPACKS)

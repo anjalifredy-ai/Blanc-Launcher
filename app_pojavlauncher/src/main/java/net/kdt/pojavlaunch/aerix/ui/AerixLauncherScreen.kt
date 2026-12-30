@@ -205,6 +205,8 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                             LauncherSection.LIBRARY -> LibraryScreen(activity)
                             LauncherSection.SERVERS -> ServersScreen(activity)
                             LauncherSection.HOST -> net.kdt.pojavlaunch.aerix.ui.screens.HostScreen(activity)
+                            LauncherSection.BROWSE -> net.kdt.pojavlaunch.aerix.ui.screens.ServerBrowserScreen(activity)
+                            LauncherSection.MUSIC -> net.kdt.pojavlaunch.aerix.ui.screens.MusicScreen(activity)
                             LauncherSection.WARDROBE -> net.kdt.pojavlaunch.aerix.ui.screens.BlancWardrobe(activity)
                             LauncherSection.VERSIONS -> net.kdt.pojavlaunch.aerix.ui.screens.BlancVersions(activity, navigate)
                             LauncherSection.REALMS -> net.kdt.pojavlaunch.aerix.ui.screens.RealmsScreen(activity, navigate)

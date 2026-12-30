@@ -435,8 +435,13 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             setTitle("MojoLauncher (" + version + ")");
 
             // Menu
+            java.util.List<String> menuItems = new java.util.ArrayList<>(java.util.Arrays.asList(getResources().getStringArray(R.array.menu_ingame)));
+            final int musicBase = menuItems.size();
+            menuItems.add("Music: play / pause");
+            menuItems.add("Music: next song");
+            menuItems.add("Music: previous song");
             gameActionArrayAdapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_ingame));
+                    android.R.layout.simple_list_item_1, menuItems);
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
                      case 0: dialogForceClose(GameActivity.this); break;
@@ -445,6 +450,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                      case 3: openQuickSettings(); break;
                      case 4: openCustomControls(); break;
                 }
+                if (position == musicBase) net.kdt.pojavlaunch.aerix.music.MusicService.send(GameActivity.this, net.kdt.pojavlaunch.aerix.music.MusicService.ACTION_TOGGLE);
+                else if (position == musicBase + 1) net.kdt.pojavlaunch.aerix.music.MusicService.send(GameActivity.this, net.kdt.pojavlaunch.aerix.music.MusicService.ACTION_NEXT);
+                else if (position == musicBase + 2) net.kdt.pojavlaunch.aerix.music.MusicService.send(GameActivity.this, net.kdt.pojavlaunch.aerix.music.MusicService.ACTION_PREV);
                 drawerLayout.closeDrawers();
             };
             navDrawer.setAdapter(gameActionArrayAdapter);
