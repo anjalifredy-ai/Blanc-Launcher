@@ -96,6 +96,8 @@ enum class LauncherSection {
     MUSIC,
     /** Minecraft videos and live streams. */
     FEED,
+    /** Voice rooms, groups, video calls and screen share. */
+    VOICE,
     /** Share a LAN world with a five-word code, or join one. */
     MULTIPLAYER,
     REALMS,

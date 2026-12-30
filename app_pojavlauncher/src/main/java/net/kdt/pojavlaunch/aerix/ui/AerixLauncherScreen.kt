@@ -206,6 +206,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                             LauncherSection.SERVERS -> ServersScreen(activity)
                             LauncherSection.HOST -> net.kdt.pojavlaunch.aerix.ui.screens.HostScreen(activity)
                             LauncherSection.BROWSE -> net.kdt.pojavlaunch.aerix.ui.screens.ServerBrowserScreen(activity)
+                            LauncherSection.VOICE -> net.kdt.pojavlaunch.aerix.ui.screens.VcScreen(activity)
                             LauncherSection.FEED -> net.kdt.pojavlaunch.aerix.ui.screens.FeedScreen(activity)
                             LauncherSection.MUSIC -> net.kdt.pojavlaunch.aerix.ui.screens.MusicScreen(activity)
                             LauncherSection.WARDROBE -> net.kdt.pojavlaunch.aerix.ui.screens.BlancWardrobe(activity)

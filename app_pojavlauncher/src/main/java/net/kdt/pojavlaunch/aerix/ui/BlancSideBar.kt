@@ -77,6 +77,7 @@ fun BlancSideBar(
         Entry("Realms", R.drawable.aerix_ic_public, { it == LauncherSection.REALMS }) { it(LauncherSection.REALMS) },
         Entry("Cloud", R.drawable.aerix_ic_public, { it == LauncherSection.CLOUD }) { it(LauncherSection.CLOUD) },
         Entry("Hosting", R.drawable.aerix_ic_terminal_outlined, { it == LauncherSection.HOST }) { it(LauncherSection.HOST) },
+        Entry("Voice", R.drawable.aerix_ic_group_outlined, { it == LauncherSection.VOICE }) { it(LauncherSection.VOICE) },
         Entry("Feed", R.drawable.aerix_ic_play_arrow_filled, { it == LauncherSection.FEED }) { it(LauncherSection.FEED) },
         Entry("Browse", R.drawable.aerix_ic_search, { it == LauncherSection.BROWSE }) { it(LauncherSection.BROWSE) },
         Entry("Music", R.drawable.aerix_ic_play_arrow_filled, { it == LauncherSection.MUSIC }) { it(LauncherSection.MUSIC) },

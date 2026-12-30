@@ -39,6 +39,8 @@ import net.kdt.pojavlaunch.aerix.feed.FeedApi
 import net.kdt.pojavlaunch.aerix.feed.Video
 import net.kdt.pojavlaunch.aerix.ui.pressClickable
 
+private fun liveName(): String = net.kdt.pojavlaunch.aerix.bridge.PojavAccountBridge.current?.username?.takeIf { it.isNotBlank() } ?: "Player"
+
 private val TOPICS = listOf("Live now", "Java", "Bedrock", "Tutorials", "Survival", "Redstone", "Builds", "Speedrun", "Mods")
 
 private fun mmss(s: Int): String = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
@@ -46,6 +48,7 @@ private fun views(v: Long): String = when { v >= 1_000_000 -> "%.1fM views".form
 
 @Composable
 fun FeedScreen(activity: FragmentActivity) {
+    if (net.kdt.pojavlaunch.aerix.vc.VcSession.info?.kind == "live") { VcRoomPane(onLeave = {}); return }
     var playing by remember { mutableStateOf<Video?>(null) }
     BackHandler(enabled = playing != null) { playing = null }
     val p = playing
@@ -56,6 +59,17 @@ fun FeedScreen(activity: FragmentActivity) {
     var query by rememberSaveable { mutableStateOf("") }
     var topic by rememberSaveable { mutableStateOf("Live now") }
     var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
+    var liveRooms by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.vc.VcRoom>>(emptyList()) }
+    val ctx = LocalContext.current
+    var goLive by remember { mutableStateOf(false) }
+    var pendingRoom by remember { mutableStateOf<net.kdt.pojavlaunch.aerix.vc.VcRoom?>(null) }
+    val micPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        pendingRoom?.let { r -> scope.launch { net.kdt.pojavlaunch.aerix.vc.VcSession.join(ctx, r, liveName(), ok) } }; pendingRoom = null
+    }
+    fun watch(r: net.kdt.pojavlaunch.aerix.vc.VcRoom) {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) scope.launch { net.kdt.pojavlaunch.aerix.vc.VcSession.join(ctx, r, liveName(), true) } else { pendingRoom = r; micPerm.launch(android.Manifest.permission.RECORD_AUDIO) }
+    }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
 
@@ -63,7 +77,10 @@ fun FeedScreen(activity: FragmentActivity) {
         scope.launch {
             busy = true; err = null
             runCatching {
+                liveRooms = if (tab == "Browse") emptyList() else runCatching { net.kdt.pojavlaunch.aerix.vc.VcApi.list(null, "live", tab == "Blanc") }.getOrDefault(emptyList())
+                    .filter { if (tab == "Blanc") it.official else !it.official }
                 if (tab == "Blanc") FeedApi.official()
+                else if (tab == "Community") emptyList()
                 else {
                     val live = topic == "Live now" && query.isBlank()
                     val edition = if (topic == "Java") "java" else if (topic == "Bedrock") "bedrock" else null
@@ -79,13 +96,15 @@ fun FeedScreen(activity: FragmentActivity) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Feed", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            listOf("Browse", "Blanc").forEach { t ->
+            Text("Go live", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFE53935)).pressClickable { goLive = true }.padding(horizontal = 14.dp, vertical = 7.dp))
+            listOf("Browse", "Blanc", "Community").forEach { t ->
                 Text(t, color = if (t == tab) Color.White else Blanc.dim, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                     modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(if (t == tab) Blanc.violet else Blanc.card)
                         .pressClickable { tab = t }.padding(horizontal = 16.dp, vertical = 7.dp))
             }
         }
-        Text(if (tab == "Blanc") "Official Blanc videos and streams." else "Minecraft Java and Bedrock videos and live streams, only.", color = Blanc.dim, fontSize = 12.sp)
+        Text(if (tab == "Blanc") "Official Blanc videos and streams." else if (tab == "Community") "Live now from Blanc players." else "Minecraft Java and Bedrock videos and live streams, only.", color = Blanc.dim, fontSize = 12.sp)
         if (tab == "Browse") {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
@@ -104,13 +123,39 @@ fun FeedScreen(activity: FragmentActivity) {
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = Blanc.violet)
         err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
-        if (!busy && err == null && videos.isEmpty())
-            Text(if (tab == "Blanc") "No official videos right now." else if (topic == "Live now" && query.isBlank()) "No Minecraft streams live right now. Try another topic." else "Nothing found.",
+        if (!busy && err == null && videos.isEmpty() && liveRooms.isEmpty())
+            Text(if (tab == "Blanc") "No official videos right now." else if (tab == "Community") "Nobody is live right now. Tap Go live to start." else if (topic == "Live now" && query.isBlank()) "No Minecraft streams live right now. Try another topic." else "Nothing found.",
                 color = Blanc.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(liveRooms, key = { "r" + it.id }) { r ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanc.card).pressClickable { watch(r) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("LIVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE53935)).padding(horizontal = 6.dp, vertical = 2.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.title, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(r.owner.ifBlank { "Blanc" } + (if (r.topic.isNotBlank()) " · " + r.topic else ""), color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text("Watch", color = Blanc.violet, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
             items(videos, key = { it.id }) { v -> VideoCard(v) { playing = v } }
         }
+    }
+    if (goLive) {
+        var title by remember { mutableStateOf("") }; var topic by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { goLive = false }, title = { Text("Go live") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it }, label = { Text("Stream title") }, singleLine = true)
+                OutlinedTextField(topic, { topic = it }, label = { Text("What are you playing?") }, singleLine = true)
+                Text("After it opens, tap Camera or Share screen to start. Viewers only watch and listen.", color = Blanc.dim, fontSize = 11.sp)
+            } },
+            confirmButton = { TextButton(onClick = {
+                if (title.isNotBlank()) { goLive = false
+                    scope.launch { runCatching { net.kdt.pojavlaunch.aerix.vc.VcApi.create(ctx, title, topic, "live", liveName()) }
+                        .onSuccess { watch(it) }.onFailure { android.widget.Toast.makeText(ctx, it.message ?: "Failed", android.widget.Toast.LENGTH_LONG).show() } }
+                } }) { Text("Start") } },
+            dismissButton = { TextButton(onClick = { goLive = false }) { Text("Cancel") } })
     }
 }
 
