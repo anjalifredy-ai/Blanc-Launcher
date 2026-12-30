@@ -1,0 +1,207 @@
+package net.kdt.pojavlaunch.aerix.ui.screens
+
+import android.annotation.SuppressLint
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.launch
+import net.kdt.pojavlaunch.R
+import net.kdt.pojavlaunch.aerix.feed.FeedApi
+import net.kdt.pojavlaunch.aerix.feed.Video
+import net.kdt.pojavlaunch.aerix.ui.pressClickable
+
+private val TOPICS = listOf("Live now", "Java", "Bedrock", "Tutorials", "Survival", "Redstone", "Builds", "Speedrun", "Mods")
+
+private fun mmss(s: Int): String = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+private fun views(v: Long): String = when { v >= 1_000_000 -> "%.1fM views".format(v / 1e6); v >= 1000 -> "%.1fK views".format(v / 1e3); else -> "$v views" }
+
+@Composable
+fun FeedScreen(activity: FragmentActivity) {
+    var playing by remember { mutableStateOf<Video?>(null) }
+    BackHandler(enabled = playing != null) { playing = null }
+    val p = playing
+    if (p != null) { FeedPlayer(p) { playing = null }; return }
+
+    val scope = rememberCoroutineScope()
+    var tab by rememberSaveable { mutableStateOf("Browse") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var topic by rememberSaveable { mutableStateOf("Live now") }
+    var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+
+    fun load() {
+        scope.launch {
+            busy = true; err = null
+            runCatching {
+                if (tab == "Blanc") FeedApi.official()
+                else {
+                    val live = topic == "Live now" && query.isBlank()
+                    val edition = if (topic == "Java") "java" else if (topic == "Bedrock") "bedrock" else null
+                    val extra = when (topic) { "Tutorials" -> "tutorial how to"; "Survival", "Redstone", "Builds", "Speedrun", "Mods" -> topic.lowercase(); else -> "" }
+                    FeedApi.search((query + " " + extra).trim(), live, edition)
+                }
+            }.onSuccess { videos = it }.onFailure { err = it.message; videos = emptyList() }
+            busy = false
+        }
+    }
+    LaunchedEffect(tab, topic) { load() }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Feed", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            listOf("Browse", "Blanc").forEach { t ->
+                Text(t, color = if (t == tab) Color.White else Blanc.dim, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(if (t == tab) Blanc.violet else Blanc.card)
+                        .pressClickable { tab = t }.padding(horizontal = 16.dp, vertical = 7.dp))
+            }
+        }
+        Text(if (tab == "Blanc") "Official Blanc videos and streams." else "Minecraft Java and Bedrock videos and live streams, only.", color = Blanc.dim, fontSize = 12.sp)
+        if (tab == "Browse") {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                placeholder = { Text("Search, e.g. how to make an iron farm") },
+                leadingIcon = { Icon(painterResource(R.drawable.aerix_ic_search), null, Modifier.size(18.dp)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { load() }),
+                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TOPICS.forEach { t ->
+                    Text(t, color = if (t == topic) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (t == topic) Blanc.violet else Blanc.card)
+                            .pressClickable { if (t == topic) load() else topic = t }.padding(horizontal = 14.dp, vertical = 7.dp))
+                }
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = Blanc.violet)
+        err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
+        if (!busy && err == null && videos.isEmpty())
+            Text(if (tab == "Blanc") "No official videos right now." else if (topic == "Live now" && query.isBlank()) "No Minecraft streams live right now. Try another topic." else "Nothing found.",
+                color = Blanc.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(videos, key = { it.id }) { v -> VideoCard(v) { playing = v } }
+        }
+    }
+}
+
+@Composable
+private fun VideoCard(v: Video, onClick: () -> Unit) {
+    var bmp by remember(v.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(v.id) { bmp = FeedApi.thumb(v.id) }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanc.card).pressClickable(onClick = onClick).padding(8.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.width(168.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Blanc.cardHi)) {
+            bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            if (v.live) Text("LIVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFE53935)).padding(horizontal = 6.dp, vertical = 2.dp))
+            else if (v.seconds > 0) Text(mmss(v.seconds), color = Color.White, fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xCC000000)).padding(horizontal = 5.dp, vertical = 1.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(v.title, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(3.dp))
+            Text(v.channel, color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val meta = listOfNotNull(if (v.views > 0) views(v.views) else null, v.published.ifBlank { null }).joinToString(" · ")
+            if (meta.isNotEmpty()) Text(meta, color = Blanc.dim, fontSize = 10.sp, maxLines = 1)
+        }
+    }
+}
+
+private class PlayerBridge(val onTime: (Float, Float) -> Unit, val onState: (Int) -> Unit) {
+    @JavascriptInterface fun time(t: Double, d: Double) = onTime(t.toFloat(), d.toFloat())
+    @JavascriptInterface fun state(s: Int) = onState(s)
+}
+
+private fun playerHtml(id: String) = """
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+var pl;function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'$id',playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,autoplay:1},
+events:{onReady:function(){setInterval(function(){try{B.time(pl.getCurrentTime(),pl.getDuration())}catch(e){}},500)},onStateChange:function(e){B.state(e.data)}}})}
+</script></body></html>"""
+
+/** Own playback UI around YouTube's official embedded player (controls hidden, driven through the IFrame API). */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun FeedPlayer(v: Video, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var pos by remember { mutableStateOf(0f) }
+    var dur by remember { mutableStateOf(0f) }
+    var state by remember { mutableStateOf(-1) }
+    var showUi by remember { mutableStateOf(true) }
+    var seeking by remember { mutableStateOf(false) }
+    val web = remember {
+        WebView(ctx).apply {
+            settings.javaScriptEnabled = true; settings.mediaPlaybackRequiresUserGesture = false; settings.domStorageEnabled = true
+            setBackgroundColor(android.graphics.Color.BLACK); webChromeClient = WebChromeClient()
+            addJavascriptInterface(PlayerBridge({ t, d -> if (!seeking) pos = t; dur = d }, { state = it }), "B")
+            loadDataWithBaseURL("https://www.youtube.com", playerHtml(v.id), "text/html", "utf-8", null)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { web.destroy() } }
+    LaunchedEffect(showUi, state) { if (showUi && state == 1) { kotlinx.coroutines.delay(3500); showUi = false } }
+    fun js(c: String) = web.post { web.evaluateJavascript("try{$c}catch(e){}", null) }
+    val isPlaying = state == 1
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+            Text("← Back", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 7.dp))
+            Spacer(Modifier.width(10.dp))
+            if (v.live) Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE53935)).padding(horizontal = 6.dp, vertical = 2.dp))
+        }
+        Box(Modifier.weight(1f, fill = false).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
+            AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().pressClickable { showUi = !showUi })
+            if (showUi || !isPlaying) {
+                Box(Modifier.fillMaxSize().background(Color(0x66000000)).pressClickable { showUi = !showUi }, contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        if (!v.live) Text("-10", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.pressClickable { js("pl.seekTo(Math.max(0,pl.getCurrentTime()-10),true)") }.padding(10.dp))
+                        Text(if (isPlaying) "⏸" else "▶", color = Color.White, fontSize = 38.sp, modifier = Modifier.pressClickable { js(if (isPlaying) "pl.pauseVideo()" else "pl.playVideo()") }.padding(8.dp))
+                        if (!v.live) Text("+10", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.pressClickable { js("pl.seekTo(pl.getCurrentTime()+10,true)") }.padding(10.dp))
+                    }
+                }
+                if (!v.live) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp)) {
+                    Slider(value = pos.coerceIn(0f, dur.coerceAtLeast(1f)), valueRange = 0f..dur.coerceAtLeast(1f),
+                        onValueChange = { seeking = true; pos = it }, onValueChangeFinished = { js("pl.seekTo($pos,true)"); seeking = false },
+                        modifier = Modifier.height(26.dp), colors = SliderDefaults.colors(thumbColor = Blanc.violet, activeTrackColor = Blanc.violet))
+                    Text(mmss(pos.toInt()) + " / " + mmss(dur.toInt()), color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(v.title, color = Blanc.ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(v.channel, color = Blanc.dim, fontSize = 12.sp)
+        if (state == -1) Text("Loading player…", color = Blanc.dim, fontSize = 11.sp)
+    }
+}

@@ -94,6 +94,8 @@ enum class LauncherSection {
     BROWSE,
     /** Free music that keeps playing in game. */
     MUSIC,
+    /** Minecraft videos and live streams. */
+    FEED,
     /** Share a LAN world with a five-word code, or join one. */
     MULTIPLAYER,
     REALMS,
