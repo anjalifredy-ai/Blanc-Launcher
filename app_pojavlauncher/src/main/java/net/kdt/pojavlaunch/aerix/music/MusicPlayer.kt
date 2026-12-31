@@ -109,6 +109,22 @@ object MusicPlayer {
         }
     }
 
+    /** Songs stored on the phone (MediaStore). Needs the audio read permission. */
+    suspend fun localTracks(): List<Track> = withContext(Dispatchers.IO) {
+        val out = ArrayList<Track>()
+        val col = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val proj = arrayOf(android.provider.MediaStore.Audio.Media._ID, android.provider.MediaStore.Audio.Media.TITLE, android.provider.MediaStore.Audio.Media.ARTIST, android.provider.MediaStore.Audio.Media.DURATION)
+        runCatching {
+            app.contentResolver.query(col, proj, android.provider.MediaStore.Audio.Media.IS_MUSIC + " != 0", null, android.provider.MediaStore.Audio.Media.DATE_ADDED + " DESC")?.use { c ->
+                while (c.moveToNext() && out.size < 1000) {
+                    val uri = android.content.ContentUris.withAppendedId(col, c.getLong(0))
+                    out.add(Track("local:$uri", c.getString(1) ?: "Unknown", c.getString(2)?.takeIf { it != "<unknown>" } ?: "On this phone", null, c.getInt(3) / 1000, 0))
+                }
+            }
+        }
+        out
+    }
+
     /** Replaces the queue with [tracks] and starts at [start]. */
     fun playList(tracks: List<Track>, start: Int) {
         queue.clear(); queue.addAll(tracks); playAt(start)
@@ -135,7 +151,8 @@ object MusicPlayer {
             var failure = "Could not play this track"
             for (attempt in 0..2) {
                 try {
-                    val url = resolveStream(t.id)
+                    val local = t.id.startsWith("local:")
+                    val url = if (local) t.id.removePrefix("local:") else resolveStream(t.id)
                     if (gen != my) return@launch
                     val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
                     val p = MediaPlayer()
@@ -146,7 +163,7 @@ object MusicPlayer {
                     p.setOnErrorListener { _, what, extra -> failure = "Playback error ($what/$extra)"; if (!done.isCompleted) done.complete(false) else { playing = false; error = failure; refreshNotification() }; true }
                     if (gen != my) { p.release(); return@launch }
                     mp = p
-                    withContext(Dispatchers.IO) { p.setDataSource(url) }
+                    withContext(Dispatchers.IO) { if (local) p.setDataSource(app, android.net.Uri.parse(url)) else p.setDataSource(url) }
                     p.prepareAsync()
                     if (kotlinx.coroutines.withTimeoutOrNull(20_000) { done.await() } == true) { tick(p); return@launch }
                     runCatching { p.release() }; if (mp === p) mp = null

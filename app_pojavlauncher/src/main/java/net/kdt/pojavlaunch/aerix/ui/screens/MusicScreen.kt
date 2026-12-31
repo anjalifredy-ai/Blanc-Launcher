@@ -35,7 +35,9 @@ import net.kdt.pojavlaunch.R
 import net.kdt.pojavlaunch.aerix.music.MusicPlayer
 import net.kdt.pojavlaunch.aerix.music.Track
 
-private val GENRES = listOf("Trending", "Electronic", "Hip-Hop/Rap", "Pop", "Rock", "Lo-Fi", "Ambient", "Alternative", "Dance", "Jazz", "Classical", "Indie")
+private val GENRES = listOf("Trending", "My music", "Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi", "Electronic", "Hip-Hop/Rap", "Pop", "Rock", "Lo-Fi", "Ambient", "Dance", "Indie")
+/** Chips that run a normal search instead of Audius' fixed genre lists. */
+private val SEARCH_CHIPS = setOf("Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi")
 
 private fun mmss(ms: Int): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
@@ -72,7 +74,19 @@ fun MusicScreen(activity: FragmentActivity) {
     var err by remember { mutableStateOf<String?>(null) }
     var searched by remember { mutableStateOf("") }
 
-    LaunchedEffect(genre) {
+    var permTick by remember { mutableStateOf(0) }
+    var local by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var localLoaded by remember { mutableStateOf(false) }
+    val audioPerm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) permTick++ else err = "Allow audio access to see songs on your phone."
+    }
+    LaunchedEffect(genre, permTick) {
+        if (genre == "My music") {
+            val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO else android.Manifest.permission.READ_EXTERNAL_STORAGE
+            if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) { audioPerm.launch(perm); return@LaunchedEffect }
+            busy = true; local = MusicPlayer.localTracks(); localLoaded = true; busy = false
+            return@LaunchedEffect
+        }
         if (shelf.containsKey(genre)) return@LaunchedEffect
         busy = true; err = null
         runCatching { MusicPlayer.trending(if (genre == "Trending") null else genre) }
@@ -123,7 +137,7 @@ fun MusicScreen(activity: FragmentActivity) {
                 val on = g == genre && searched.isEmpty()
                 Text(g, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Blanc.violet else Blanc.card)
-                        .pressClickable { query = ""; searched = ""; results = emptyList(); genre = g }.padding(horizontal = 14.dp, vertical = 7.dp))
+                        .pressClickable { if (g in SEARCH_CHIPS) { query = g } else { query = ""; searched = ""; results = emptyList(); genre = g } }.padding(horizontal = 14.dp, vertical = 7.dp))
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -140,6 +154,10 @@ fun MusicScreen(activity: FragmentActivity) {
                     }
                 }
                 items(results.take(15)) { t -> TrackRow(t) { MusicPlayer.playList(results, results.indexOf(t)) } }
+            } else if (genre == "My music") {
+                item { Text("On this phone", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                if (localLoaded && local.isEmpty()) item { Text("No songs found on this phone.", color = Blanc.dim, fontSize = 12.sp) }
+                items(local, key = { it.id }) { t -> TrackRow(t) { MusicPlayer.playList(local, local.indexOf(t)) } }
             } else {
                 shelf.entries.sortedBy { if (it.key == genre) 0 else 1 }.forEach { (name, list) ->
                     item(key = name) {
