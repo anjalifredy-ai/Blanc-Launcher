@@ -92,6 +92,10 @@ fun FeedScreen(activity: FragmentActivity) {
         }
     }
     LaunchedEffect(tab, topic) { load() }
+    // Search as you type: wait for a short pause, then search once. A new keystroke cancels the old wait.
+    LaunchedEffect(query) { if (tab == "Browse" && query.isNotBlank()) { kotlinx.coroutines.delay(600); load(); net.kdt.pojavlaunch.aerix.feed.SearchHistory.add(ctx, "feed", query) } }
+    var recents by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "feed")) }
+    LaunchedEffect(videos) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "feed") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,6 +116,14 @@ fun FeedScreen(activity: FragmentActivity) {
                 leadingIcon = { Icon(painterResource(R.drawable.aerix_ic_search), null, Modifier.size(18.dp)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { load() }),
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+            if (query.isBlank() && recents.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Recent:", color = Blanc.dim, fontSize = 11.sp)
+                    recents.forEach { r -> Text(r, color = Blanc.ivory, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { query = r }.padding(horizontal = 10.dp, vertical = 5.dp)) }
+                    Text("Clear", color = Blanc.dim, fontSize = 11.sp, modifier = Modifier.pressClickable { net.kdt.pojavlaunch.aerix.feed.SearchHistory.clear(ctx, "feed"); recents = emptyList() }.padding(6.dp))
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TOPICS.forEach { t ->
@@ -182,7 +194,8 @@ private fun VideoCard(v: Video, onClick: () -> Unit) {
     }
 }
 
-private class PlayerBridge(val onTime: (Float, Float) -> Unit, val onState: (Int) -> Unit) {
+private class PlayerBridge(val onTime: (Float, Float) -> Unit, val onState: (Int) -> Unit, val onErr: (Int) -> Unit) {
+    @JavascriptInterface fun err(c: Int) = onErr(c)
     @JavascriptInterface fun time(t: Double, d: Double) = onTime(t.toFloat(), d.toFloat())
     @JavascriptInterface fun state(s: Int) = onState(s)
 }
@@ -190,8 +203,9 @@ private class PlayerBridge(val onTime: (Float, Float) -> Unit, val onState: (Int
 private fun playerHtml(id: String) = """
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
 <body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
-var pl;function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'$id',playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,autoplay:1},
-events:{onReady:function(){setInterval(function(){try{B.time(pl.getCurrentTime(),pl.getDuration())}catch(e){}},500)},onStateChange:function(e){B.state(e.data)}}})}
+var pl;function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'$id',playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,autoplay:1,enablejsapi:1,origin:'https://www.youtube.com'},
+events:{onReady:function(){setInterval(function(){try{B.time(pl.getCurrentTime(),pl.getDuration())}catch(e){}},500)},onStateChange:function(e){B.state(e.data)},onError:function(e){B.err(e.data)}}})}
+window.onerror=function(m){B.err(-2)};
 </script></body></html>"""
 
 /** Own playback UI around YouTube's official embedded player (controls hidden, driven through the IFrame API). */
@@ -203,16 +217,25 @@ private fun FeedPlayer(v: Video, onClose: () -> Unit) {
     var dur by remember { mutableStateOf(0f) }
     var state by remember { mutableStateOf(-1) }
     var showUi by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf<String?>(null) }
     var seeking by remember { mutableStateOf(false) }
     val web = remember {
         WebView(ctx).apply {
             settings.javaScriptEnabled = true; settings.mediaPlaybackRequiresUserGesture = false; settings.domStorageEnabled = true
             setBackgroundColor(android.graphics.Color.BLACK); webChromeClient = WebChromeClient()
-            addJavascriptInterface(PlayerBridge({ t, d -> if (!seeking) pos = t; dur = d }, { state = it }), "B")
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?) = true
+                override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
+                    if (request?.isForMainFrame == true) failed = "Could not load the player (${error?.description ?: "network"})."
+                }
+            }
+            addJavascriptInterface(PlayerBridge({ t, d -> if (!seeking) pos = t; dur = d }, { state = it },
+                { c -> failed = when (c) { 2 -> "Invalid video."; 5 -> "Player error."; 100 -> "Video not found or private."; 101, 150, 153 -> "The uploader does not allow playing this video outside YouTube."; else -> "Player error ($c)." } }), "B")
             loadDataWithBaseURL("https://www.youtube.com", playerHtml(v.id), "text/html", "utf-8", null)
         }
     }
     DisposableEffect(Unit) { onDispose { web.destroy() } }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(12_000); if (state == -1 && failed == null) failed = "The player did not start. Check your internet, or open it in YouTube." }
     LaunchedEffect(showUi, state) { if (showUi && state == 1) { kotlinx.coroutines.delay(3500); showUi = false } }
     fun js(c: String) = web.post { web.evaluateJavascript("try{$c}catch(e){}", null) }
     val isPlaying = state == 1
@@ -247,6 +270,13 @@ private fun FeedPlayer(v: Video, onClose: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(v.title, color = Blanc.ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(v.channel, color = Blanc.dim, fontSize = 12.sp)
-        if (state == -1) Text("Loading player…", color = Blanc.dim, fontSize = 11.sp)
+        if (state == -1 && failed == null) Text("Loading player…", color = Blanc.dim, fontSize = 11.sp)
+        failed?.let { msg ->
+            Text(msg, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Text("Open in YouTube", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(Blanc.violet).pressClickable {
+                    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + v.id)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
     }
 }

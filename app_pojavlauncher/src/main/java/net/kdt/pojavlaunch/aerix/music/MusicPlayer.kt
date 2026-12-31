@@ -114,26 +114,47 @@ object MusicPlayer {
         queue.clear(); queue.addAll(tracks); playAt(start)
     }
 
+    /** Follows Audius' redirect ourselves so MediaPlayer gets the final CDN link (it handles redirects badly). */
+    private suspend fun resolveStream(id: String): String = withContext(Dispatchers.IO) {
+        val url = apiHost() + "/v1/tracks/$id/stream?app_name=$APP"
+        http.newCall(Request.Builder().url(url).header("Range", "bytes=0-1").header("User-Agent", "BlancLauncher").build()).execute().use { r ->
+            if (!r.isSuccessful && r.code != 206) error("stream HTTP ${r.code}")
+            r.request.url.toString()
+        }
+    }
+
+    private var gen = 0
+
     fun playAt(i: Int) {
         val t = queue.getOrNull(i) ?: return
         index = i; error = null; loading = true; position = 0; duration = t.seconds * 1000
-        startService()
+        runCatching { startService() }
         release()
+        val my = ++gen
         scope.launch {
-            try {
-                val url = apiHost() + "/v1/tracks/${t.id}/stream?app_name=$APP"
-                val p = MediaPlayer()
-                p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                p.setVolume(volume, volume)
-                p.setOnPreparedListener { it.start(); loading = false; playing = true; duration = it.duration; refreshNotification() }
-                p.setOnCompletionListener { next() }
-                p.setOnErrorListener { _, _, _ -> loading = false; playing = false; error = "Could not play this track"; refreshNotification(); true }
-                mp = p
-                withContext(Dispatchers.IO) { p.setDataSource(url) }
-                p.prepareAsync()
-                tick(p)
-            } catch (e: Exception) { loading = false; playing = false; error = "Could not play this track" }
-            refreshNotification()
+            var failure = "Could not play this track"
+            for (attempt in 0..2) {
+                try {
+                    val url = resolveStream(t.id)
+                    if (gen != my) return@launch
+                    val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                    val p = MediaPlayer()
+                    p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    p.setVolume(volume, volume)
+                    p.setOnPreparedListener { it.start(); loading = false; playing = true; duration = it.duration; refreshNotification(); done.complete(true) }
+                    p.setOnCompletionListener { next() }
+                    p.setOnErrorListener { _, what, extra -> failure = "Playback error ($what/$extra)"; if (!done.isCompleted) done.complete(false) else { playing = false; error = failure; refreshNotification() }; true }
+                    if (gen != my) { p.release(); return@launch }
+                    mp = p
+                    withContext(Dispatchers.IO) { p.setDataSource(url) }
+                    p.prepareAsync()
+                    if (kotlinx.coroutines.withTimeoutOrNull(20_000) { done.await() } == true) { tick(p); return@launch }
+                    runCatching { p.release() }; if (mp === p) mp = null
+                } catch (e: Exception) { failure = e.message ?: failure }
+                host = null   // try another Audius node
+                if (gen != my) return@launch   // user picked another song meanwhile
+            }
+            loading = false; playing = false; error = failure; refreshNotification()
         }
     }
 
@@ -171,7 +192,7 @@ object MusicPlayer {
         if (::app.isInitialized) app.getSharedPreferences("blanc_music", Context.MODE_PRIVATE).edit().putFloat("vol", volume).apply()
     }
 
-    fun stop() { release(); index = -1; queue.clear(); loading = false; stopService() }
+    fun stop() { gen++; release(); index = -1; queue.clear(); loading = false; stopService() }
 
     private fun startService() {
         if (!::app.isInitialized) return

@@ -92,6 +92,10 @@ fun MusicScreen(activity: FragmentActivity) {
         busy = false
     }
     val scope = rememberCoroutineScope()
+    // Search as you type (after a short pause) and remember recent searches.
+    LaunchedEffect(query) { if (query.isBlank()) { searched = ""; results = emptyList() } else { kotlinx.coroutines.delay(500); doSearch(); net.kdt.pojavlaunch.aerix.feed.SearchHistory.add(ctx, "music", query) } }
+    var recents by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music")) }
+    LaunchedEffect(searched) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Text("Music", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -105,6 +109,14 @@ fun MusicScreen(activity: FragmentActivity) {
             keyboardActions = KeyboardActions(onSearch = { scope.launch { doSearch() } }),
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)
         )
+        if (query.isBlank() && recents.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Recent:", color = Blanc.dim, fontSize = 11.sp)
+                recents.forEach { r -> Text(r, color = Blanc.ivory, fontSize = 11.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { query = r }.padding(horizontal = 10.dp, vertical = 5.dp)) }
+                Text("Clear", color = Blanc.dim, fontSize = 11.sp, modifier = Modifier.pressClickable { net.kdt.pojavlaunch.aerix.feed.SearchHistory.clear(ctx, "music"); recents = emptyList() }.padding(6.dp))
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GENRES.forEach { g ->
