@@ -194,19 +194,27 @@ private fun VideoCard(v: Video, onClick: () -> Unit) {
     }
 }
 
-private class PlayerBridge(val onTime: (Float, Float) -> Unit, val onState: (Int) -> Unit, val onErr: (Int) -> Unit) {
+private class PlayerBridge(val onLog: (String) -> Unit, val onTime: (Float, Float) -> Unit, val onState: (Int) -> Unit, val onErr: (Int) -> Unit) {
     @JavascriptInterface fun err(c: Int) = onErr(c)
+    @JavascriptInterface fun log(m: String) = onLog(m)
     @JavascriptInterface fun time(t: Double, d: Double) = onTime(t.toFloat(), d.toFloat())
     @JavascriptInterface fun state(s: Int) = onState(s)
 }
 
 private fun playerHtml(id: String) = """
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
-<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
-var pl;function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'$id',playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,autoplay:1,enablejsapi:1,origin:'https://www.youtube.com'},
+<body><div id="p"></div><script src="https://www.youtube.com/iframe_api" onerror="B.log('api script failed')"></script><script>
+var pl;function onYouTubeIframeAPIReady(){B.log('api ready');pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'$id',playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1,autoplay:1,enablejsapi:1,origin:'https://www.youtube.com'},
 events:{onReady:function(){setInterval(function(){try{B.time(pl.getCurrentTime(),pl.getDuration())}catch(e){}},500)},onStateChange:function(e){B.state(e.data)},onError:function(e){B.err(e.data)}}})}
-window.onerror=function(m){B.err(-2)};
+window.onerror=function(m){B.log('js error: '+m)};
 </script></body></html>"""
+
+/** Fallback: YouTube's own embedded player with its own controls (no scripting needed). */
+private fun basicHtml(id: String) = """
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
+<body><iframe src="https://www.youtube.com/embed/$id?autoplay=1&playsinline=1&rel=0&origin=https://www.youtube.com" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></body></html>"""
+
+private val ALLOWED_HOSTS = listOf("youtube.com", "youtube-nocookie.com", "google.com", "gstatic.com", "ytimg.com", "googlevideo.com", "doubleclick.net", "googleapis.com", "ggpht.com")
 
 /** Own playback UI around YouTube's official embedded player (controls hidden, driven through the IFrame API). */
 @SuppressLint("SetJavaScriptEnabled")
@@ -219,28 +227,39 @@ private fun FeedPlayer(v: Video, onClose: () -> Unit) {
     var showUi by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf<String?>(null) }
     var seeking by remember { mutableStateOf(false) }
+    var basic by remember { mutableStateOf(false) }
+    var logLine by remember { mutableStateOf("starting") }
     val web = remember {
         WebView(ctx).apply {
             settings.javaScriptEnabled = true; settings.mediaPlaybackRequiresUserGesture = false; settings.domStorageEnabled = true
             setBackgroundColor(android.graphics.Color.BLACK); webChromeClient = WebChromeClient()
             webViewClient = object : android.webkit.WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?) = true
+                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                    val h = request?.url?.host ?: return true
+                    return ALLOWED_HOSTS.none { h == it || h.endsWith("." + it) }
+                }
                 override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
                     if (request?.isForMainFrame == true) failed = "Could not load the player (${error?.description ?: "network"})."
                 }
             }
-            addJavascriptInterface(PlayerBridge({ t, d -> if (!seeking) pos = t; dur = d }, { state = it },
+            addJavascriptInterface(PlayerBridge({ logLine = it }, { t, d -> if (!seeking) pos = t; dur = d }, { state = it },
                 { c -> failed = when (c) { 2 -> "Invalid video."; 5 -> "Player error."; 100 -> "Video not found or private."; 101, 150, 153 -> "The uploader does not allow playing this video outside YouTube."; else -> "Player error ($c)." } }), "B")
             loadDataWithBaseURL("https://www.youtube.com", playerHtml(v.id), "text/html", "utf-8", null)
         }
     }
     DisposableEffect(Unit) { onDispose { web.destroy() } }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(12_000); if (state == -1 && failed == null) failed = "The player did not start. Check your internet, or open it in YouTube." }
+    // If the scripted player has not reported anything after 8 s, switch to YouTube's plain embedded player.
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(8_000)
+        if (state == -1 && failed == null && !basic) { basic = true; logLine = "switched to basic player"; web.loadDataWithBaseURL("https://www.youtube.com", basicHtml(v.id), "text/html", "utf-8", null) }
+    }
     LaunchedEffect(showUi, state) { if (showUi && state == 1) { kotlinx.coroutines.delay(3500); showUi = false } }
     fun js(c: String) = web.post { web.evaluateJavascript("try{$c}catch(e){}", null) }
     val isPlaying = state == 1
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    val playerH = minOf(maxWidth * 9f / 16f, (maxHeight - 150.dp).coerceAtLeast(160.dp))
+    Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
             Text("← Back", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable(onClick = onClose).padding(horizontal = 14.dp, vertical = 7.dp))
@@ -248,10 +267,10 @@ private fun FeedPlayer(v: Video, onClose: () -> Unit) {
             if (v.live) Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE53935)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
-        Box(Modifier.weight(1f, fill = false).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
+        Box(Modifier.size(playerH * 16f / 9f, playerH).align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
             AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().pressClickable { showUi = !showUi })
-            if (showUi || !isPlaying) {
+            if (!basic) Box(Modifier.fillMaxSize().pressClickable { showUi = !showUi })
+            if (!basic && (showUi || !isPlaying)) {
                 Box(Modifier.fillMaxSize().background(Color(0x66000000)).pressClickable { showUi = !showUi }, contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                         if (!v.live) Text("-10", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.pressClickable { js("pl.seekTo(Math.max(0,pl.getCurrentTime()-10),true)") }.padding(10.dp))
@@ -270,13 +289,16 @@ private fun FeedPlayer(v: Video, onClose: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(v.title, color = Blanc.ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(v.channel, color = Blanc.dim, fontSize = 12.sp)
-        if (state == -1 && failed == null) Text("Loading player…", color = Blanc.dim, fontSize = 11.sp)
-        failed?.let { msg ->
-            Text(msg, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("Player: " + logLine + if (state != -1) " · state $state" else "", color = Blanc.dim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+        failed?.let { msg -> Text(msg, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!basic) Text("Basic player", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { basic = true; failed = null; logLine = "basic player"; web.loadDataWithBaseURL("https://www.youtube.com", basicHtml(v.id), "text/html", "utf-8", null) }.padding(horizontal = 16.dp, vertical = 8.dp))
             Text("Open in YouTube", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(Blanc.violet).pressClickable {
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.violet).pressClickable {
                     runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + v.id)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }.padding(horizontal = 16.dp, vertical = 8.dp))
         }
+    }
     }
 }
