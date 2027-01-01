@@ -6,6 +6,7 @@ import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -42,11 +43,42 @@ object FeedApi {
         return (found + fallback).distinct().also { hosts = it }
     }
 
+    private const val YT_API = "https://blancstudios.vercel.app/api/yt-search"
+
+    /** Official YouTube search through the website's /api/yt-search (only embeddable videos). Null when it is not available. */
+    private suspend fun yt(q: String, live: Boolean, music: Boolean): List<Video>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject().put("q", q).put("live", live).put("music", music).toString()
+            http.newCall(Request.Builder().url(YT_API).post(okhttp3.RequestBody.create("application/json".toMediaType(), body)).build()).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val arr = JSONObject(r.body!!.string()).getJSONArray("videos")
+                (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val id = o.optString("id"); if (!id.matches(Regex("[A-Za-z0-9_-]{11}"))) return@mapNotNull null
+                    Video(id, o.optString("title"), o.optString("channel"), o.optInt("seconds"), o.optLong("views"), o.optBoolean("live"), o.optString("published"))
+                }
+            }
+        }.getOrNull()
+    }
+
     /** Keeps the feed on-topic: the word "minecraft" is always part of the query, and results must mention it. */
-    suspend fun search(raw: String, live: Boolean, edition: String?): List<Video> = withContext(Dispatchers.IO) {
+    suspend fun search(raw: String, live: Boolean, edition: String?): List<Video> {
         val base = raw.trim().ifBlank { "gameplay" }
         var q = if (base.contains("minecraft", true)) base else "minecraft $base"
         if (edition != null && !q.contains(edition, true)) q += " $edition"
+        val keep = { v: Video -> v.title.contains("minecraft", true) || v.channel.contains("minecraft", true) || v.title.contains("mcpe", true) }
+        yt(q, live, false)?.let { return it.filter(keep) }
+        return invidious(q, live).filter(keep)
+    }
+
+    /** Songs from YouTube (music category), played through YouTube's own embedded player. */
+    suspend fun music(raw: String): List<Video> {
+        val q = raw.trim().ifBlank { "top songs" }
+        yt(q, false, true)?.let { return it }
+        return invidious(q, false)
+    }
+
+    private suspend fun invidious(q: String, live: Boolean): List<Video> = withContext(Dispatchers.IO) {
         val path = "/api/v1/search?type=video&sort_by=relevance&q=" + URLEncoder.encode(q, "UTF-8") + if (live) "&features=live" else ""
         val hostList = instances().take(5)
         val ch = kotlinx.coroutines.channels.Channel<List<Video>?>(hostList.size)
@@ -54,9 +86,7 @@ object FeedApi {
             raceScope.launch {
                 ch.send(runCatching {
                     val arr = JSONArray(get(h + path))
-                    (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::video) }
-                        .filter { it.title.contains("minecraft", true) || it.channel.contains("minecraft", true) || it.title.contains("mcpe", true) }
-                        .filter { !live || it.live }
+                    (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::video) }.filter { !live || it.live }
                 }.getOrNull())
             }
         }

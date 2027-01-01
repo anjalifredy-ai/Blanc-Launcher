@@ -37,6 +37,7 @@ import net.kdt.pojavlaunch.aerix.music.Track
 
 private val GENRES = listOf("Trending", "My music", "Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi", "Electronic", "Hip-Hop/Rap", "Pop", "Rock", "Lo-Fi", "Ambient", "Dance", "Indie")
 /** Chips that run a normal search instead of Audius' fixed genre lists. */
+private val SOURCES = listOf("Audius", "YouTube")
 private val SEARCH_CHIPS = setOf("Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi")
 
 private fun mmss(ms: Int): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
@@ -63,7 +64,18 @@ private fun TrackCard(t: Track, onClick: () -> Unit) {
 }
 
 @Composable
+private fun SrcChip(text: String, on: Boolean, onClick: () -> Unit) {
+    Text(text, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Blanc.violet else Blanc.card).pressClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp))
+}
+
+@Composable
 fun MusicScreen(activity: FragmentActivity) {
+    var ytPlaying by remember { mutableStateOf<net.kdt.pojavlaunch.aerix.feed.Video?>(null) }
+    androidx.activity.compose.BackHandler(enabled = ytPlaying != null) { ytPlaying = null }
+    ytPlaying?.let { FeedPlayer(it) { ytPlaying = null }; return }
+    var source by rememberSaveable { mutableStateOf("Audius") }
+    var ytResults by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.feed.Video>>(emptyList()) }
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { MusicPlayer.init(ctx) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -100,6 +112,11 @@ fun MusicScreen(activity: FragmentActivity) {
         }
     }
     suspend fun doSearch() {
+        if (source == "YouTube") {
+            busy = true; err = null
+            runCatching { net.kdt.pojavlaunch.aerix.feed.FeedApi.music(query) }.onSuccess { ytResults = it; searched = query.trim() }.onFailure { err = it.message }
+            busy = false; return
+        }
         if (query.isBlank()) { results = emptyList(); searched = ""; return }
         busy = true; err = null
         runCatching { MusicPlayer.search(query.trim()) }.onSuccess { results = it; searched = query.trim() }.onFailure { err = it.message }
@@ -107,13 +124,19 @@ fun MusicScreen(activity: FragmentActivity) {
     }
     val scope = rememberCoroutineScope()
     // Search as you type (after a short pause) and remember recent searches.
-    LaunchedEffect(query) { if (query.isBlank()) { searched = ""; results = emptyList() } else { kotlinx.coroutines.delay(500); doSearch(); net.kdt.pojavlaunch.aerix.feed.SearchHistory.add(ctx, "music", query) } }
+    LaunchedEffect(source) { if (source == "YouTube") doSearch() }
+    LaunchedEffect(query) { if (query.isBlank()) { searched = ""; results = emptyList(); if (source == "YouTube") doSearch() } else { kotlinx.coroutines.delay(500); doSearch(); net.kdt.pojavlaunch.aerix.feed.SearchHistory.add(ctx, "music", query) } }
     var recents by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music")) }
     LaunchedEffect(searched) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Text("Music", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("Free songs. Keeps playing while Minecraft runs.", color = Blanc.dim, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SOURCES.forEach { src -> SrcChip(src, source == src) { source = src; query = ""; searched = ""; results = emptyList(); ytResults = emptyList() } }
+        }
+        if (source == "YouTube") Text("YouTube songs play inside the launcher only (YouTube's rules). For music while Minecraft runs, use Audius or My music.", color = Blanc.dim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
@@ -132,7 +155,7 @@ fun MusicScreen(activity: FragmentActivity) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (source == "Audius") Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GENRES.forEach { g ->
                 val on = g == genre && searched.isEmpty()
                 Text(g, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -145,7 +168,10 @@ fun MusicScreen(activity: FragmentActivity) {
         err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
 
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            if (searched.isNotEmpty()) {
+            if (source == "YouTube") {
+                if (!busy && err == null && ytResults.isEmpty()) item { Text("No songs found.", color = Blanc.dim, fontSize = 12.sp) }
+                items(ytResults, key = { it.id }) { v -> VideoCard(v) { ytPlaying = v } }
+            } else if (searched.isNotEmpty()) {
                 item { Text("Results for \"$searched\"", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                 item {
                     if (results.isEmpty() && !busy) Text("Nothing found.", color = Blanc.dim, fontSize = 12.sp)

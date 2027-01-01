@@ -172,7 +172,7 @@ fun FeedScreen(activity: FragmentActivity) {
 }
 
 @Composable
-private fun VideoCard(v: Video, onClick: () -> Unit) {
+internal fun VideoCard(v: Video, onClick: () -> Unit) {
     var bmp by remember(v.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(v.id) { bmp = FeedApi.thumb(v.id) }
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanc.card).pressClickable(onClick = onClick).padding(8.dp), verticalAlignment = Alignment.Top) {
@@ -219,7 +219,7 @@ private val ALLOWED_HOSTS = listOf("youtube.com", "youtube-nocookie.com", "googl
 /** Own playback UI around YouTube's official embedded player (controls hidden, driven through the IFrame API). */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun FeedPlayer(v: Video, onClose: () -> Unit) {
+internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var pos by remember { mutableStateOf(0f) }
     var dur by remember { mutableStateOf(0f) }
