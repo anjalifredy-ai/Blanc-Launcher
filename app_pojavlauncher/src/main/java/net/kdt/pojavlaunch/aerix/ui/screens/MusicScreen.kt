@@ -72,9 +72,8 @@ private fun SrcChip(text: String, on: Boolean, onClick: () -> Unit) {
 
 @Composable
 fun MusicScreen(activity: FragmentActivity) {
-    var ytPlaying by remember { mutableStateOf<net.kdt.pojavlaunch.aerix.feed.Video?>(null) }
-    androidx.activity.compose.BackHandler(enabled = ytPlaying != null) { ytPlaying = null }
-    ytPlaying?.let { FeedPlayer(it) { ytPlaying = null }; return }
+    val hostCtx = LocalContext.current
+    if (YtHost.full && YtHost.video != null) { YtPlayerScreen(); return }
     var source by rememberSaveable { mutableStateOf("YouTube") }
     var ytShelves by remember { mutableStateOf<Map<String, List<net.kdt.pojavlaunch.aerix.feed.Video>>>(emptyMap()) }
     var ytResults by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.feed.Video>>(emptyList()) }
@@ -184,12 +183,12 @@ fun MusicScreen(activity: FragmentActivity) {
                         item(key = "yt$title") {
                             Text(title, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             Spacer(Modifier.height(8.dp))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { it.id }) { v -> SongCard(v) { ytPlaying = v } } }
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { it.id }) { v -> SongCard(v) { YtHost.play(hostCtx, v) } } }
                         }
                     }
                 } else {
                     if (!busy && err == null && ytResults.isEmpty()) item { Text("No songs found.", color = Blanc.dim, fontSize = 12.sp) }
-                    items(ytResults, key = { it.id }) { v -> YtSongRow(v) { ytPlaying = v } }
+                    items(ytResults, key = { it.id }) { v -> YtSongRow(v) { YtHost.play(hostCtx, v) } }
                 }
             } else if (searched.isNotEmpty()) {
                 item { Text("Results for \"$searched\"", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp) }

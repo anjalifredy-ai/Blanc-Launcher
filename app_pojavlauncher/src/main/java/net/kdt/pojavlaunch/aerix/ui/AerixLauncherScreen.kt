@@ -259,6 +259,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                             )
                         }
                     }
+                    net.kdt.pojavlaunch.aerix.ui.screens.YtMiniPlayer(Modifier.align(androidx.compose.ui.Alignment.BottomEnd), section == LauncherSection.FEED || section == LauncherSection.MUSIC)
 
                     if (section != LauncherSection.SOCIALS) {
                         net.kdt.pojavlaunch.aerix.ui.screens.BlancTopBar(section, navigate, Modifier.align(Alignment.TopCenter))

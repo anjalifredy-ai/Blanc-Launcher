@@ -49,10 +49,8 @@ private fun views(v: Long): String = when { v >= 1_000_000 -> "%.1fM views".form
 @Composable
 fun FeedScreen(activity: FragmentActivity) {
     if (net.kdt.pojavlaunch.aerix.vc.VcSession.info?.kind == "live") { VcRoomPane(onLeave = {}); return }
-    var playing by remember { mutableStateOf<Video?>(null) }
-    BackHandler(enabled = playing != null) { playing = null }
-    val p = playing
-    if (p != null) { FeedPlayer(p) { playing = null }; return }
+    val hostCtx = LocalContext.current
+    if (YtHost.full && YtHost.video != null) { YtPlayerScreen(); return }
 
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableStateOf("Browse") }
@@ -151,7 +149,7 @@ fun FeedScreen(activity: FragmentActivity) {
                     Text("Watch", color = Blanc.violet, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
-            items(videos, key = { it.id }) { v -> VideoCard(v) { playing = v } }
+            items(videos, key = { it.id }) { v -> VideoCard(v) { YtHost.play(hostCtx, v) } }
         }
     }
     if (goLive) {
