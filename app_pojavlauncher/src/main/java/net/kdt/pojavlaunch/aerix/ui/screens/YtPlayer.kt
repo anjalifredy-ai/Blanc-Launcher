@@ -47,6 +47,8 @@ object YtHost {
 if(!window.__blanc){window.__blanc=1;var s=document.createElement('style');
 s.textContent='html,body{overflow:hidden!important;background:#000!important}video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483646!important;object-fit:contain!important;background:#000!important}';
 document.head.appendChild(s);}
+if(v.muted||v.volume===0){v.muted=false;v.volume=1;}
+var mb=document.querySelector('.ytp-unmute,.unmute-button,[aria-label*="nmute"]');if(mb&&!window.__um){window.__um=1;try{mb.click();}catch(e){}}
 return (v.currentTime||0)+'|'+(v.duration||0)+'|'+(v.paused?1:0)+'|'+(v.readyState||0);})()"""
 
     @SuppressLint("SetJavaScriptEnabled")
