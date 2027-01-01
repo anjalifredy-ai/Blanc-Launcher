@@ -228,15 +228,24 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
     var failed by remember { mutableStateOf<String?>(null) }
     var seeking by remember { mutableStateOf(false) }
     var basic by remember { mutableStateOf(true) }
+    var progress by remember { mutableStateOf(0) }
     var logLine by remember { mutableStateOf("YouTube player") }
     val web = remember {
         WebView(ctx).apply {
             settings.javaScriptEnabled = true; settings.mediaPlaybackRequiresUserGesture = false; settings.domStorageEnabled = true
-            setBackgroundColor(android.graphics.Color.BLACK); webChromeClient = WebChromeClient()
+            setBackgroundColor(android.graphics.Color.BLACK); setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+            settings.loadWithOverviewMode = true; settings.useWideViewPort = true; settings.javaScriptCanOpenWindowsAutomatically = false
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView?, p: Int) { progress = p }
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage?): Boolean { if (m != null && m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) logLine = m.message().take(80); return true }
+            }
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                     val h = request?.url?.host ?: return true
                     return ALLOWED_HOSTS.none { h == it || h.endsWith("." + it) }
+                }
+                override fun onReceivedHttpError(view: WebView?, request: android.webkit.WebResourceRequest?, errorResponse: android.webkit.WebResourceResponse?) {
+                    if (request?.isForMainFrame == true) logLine = "HTTP " + (errorResponse?.statusCode ?: 0)
                 }
                 override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
                     if (request?.isForMainFrame == true) failed = "Could not load the player (${error?.description ?: "network"})."
@@ -248,11 +257,8 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
         }
     }
     DisposableEffect(Unit) { onDispose { web.destroy() } }
-    // If the scripted player has not reported anything after 8 s, switch to YouTube's plain embedded player.
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(8_000)
-        if (state == -1 && failed == null && !basic) { basic = true; logLine = "switched to basic player"; web.loadDataWithBaseURL("https://www.youtube.com", basicHtml(v.id), "text/html", "utf-8", null) }
-    }
+    // Watchdog: if the page has not finished loading after 10 s, say so (buttons below offer other ways to watch).
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(10_000); if (progress < 100 && failed == null) failed = "The player is slow or blocked on this network." }
     LaunchedEffect(showUi, state) { if (showUi && state == 1) { kotlinx.coroutines.delay(3500); showUi = false } }
     fun js(c: String) = web.post { web.evaluateJavascript("try{$c}catch(e){}", null) }
     val isPlaying = state == 1
@@ -267,7 +273,7 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
             if (v.live) Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE53935)).padding(horizontal = 6.dp, vertical = 2.dp))
         }
-        Box(Modifier.size(playerH * 16f / 9f, playerH).align(Alignment.CenterHorizontally).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
+        Box(Modifier.size(playerH * 16f / 9f, playerH).align(Alignment.CenterHorizontally).background(Color.Black)) {
             AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
             if (!basic) Box(Modifier.fillMaxSize().pressClickable { showUi = !showUi })
             if (!basic && (showUi || !isPlaying)) {
@@ -289,11 +295,13 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(v.title, color = Blanc.ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Text(v.channel, color = Blanc.dim, fontSize = 12.sp)
-        Text("Player: " + logLine + if (state != -1) " · state $state" else "", color = Blanc.dim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("Player: " + logLine + " · " + progress + "%", color = Blanc.dim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
         failed?.let { msg -> Text(msg, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!basic) Text("Basic player", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { basic = true; failed = null; logLine = "basic player"; web.loadDataWithBaseURL("https://www.youtube.com", basicHtml(v.id), "text/html", "utf-8", null) }.padding(horizontal = 16.dp, vertical = 8.dp))
+            Text("Reload", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { failed = null; progress = 0; logLine = "reloading"; web.loadDataWithBaseURL("https://www.youtube.com", basicHtml(v.id), "text/html", "utf-8", null) }.padding(horizontal = 16.dp, vertical = 8.dp))
+            Text("Full YouTube page", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { failed = null; progress = 0; logLine = "YouTube page"; web.loadUrl("https://m.youtube.com/watch?v=" + v.id) }.padding(horizontal = 16.dp, vertical = 8.dp))
             Text("Open in YouTube", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.violet).pressClickable {
                     runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + v.id)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }

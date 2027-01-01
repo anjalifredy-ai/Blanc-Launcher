@@ -38,7 +38,7 @@ import net.kdt.pojavlaunch.aerix.music.Track
 private val GENRES = listOf("Trending", "My music", "Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi", "Electronic", "Hip-Hop/Rap", "Pop", "Rock", "Lo-Fi", "Ambient", "Dance", "Indie")
 /** Chips that run a normal search instead of Audius' fixed genre lists. */
 private val YT_SHELVES = listOf("Top songs" to "top songs 2026", "Bollywood hits" to "bollywood hit songs", "Punjabi" to "punjabi songs", "Phonk" to "phonk music", "Minecraft music" to "minecraft songs music", "Lo-fi beats" to "lofi hip hop beats")
-private val SOURCES = listOf("Audius", "YouTube")
+private val SOURCES = listOf("YouTube", "Audius")
 private val SEARCH_CHIPS = setOf("Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi")
 
 private fun mmss(ms: Int): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
@@ -75,7 +75,7 @@ fun MusicScreen(activity: FragmentActivity) {
     var ytPlaying by remember { mutableStateOf<net.kdt.pojavlaunch.aerix.feed.Video?>(null) }
     androidx.activity.compose.BackHandler(enabled = ytPlaying != null) { ytPlaying = null }
     ytPlaying?.let { FeedPlayer(it) { ytPlaying = null }; return }
-    var source by rememberSaveable { mutableStateOf("Audius") }
+    var source by rememberSaveable { mutableStateOf("YouTube") }
     var ytShelves by remember { mutableStateOf<Map<String, List<net.kdt.pojavlaunch.aerix.feed.Video>>>(emptyMap()) }
     var ytResults by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.feed.Video>>(emptyList()) }
     val ctx = LocalContext.current
