@@ -46,11 +46,13 @@ object FeedApi {
     private const val YT_API = "https://blancstudios.vercel.app/api/yt-search"
 
     /** Official YouTube search through the website's /api/yt-search (only embeddable videos). Null when it is not available. */
+    private var ytDownUntil = 0L
     private suspend fun yt(q: String, live: Boolean, music: Boolean): List<Video>? = withContext(Dispatchers.IO) {
+        if (System.currentTimeMillis() < ytDownUntil) return@withContext null
         runCatching {
             val body = JSONObject().put("q", q).put("live", live).put("music", music).toString()
             http.newCall(Request.Builder().url(YT_API).post(okhttp3.RequestBody.create("application/json".toMediaType(), body)).build()).execute().use { r ->
-                if (!r.isSuccessful) return@use null
+                if (!r.isSuccessful) { if (r.code == 503) ytDownUntil = System.currentTimeMillis() + 10 * 60_000; return@use null }
                 val arr = JSONObject(r.body!!.string()).getJSONArray("videos")
                 (0 until arr.length()).mapNotNull { i ->
                     val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -78,20 +80,19 @@ object FeedApi {
         return invidious(q, false)
     }
 
+    private val piped = listOf("https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de", "https://api.piped.private.coffee")
+
+    /** Keyless search: Invidious and Piped public instances are asked in parallel, the first useful answer wins. */
     private suspend fun invidious(q: String, live: Boolean): List<Video> = withContext(Dispatchers.IO) {
-        val path = "/api/v1/search?type=video&sort_by=relevance&q=" + URLEncoder.encode(q, "UTF-8") + if (live) "&features=live" else ""
-        val hostList = instances().take(5)
-        val ch = kotlinx.coroutines.channels.Channel<List<Video>?>(hostList.size)
-        val jobs = hostList.map { h ->
-            raceScope.launch {
-                ch.send(runCatching {
-                    val arr = JSONArray(get(h + path))
-                    (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::video) }.filter { !live || it.live }
-                }.getOrNull())
-            }
-        }
+        val enc = URLEncoder.encode(q, "UTF-8")
+        val invPath = "/api/v1/search?type=video&sort_by=relevance&q=$enc" + if (live) "&features=live" else ""
+        val fns: List<() -> List<Video>> =
+            instances().take(4).map { h -> { val arr = JSONArray(get(h + invPath)); (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::video) } } } +
+            piped.map { h -> { parsePiped(get("$h/search?q=$enc&filter=videos")) } }
+        val ch = kotlinx.coroutines.channels.Channel<List<Video>?>(fns.size)
+        val jobs = fns.map { f -> raceScope.launch { ch.send(runCatching { f().filter { !live || it.live } }.getOrNull()) } }
         var best: List<Video>? = null
-        repeat(hostList.size) {
+        repeat(fns.size) {
             val r = ch.receive()
             if (r != null) {
                 if (r.isNotEmpty()) { jobs.forEach { it.cancel() }; return@withContext r }
@@ -99,6 +100,16 @@ object FeedApi {
             }
         }
         best ?: throw java.io.IOException("Video search is unreachable right now. Try again in a minute.")
+    }
+
+    private fun parsePiped(json: String): List<Video> {
+        val arr = JSONObject(json).getJSONArray("items")
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = Regex("v=([A-Za-z0-9_-]{11})").find(o.optString("url"))?.groupValues?.get(1) ?: return@mapNotNull null
+            val d = o.optInt("duration", 0)
+            Video(id, o.optString("title"), o.optString("uploaderName"), d.coerceAtLeast(0), o.optLong("views"), d < 0, o.optString("uploadedDate"))
+        }
     }
 
     private fun video(o: JSONObject): Video? {

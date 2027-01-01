@@ -227,8 +227,8 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
     var showUi by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf<String?>(null) }
     var seeking by remember { mutableStateOf(false) }
-    var basic by remember { mutableStateOf(false) }
-    var logLine by remember { mutableStateOf("starting") }
+    var basic by remember { mutableStateOf(true) }
+    var logLine by remember { mutableStateOf("YouTube player") }
     val web = remember {
         WebView(ctx).apply {
             settings.javaScriptEnabled = true; settings.mediaPlaybackRequiresUserGesture = false; settings.domStorageEnabled = true
@@ -244,7 +244,7 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
             }
             addJavascriptInterface(PlayerBridge({ logLine = it }, { t, d -> if (!seeking) pos = t; dur = d }, { state = it },
                 { c -> failed = when (c) { 2 -> "Invalid video."; 5 -> "Player error."; 100 -> "Video not found or private."; 101, 150, 153 -> "The uploader does not allow playing this video outside YouTube."; else -> "Player error ($c)." } }), "B")
-            loadDataWithBaseURL("https://www.youtube.com", playerHtml(v.id), "text/html", "utf-8", null)
+            loadDataWithBaseURL("https://www.youtube.com", basicHtml(v.id), "text/html", "utf-8", null)
         }
     }
     DisposableEffect(Unit) { onDispose { web.destroy() } }

@@ -37,6 +37,7 @@ import net.kdt.pojavlaunch.aerix.music.Track
 
 private val GENRES = listOf("Trending", "My music", "Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi", "Electronic", "Hip-Hop/Rap", "Pop", "Rock", "Lo-Fi", "Ambient", "Dance", "Indie")
 /** Chips that run a normal search instead of Audius' fixed genre lists. */
+private val YT_SHELVES = listOf("Top songs" to "top songs 2026", "Bollywood hits" to "bollywood hit songs", "Punjabi" to "punjabi songs", "Phonk" to "phonk music", "Minecraft music" to "minecraft songs music", "Lo-fi beats" to "lofi hip hop beats")
 private val SOURCES = listOf("Audius", "YouTube")
 private val SEARCH_CHIPS = setOf("Phonk", "Funk", "Gaming", "Remix", "Bollywood", "Punjabi")
 
@@ -75,6 +76,7 @@ fun MusicScreen(activity: FragmentActivity) {
     androidx.activity.compose.BackHandler(enabled = ytPlaying != null) { ytPlaying = null }
     ytPlaying?.let { FeedPlayer(it) { ytPlaying = null }; return }
     var source by rememberSaveable { mutableStateOf("Audius") }
+    var ytShelves by remember { mutableStateOf<Map<String, List<net.kdt.pojavlaunch.aerix.feed.Video>>>(emptyMap()) }
     var ytResults by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.feed.Video>>(emptyList()) }
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { MusicPlayer.init(ctx) }
@@ -113,6 +115,7 @@ fun MusicScreen(activity: FragmentActivity) {
     }
     suspend fun doSearch() {
         if (source == "YouTube") {
+            if (query.isBlank()) return
             busy = true; err = null
             runCatching { net.kdt.pojavlaunch.aerix.feed.FeedApi.music(query) }.onSuccess { ytResults = it; searched = query.trim() }.onFailure { err = it.message }
             busy = false; return
@@ -124,8 +127,15 @@ fun MusicScreen(activity: FragmentActivity) {
     }
     val scope = rememberCoroutineScope()
     // Search as you type (after a short pause) and remember recent searches.
-    LaunchedEffect(source) { if (source == "YouTube") doSearch() }
-    LaunchedEffect(query) { if (query.isBlank()) { searched = ""; results = emptyList(); if (source == "YouTube") doSearch() } else { kotlinx.coroutines.delay(500); doSearch(); net.kdt.pojavlaunch.aerix.feed.SearchHistory.add(ctx, "music", query) } }
+    LaunchedEffect(source) {
+        if (source == "YouTube" && ytShelves.isEmpty()) {
+            busy = true
+            for ((title, q) in YT_SHELVES) runCatching { net.kdt.pojavlaunch.aerix.feed.FeedApi.music(q) }
+                .onSuccess { ytShelves = ytShelves + (title to it.take(15)) }.onFailure { err = it.message }
+            busy = false
+        }
+    }
+    LaunchedEffect(query) { if (query.isBlank()) { searched = ""; results = emptyList() } else { kotlinx.coroutines.delay(500); doSearch(); net.kdt.pojavlaunch.aerix.feed.SearchHistory.add(ctx, "music", query) } }
     var recents by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music")) }
     LaunchedEffect(searched) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music") }
 
@@ -169,8 +179,18 @@ fun MusicScreen(activity: FragmentActivity) {
 
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
             if (source == "YouTube") {
-                if (!busy && err == null && ytResults.isEmpty()) item { Text("No songs found.", color = Blanc.dim, fontSize = 12.sp) }
-                items(ytResults, key = { it.id }) { v -> VideoCard(v) { ytPlaying = v } }
+                if (query.isBlank()) {
+                    ytShelves.forEach { (title, list) ->
+                        item(key = "yt$title") {
+                            Text(title, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Spacer(Modifier.height(8.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { it.id }) { v -> SongCard(v) { ytPlaying = v } } }
+                        }
+                    }
+                } else {
+                    if (!busy && err == null && ytResults.isEmpty()) item { Text("No songs found.", color = Blanc.dim, fontSize = 12.sp) }
+                    items(ytResults, key = { it.id }) { v -> YtSongRow(v) { ytPlaying = v } }
+                }
             } else if (searched.isNotEmpty()) {
                 item { Text("Results for \"$searched\"", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                 item {
@@ -245,5 +265,38 @@ private fun NowPlayingBar() {
             Text(if (MusicPlayer.shuffle) "Shuffle on" else "Shuffle", color = if (MusicPlayer.shuffle) Blanc.violet else Blanc.dim, fontSize = 10.sp,
                 modifier = Modifier.pressClickable { MusicPlayer.shuffle = !MusicPlayer.shuffle }.padding(start = 8.dp))
         }
+    }
+}
+
+@Composable
+private fun YtCover(id: String, w: Int, h: Int, radius: Int = 10) {
+    var bmp by remember(id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(id) { bmp = net.kdt.pojavlaunch.aerix.feed.FeedApi.thumb(id) }
+    Box(Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(radius.dp)).background(Blanc.cardHi), contentAlignment = Alignment.Center) {
+        val b = bmp
+        if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Text("♪", color = Blanc.dim, fontSize = 20.sp)
+    }
+}
+
+@Composable
+private fun SongCard(v: net.kdt.pojavlaunch.aerix.feed.Video, onClick: () -> Unit) {
+    Column(Modifier.width(150.dp).pressClickable(onClick = onClick)) {
+        YtCover(v.id, 150, 150, 12)
+        Spacer(Modifier.height(6.dp))
+        Text(v.title, color = Blanc.ivory, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(v.channel, color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun YtSongRow(v: net.kdt.pojavlaunch.aerix.feed.Video, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Blanc.card).pressClickable(onClick = onClick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        YtCover(v.id, 56, 56, 8)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(v.title, color = Blanc.ivory, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(v.channel, color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (v.seconds > 0) Text(mmss(v.seconds * 1000), color = Blanc.dim, fontSize = 11.sp)
     }
 }
