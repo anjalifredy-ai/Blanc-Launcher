@@ -198,6 +198,7 @@ fun YtMusicScreen() {
     var seekPos by remember { mutableStateOf(0f) }
     PollWhileLoaded()
     BackHandler { YtHost.full = false }
+    val mctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val bg = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF2B1630), Color(0xFF120E22)))
     Row(Modifier.fillMaxSize().background(bg).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(14.dp)) {
@@ -242,7 +243,7 @@ fun YtMusicScreen() {
                 androidx.compose.foundation.lazy.items(YtHost.queue, key = { it.id }) { q ->
                     val cur = q.id == v.id
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (cur) Color(0x55FF5C7A) else Color(0x22000000))
-                        .pressClickable { if (!cur) YtHost.play(androidx.compose.ui.platform.LocalContext.current.applicationContext, q, YtHost.queue, true) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        .pressClickable { if (!cur) YtHost.play(mctx, q, YtHost.queue, true) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         YtCover(q.id, 44, 44, 8)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
