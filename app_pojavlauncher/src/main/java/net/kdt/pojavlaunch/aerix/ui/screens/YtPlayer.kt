@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -240,7 +241,7 @@ fun YtMusicScreen() {
             Text("Queue (${YtHost.queue.size})", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                androidx.compose.foundation.lazy.items(YtHost.queue, key = { it.id }) { q ->
+                items(YtHost.queue, key = { it.id }) { q ->
                     val cur = q.id == v.id
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (cur) Color(0x55FF5C7A) else Color(0x22000000))
                         .pressClickable { if (!cur) YtHost.play(mctx, q, YtHost.queue, true) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
