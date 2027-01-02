@@ -46,11 +46,14 @@ private val TOPICS = listOf("Live now", "Java", "Bedrock", "Tutorials", "Surviva
 private fun mmss(s: Int): String = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 private fun views(v: Long): String = when { v >= 1_000_000 -> "%.1fM views".format(v / 1e6); v >= 1000 -> "%.1fK views".format(v / 1e3); else -> "$v views" }
 
+private val FEED_RED = Color(0xFFE53935)
+private val FEED_BG = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF3A0D10), Color(0xFF14070A)))
+
 @Composable
-fun FeedScreen(activity: FragmentActivity) {
+fun FeedScreen(activity: FragmentActivity, onExit: () -> Unit = {}) {
     if (net.kdt.pojavlaunch.aerix.vc.VcSession.info?.kind == "live") { VcRoomPane(onLeave = {}); return }
     val hostCtx = LocalContext.current
-    if (YtHost.full && YtHost.video != null) { YtPlayerScreen(); return }
+    if (YtHost.full && YtHost.video != null && !YtHost.music) { if (YtHost.fs) YtFullscreen(FEED_RED) else YtInlinePlayer(FEED_RED, FEED_BG, onExit); return }
 
     val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableStateOf("Browse") }
@@ -95,14 +98,18 @@ fun FeedScreen(activity: FragmentActivity) {
     var recents by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "feed")) }
     LaunchedEffect(videos) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "feed") }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(Modifier.fillMaxSize().background(FEED_BG).padding(start = 18.dp, end = 18.dp, top = 8.dp)) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            item(key = "header") { Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Feed", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Go live", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFE53935)).pressClickable { goLive = true }.padding(horizontal = 14.dp, vertical = 7.dp))
+            Spacer(Modifier.width(10.dp))
+            IconBtn(Ico.CLOSE, 34.dp, 18.dp, Color(0x33FFFFFF)) { onExit() }
             listOf("Browse", "Blanc", "Community").forEach { t ->
                 Text(t, color = if (t == tab) Color.White else Blanc.dim, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                    modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(if (t == tab) Blanc.violet else Blanc.card)
+                    modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(if (t == tab) FEED_RED else Blanc.card)
                         .pressClickable { tab = t }.padding(horizontal = 16.dp, vertical = 7.dp))
             }
         }
@@ -126,18 +133,18 @@ fun FeedScreen(activity: FragmentActivity) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TOPICS.forEach { t ->
                     Text(t, color = if (t == topic) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (t == topic) Blanc.violet else Blanc.card)
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (t == topic) FEED_RED else Blanc.card)
                             .pressClickable { if (t == topic) load() else topic = t }.padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = Blanc.violet)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = FEED_RED)
         err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
         if (!busy && err == null && videos.isEmpty() && liveRooms.isEmpty())
             Text(if (tab == "Blanc") "No official videos right now." else if (tab == "Community") "Nobody is live right now. Tap Go live to start." else if (topic == "Live now" && query.isBlank()) "No Minecraft streams live right now. Try another topic." else "Nothing found.",
                 color = Blanc.dim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            } }
             items(liveRooms, key = { "r" + it.id }) { r ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Blanc.card).pressClickable { watch(r) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("LIVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFE53935)).padding(horizontal = 6.dp, vertical = 2.dp))
@@ -146,10 +153,10 @@ fun FeedScreen(activity: FragmentActivity) {
                         Text(r.title, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(r.owner.ifBlank { "Blanc" } + (if (r.topic.isNotBlank()) " · " + r.topic else ""), color = Blanc.dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text("Watch", color = Blanc.violet, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Watch", color = FEED_RED, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
-            items(videos, key = { it.id }) { v -> VideoCard(v) { YtHost.play(hostCtx, v) } }
+            items(videos, key = { it.id }) { v -> VideoCard(v) { YtHost.play(hostCtx, v, videos) } }
         }
     }
     if (goLive) {
@@ -285,7 +292,7 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
                 if (!v.live) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 10.dp)) {
                     Slider(value = pos.coerceIn(0f, dur.coerceAtLeast(1f)), valueRange = 0f..dur.coerceAtLeast(1f),
                         onValueChange = { seeking = true; pos = it }, onValueChangeFinished = { js("pl.seekTo($pos,true)"); seeking = false },
-                        modifier = Modifier.height(26.dp), colors = SliderDefaults.colors(thumbColor = Blanc.violet, activeTrackColor = Blanc.violet))
+                        modifier = Modifier.height(26.dp), colors = SliderDefaults.colors(thumbColor = FEED_RED, activeTrackColor = FEED_RED))
                     Text(mmss(pos.toInt()) + " / " + mmss(dur.toInt()), color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                 }
             }
@@ -301,7 +308,7 @@ internal fun FeedPlayer(v: Video, onClose: () -> Unit) {
             Text("Full YouTube page", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.card).pressClickable { failed = null; progress = 0; logLine = "YouTube page"; web.loadUrl("https://m.youtube.com/watch?v=" + v.id) }.padding(horizontal = 16.dp, vertical = 8.dp))
             Text("Open in YouTube", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(Blanc.violet).pressClickable {
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(FEED_RED).pressClickable {
                     runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + v.id)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }.padding(horizontal = 16.dp, vertical = 8.dp))
         }

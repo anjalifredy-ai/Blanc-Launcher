@@ -43,6 +43,9 @@ private val SEARCH_CHIPS = setOf("Phonk", "Funk", "Gaming", "Remix", "Bollywood"
 
 private fun mmss(ms: Int): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
+private val PINK = Color(0xFFFF5C7A)
+private val MUSIC_BG = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF3A1236), Color(0xFF16091F)))
+
 @Composable
 private fun Cover(url: String?, size: Int, radius: Int = 10) {
     var bmp by remember(url) { mutableStateOf<android.graphics.Bitmap?>(null) }
@@ -67,13 +70,13 @@ private fun TrackCard(t: Track, onClick: () -> Unit) {
 @Composable
 private fun SrcChip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(text, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Blanc.violet else Blanc.card).pressClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp))
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) PINK else Blanc.card).pressClickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp))
 }
 
 @Composable
-fun MusicScreen(activity: FragmentActivity) {
+fun MusicScreen(activity: FragmentActivity, onExit: () -> Unit = {}) {
     val hostCtx = LocalContext.current
-    if (YtHost.full && YtHost.video != null) { if (YtHost.music) YtMusicScreen() else YtPlayerScreen(); return }
+    if (YtHost.full && YtHost.video != null && YtHost.music) { YtMusicScreen(onExit); return }
     var source by rememberSaveable { mutableStateOf("YouTube") }
     var ytShelves by remember { mutableStateOf<Map<String, List<net.kdt.pojavlaunch.aerix.feed.Video>>>(emptyMap()) }
     var ytResults by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.feed.Video>>(emptyList()) }
@@ -138,11 +141,14 @@ fun MusicScreen(activity: FragmentActivity) {
     var recents by remember { mutableStateOf(net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music")) }
     LaunchedEffect(searched) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music") }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    Column(Modifier.fillMaxSize().background(MUSIC_BG).padding(start = 18.dp, end = 18.dp, top = 8.dp)) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
             item(key = "header") { Column {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3A1B33), Color(0xFF1C1233)))).padding(14.dp)) {
-            Text("YOUR MUSIC", color = Color(0xFFFF6B8A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("YOUR MUSIC", color = Color(0xFFFF6B8A), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconBtn(Ico.CLOSE, 34.dp, 18.dp, Color(0x33FFFFFF)) { onExit() }
+            }
             Text("Listen your way", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("Songs for every moment, in the launcher and in the game.", color = Blanc.dim, fontSize = 12.sp)
         }
@@ -173,12 +179,12 @@ fun MusicScreen(activity: FragmentActivity) {
             GENRES.forEach { g ->
                 val on = g == genre && searched.isEmpty()
                 Text(g, color = if (on) Color.White else Blanc.dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Blanc.violet else Blanc.card)
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) PINK else Blanc.card)
                         .pressClickable { if (g in SEARCH_CHIPS) { query = g } else { query = ""; searched = ""; results = emptyList(); genre = g } }.padding(horizontal = 14.dp, vertical = 7.dp))
             }
         }
         Spacer(Modifier.height(6.dp))
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blanc.violet)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = PINK)
         err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
 
             } }
@@ -252,21 +258,21 @@ private fun NowPlayingBar() {
                     color = if (MusicPlayer.error != null) Color(0xFFFF8A80) else Blanc.dim, fontSize = 11.sp, maxLines = 1)
             }
             Text("⏮", color = Blanc.ivory, fontSize = 20.sp, modifier = Modifier.pressClickable { MusicPlayer.prev() }.padding(8.dp))
-            Text(if (MusicPlayer.playing) "⏸" else "▶", color = Blanc.violet, fontSize = 24.sp, modifier = Modifier.pressClickable { MusicPlayer.toggle() }.padding(8.dp))
+            Box(Modifier.pressClickable { MusicPlayer.toggle() }.padding(8.dp)) { Ic(if (MusicPlayer.playing) Ico.PAUSE else Ico.PLAY, 24.dp, PINK) }
             Text("⏭", color = Blanc.ivory, fontSize = 20.sp, modifier = Modifier.pressClickable { MusicPlayer.next() }.padding(8.dp))
             Text("✕", color = Blanc.dim, fontSize = 16.sp, modifier = Modifier.pressClickable { MusicPlayer.stop() }.padding(8.dp))
         }
         val dur = MusicPlayer.duration.coerceAtLeast(1)
         Slider(value = MusicPlayer.position.toFloat().coerceIn(0f, dur.toFloat()), onValueChange = { MusicPlayer.seek(it.toInt()) },
             valueRange = 0f..dur.toFloat(), modifier = Modifier.height(24.dp),
-            colors = SliderDefaults.colors(thumbColor = Blanc.violet, activeTrackColor = Blanc.violet))
+            colors = SliderDefaults.colors(thumbColor = PINK, activeTrackColor = PINK))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(mmss(MusicPlayer.position) + " / " + mmss(MusicPlayer.duration), color = Blanc.dim, fontSize = 10.sp)
             Spacer(Modifier.weight(1f))
             Text("Vol", color = Blanc.dim, fontSize = 10.sp)
             Slider(value = MusicPlayer.volume, onValueChange = { MusicPlayer.setVolumeLevel(it) }, modifier = Modifier.width(110.dp).height(24.dp),
                 colors = SliderDefaults.colors(thumbColor = Blanc.ivory, activeTrackColor = Blanc.ivory))
-            Text(if (MusicPlayer.shuffle) "Shuffle on" else "Shuffle", color = if (MusicPlayer.shuffle) Blanc.violet else Blanc.dim, fontSize = 10.sp,
+            Text(if (MusicPlayer.shuffle) "Shuffle on" else "Shuffle", color = if (MusicPlayer.shuffle) PINK else Blanc.dim, fontSize = 10.sp,
                 modifier = Modifier.pressClickable { MusicPlayer.shuffle = !MusicPlayer.shuffle }.padding(start = 8.dp))
         }
     }

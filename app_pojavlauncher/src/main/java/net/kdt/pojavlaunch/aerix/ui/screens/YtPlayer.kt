@@ -10,6 +10,10 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
@@ -43,6 +47,17 @@ object YtHost {
     var queue by mutableStateOf<List<Video>>(emptyList()); private set
     var music by mutableStateOf(false); private set
     private var advancing = false
+    var fs by mutableStateOf(false)
+    var speed by mutableStateOf(1f); private set
+    var quality by mutableStateOf("Auto"); private set
+
+    fun setSpeed(r: Float) { speed = r; web?.evaluateJavascript("var v=document.querySelector('video');if(v)v.playbackRate=$r", null) }
+    /** Best effort: YouTube decides the final quality, this asks its player for the chosen one. */
+    fun setQuality(q: String) {
+        quality = q
+        val k = when (q) { "144p" -> "tiny"; "240p" -> "small"; "360p" -> "medium"; "480p" -> "large"; "720p" -> "hd720"; "1080p" -> "hd1080"; else -> "auto" }
+        web?.evaluateJavascript("var p=document.getElementById('movie_player');if(p){if(p.setPlaybackQualityRange){p.setPlaybackQualityRange('$k','$k');}if(p.setPlaybackQuality){p.setPlaybackQuality('$k');}}", null)
+    }
     private var web: WebView? = null
     private var wrapper: MutableContextWrapper? = null
 
@@ -94,6 +109,7 @@ return (v.currentTime||0)+'|'+(v.duration||0)+'|'+(v.paused?1:0)+'|'+(v.readySta
     /** Called about twice a second while something is loaded: keeps the page clean and reads the video state. */
     fun poll() {
         val w = web ?: return
+        if (speed != 1f) w.evaluateJavascript("var v=document.querySelector('video');if(v&&v.playbackRate!=$speed)v.playbackRate=$speed", null)
         w.evaluateJavascript(CLEAN) { r ->
             val t = r?.trim('"') ?: return@evaluateJavascript
             val p = t.split("|")
@@ -111,7 +127,7 @@ return (v.currentTime||0)+'|'+(v.duration||0)+'|'+(v.paused?1:0)+'|'+(v.readySta
     fun seekTo(sec: Float) { web?.evaluateJavascript("(function(){var v=document.querySelector('video');if(v)v.currentTime=$sec})()", null) }
     fun reload() { web?.reload(); status = "Loading…" }
 
-    fun close() { web?.loadUrl("about:blank"); video = null; full = false; playing = false }
+    fun close() { web?.loadUrl("about:blank"); video = null; full = false; fs = false; playing = false }
 
     /** Moves the shared WebView into [parent] (removing it from wherever it was). */
     fun attach(parent: ViewGroup, ctx: Context) {
@@ -133,81 +149,163 @@ private fun YtSurface(modifier: Modifier) {
 @Composable
 private fun PollWhileLoaded() { LaunchedEffect(YtHost.video?.id) { while (YtHost.video != null) { YtHost.poll(); delay(500) } } }
 
-/** Full-screen view: just the video with our own controls on top. */
+
+
+private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+private val QUALITIES = listOf("Auto", "144p", "240p", "360p", "480p", "720p", "1080p")
+
 @Composable
-fun YtPlayerScreen() {
-    val v = YtHost.video ?: return
-    var showUi by remember { mutableStateOf(true) }
-    var seeking by remember { mutableStateOf(false) }
-    var seekPos by remember { mutableStateOf(0f) }
-    PollWhileLoaded()
-    BackHandler { YtHost.full = false }
-    LaunchedEffect(showUi, YtHost.playing) { if (showUi && YtHost.playing) { delay(3500); showUi = false } }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        YtSurface(Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().pressClickable { showUi = !showUi })
-        if (YtHost.status.isNotEmpty()) Text(YtHost.status, color = Color.White, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
-        if (showUi || !YtHost.playing) {
-            Row(Modifier.align(Alignment.TopStart).fillMaxWidth().background(Color(0x99000000)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("▼ Minimise", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x55FFFFFF)).pressClickable { YtHost.full = false }.padding(horizontal = 14.dp, vertical = 7.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(v.title, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("Reload", color = Color.White, fontSize = 12.sp, modifier = Modifier.pressClickable { YtHost.reload() }.padding(8.dp))
-                Text("✕ Close", color = Color(0xFFFF8A80), fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.pressClickable { YtHost.close() }.padding(8.dp))
-            }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 14.dp, vertical = 6.dp)) {
-                if (!v.live) Slider(value = (if (seeking) seekPos else YtHost.pos).coerceIn(0f, YtHost.dur.coerceAtLeast(1f)), valueRange = 0f..YtHost.dur.coerceAtLeast(1f),
-                    onValueChange = { seeking = true; seekPos = it }, onValueChangeFinished = { YtHost.seekTo(seekPos); seeking = false },
-                    modifier = Modifier.height(26.dp), colors = SliderDefaults.colors(thumbColor = Blanc.violet, activeTrackColor = Blanc.violet))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    if (!v.live) Text("-10", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.pressClickable { YtHost.seekBy(-10) }.padding(8.dp))
-                    Text(if (YtHost.playing) "⏸" else "▶", color = Color.White, fontSize = 26.sp, modifier = Modifier.pressClickable { YtHost.toggle() }.padding(6.dp))
-                    if (!v.live) Text("+10", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.pressClickable { YtHost.seekBy(10) }.padding(8.dp))
-                    Spacer(Modifier.weight(1f))
-                    if (!v.live) Text(mmss(YtHost.pos.toInt()) + " / " + mmss(YtHost.dur.toInt()), color = Color.White, fontSize = 11.sp)
-                }
-            }
+internal fun IconBtn(k: Ico, size: Dp = 40.dp, icon: Dp = 22.dp, bg: Color = Color(0x66000000), tint: Color = Color.White, onClick: () -> Unit) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg).pressClickable(onClick = onClick), contentAlignment = Alignment.Center) { Ic(k, icon, tint) }
+}
+
+@Composable
+private fun OptChip(text: String, on: Boolean, accent: Color, onClick: () -> Unit) {
+    Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) accent else Color(0x33FFFFFF)).pressClickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp))
+}
+
+@Composable
+private fun SettingsPanel(accent: Color, onDismiss: () -> Unit, modifier: Modifier) {
+    Column(modifier.width(320.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xF2141418)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Playback", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.pressClickable(onClick = onDismiss).padding(4.dp)) { Ic(Ico.CLOSE, 18.dp) }
+        }
+        Text("Speed", color = Color(0xFFBBBBC4), fontSize = 11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SPEEDS.forEach { r -> OptChip(if (r == 1f) "Normal" else "${r}x", YtHost.speed == r, accent) { YtHost.setSpeed(r) } }
+        }
+        Text("Quality", color = Color(0xFFBBBBC4), fontSize = 11.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            QUALITIES.forEach { q -> OptChip(q, YtHost.quality == q, accent) { YtHost.setQuality(q) } }
         }
     }
 }
 
-/** Small docked player: stays on screen while you move between launcher sections, so the video keeps playing. */
 @Composable
-fun YtMiniPlayer(modifier: Modifier, fullScreenVisible: Boolean) {
+private fun SeekBar(accent: Color, live: Boolean) {
+    var seeking by remember { mutableStateOf(false) }
+    var seekPos by remember { mutableStateOf(0f) }
+    if (live) return
+    Slider(value = (if (seeking) seekPos else YtHost.pos).coerceIn(0f, YtHost.dur.coerceAtLeast(1f)), valueRange = 0f..YtHost.dur.coerceAtLeast(1f),
+        onValueChange = { seeking = true; seekPos = it }, onValueChangeFinished = { YtHost.seekTo(seekPos); seeking = false },
+        modifier = Modifier.fillMaxWidth().height(24.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = accent))
+}
+
+/** True full screen: only the video, filling the whole phone screen, with our own controls. */
+@Composable
+fun YtFullscreen(accent: Color) {
     val v = YtHost.video ?: return
-    if (YtHost.full && fullScreenVisible) return
+    var showUi by remember { mutableStateOf(true) }
+    var settings by remember { mutableStateOf(false) }
     PollWhileLoaded()
-    Column(modifier.padding(12.dp).width(240.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF101218))) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
-            YtSurface(Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().pressClickable { YtHost.full = true })
+    BackHandler { YtHost.fs = false }
+    LaunchedEffect(showUi, YtHost.playing, settings) { if (showUi && YtHost.playing && !settings) { delay(3500); showUi = false } }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        YtSurface(Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().pressClickable { showUi = !showUi; settings = false })
+        if (YtHost.status.isNotEmpty()) Text(YtHost.status, color = Color.White, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
+        if (showUi || !YtHost.playing) {
+            Row(Modifier.align(Alignment.TopStart).fillMaxWidth().background(Color(0x88000000)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(Ico.BACK) { YtHost.fs = false }
+                Spacer(Modifier.width(12.dp))
+                Text(v.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                IconBtn(Ico.TUNE) { settings = !settings }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x88000000)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SeekBar(accent, v.live)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBtn(if (YtHost.playing) Ico.PAUSE else Ico.PLAY, 44.dp, 24.dp, accent) { YtHost.toggle() }
+                    Spacer(Modifier.width(12.dp))
+                    if (!v.live) Text(mmss(YtHost.pos.toInt()) + " / " + mmss(YtHost.dur.toInt()), color = Color.White, fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    IconBtn(Ico.FULL_EXIT) { YtHost.fs = false }
+                }
+            }
         }
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(v.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(if (YtHost.playing) "⏸" else "▶", color = Color.White, fontSize = 18.sp, modifier = Modifier.pressClickable { YtHost.toggle() }.padding(6.dp))
-            Text("⤢", color = Color.White, fontSize = 18.sp, modifier = Modifier.pressClickable { YtHost.full = true }.padding(6.dp))
-            Text("✕", color = Color(0xFFFF8A80), fontSize = 16.sp, modifier = Modifier.pressClickable { YtHost.close() }.padding(6.dp))
+        if (settings) SettingsPanel(accent, { settings = false }, Modifier.align(Alignment.TopEnd).padding(top = 68.dp, end = 14.dp))
+    }
+}
+
+/** Normal (small) player page: video on the left with our own controls, up-next list on the right. */
+@Composable
+fun YtInlinePlayer(accent: Color, bg: androidx.compose.ui.graphics.Brush, onExit: () -> Unit) {
+    val v = YtHost.video ?: return
+    var settings by remember { mutableStateOf(false) }
+    val mctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    PollWhileLoaded()
+    BackHandler { YtHost.full = false }
+    Box(Modifier.fillMaxSize().background(bg)) {
+        Column(Modifier.fillMaxSize().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(Ico.DOWN, 38.dp, 20.dp, Color(0x33FFFFFF)) { YtHost.full = false }
+                Spacer(Modifier.width(10.dp))
+                Text("Now watching", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                IconBtn(Ico.CLOSE, 38.dp, 20.dp, Color(0x33FFFFFF)) { onExit() }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1.15f)) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+                        YtSurface(Modifier.fillMaxSize())
+                        if (YtHost.status.isNotEmpty()) Text(YtHost.status, color = Color.White, fontSize = 12.sp, modifier = Modifier.align(Alignment.Center))
+                        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                            SeekBar(accent, v.live)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconBtn(if (YtHost.playing) Ico.PAUSE else Ico.PLAY, 34.dp, 18.dp, accent) { YtHost.toggle() }
+                                Spacer(Modifier.width(8.dp))
+                                if (!v.live) Text(mmss(YtHost.pos.toInt()) + " / " + mmss(YtHost.dur.toInt()), color = Color.White, fontSize = 11.sp)
+                                Spacer(Modifier.weight(1f))
+                                IconBtn(Ico.TUNE, 34.dp, 18.dp, Color.Transparent) { settings = !settings }
+                                IconBtn(Ico.FULL, 34.dp, 18.dp, Color.Transparent) { YtHost.fs = true }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(v.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(v.channel, color = Color(0xFFFF8A80), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(Color(0x22FFFFFF)).padding(10.dp)) {
+                    Text("Up next", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Spacer(Modifier.height(6.dp))
+                    androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(YtHost.queue, key = { it.id }) { q ->
+                            val cur = q.id == v.id
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (cur) Color(0x55E53935) else Color(0x22000000))
+                                .pressClickable { if (!cur) YtHost.play(mctx, q, YtHost.queue, YtHost.music) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                YtCover(q.id, 64, 36, 6)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(q.title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(q.channel, color = Color(0xFFCCCCDD), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+        if (settings) SettingsPanel(accent, { settings = false }, Modifier.align(Alignment.CenterStart).padding(start = 24.dp))
     }
 }
 
 /** Music "Now Playing" layout: video panel + controls on the left, queue on the right. The video stays visible. */
 @Composable
-fun YtMusicScreen() {
+fun YtMusicScreen(onExit: () -> Unit) {
     val v = YtHost.video ?: return
-    var seeking by remember { mutableStateOf(false) }
-    var seekPos by remember { mutableStateOf(0f) }
+    val pink = Color(0xFFFF5C7A)
+    val mctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     PollWhileLoaded()
     BackHandler { YtHost.full = false }
-    val mctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    val bg = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF2B1630), Color(0xFF120E22)))
+    val bg = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF3A1236), Color(0xFF16091F)))
     Row(Modifier.fillMaxSize().background(bg).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⌄", color = Color.White, fontSize = 24.sp, modifier = Modifier.pressClickable { YtHost.full = false }.padding(end = 10.dp))
+                IconBtn(Ico.DOWN, 36.dp, 20.dp, Color(0x33FFFFFF)) { YtHost.full = false }
+                Spacer(Modifier.width(10.dp))
                 Text("Now Playing", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Text("✕", color = Color(0xFFFF8A80), fontSize = 16.sp, modifier = Modifier.pressClickable { YtHost.close() }.padding(6.dp))
+                IconBtn(Ico.CLOSE, 36.dp, 20.dp, Color(0x33FFFFFF)) { onExit() }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -222,19 +320,15 @@ fun YtMusicScreen() {
                 }
             }
             Column(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0x22000000)).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                Slider(value = (if (seeking) seekPos else YtHost.pos).coerceIn(0f, YtHost.dur.coerceAtLeast(1f)), valueRange = 0f..YtHost.dur.coerceAtLeast(1f),
-                    onValueChange = { seeking = true; seekPos = it }, onValueChangeFinished = { YtHost.seekTo(seekPos); seeking = false },
-                    modifier = Modifier.height(22.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFFFF5C7A)))
+                SeekBar(pink, false)
                 Row(Modifier.fillMaxWidth()) {
                     Text(mmss(YtHost.pos.toInt()), color = Color(0xFFCCCCDD), fontSize = 11.sp, modifier = Modifier.weight(1f))
                     Text(mmss(YtHost.dur.toInt()), color = Color(0xFFCCCCDD), fontSize = 11.sp)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    Text("⏮", color = Color.White, fontSize = 24.sp, modifier = Modifier.pressClickable { YtHost.prev() }.padding(8.dp))
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(50)).background(Color(0xFFFF5C7A)).pressClickable { YtHost.toggle() }, contentAlignment = Alignment.Center) {
-                        Text(if (YtHost.playing) "⏸" else "▶", color = Color.White, fontSize = 20.sp)
-                    }
-                    Text("⏭", color = Color.White, fontSize = 24.sp, modifier = Modifier.pressClickable { YtHost.next() }.padding(8.dp))
+                    IconBtn(Ico.PREV, 44.dp, 24.dp, Color.Transparent) { YtHost.prev() }
+                    IconBtn(if (YtHost.playing) Ico.PAUSE else Ico.PLAY, 52.dp, 26.dp, pink) { YtHost.toggle() }
+                    IconBtn(Ico.NEXT, 44.dp, 24.dp, Color.Transparent) { YtHost.next() }
                 }
             }
         }
@@ -255,6 +349,26 @@ fun YtMusicScreen() {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Small docked player: stays on screen while you move between launcher sections, so the video keeps playing. */
+@Composable
+fun YtMiniPlayer(modifier: Modifier, fullScreenVisible: Boolean, onExpand: () -> Unit) {
+    val v = YtHost.video ?: return
+    if (YtHost.full && fullScreenVisible) return
+    PollWhileLoaded()
+    Column(modifier.padding(12.dp).width(240.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF101218))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            YtSurface(Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().pressClickable { onExpand() })
+        }
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(v.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            IconBtn(if (YtHost.playing) Ico.PAUSE else Ico.PLAY, 30.dp, 16.dp, Color.Transparent) { YtHost.toggle() }
+            IconBtn(Ico.FULL, 30.dp, 16.dp, Color.Transparent) { onExpand() }
+            IconBtn(Ico.CLOSE, 30.dp, 16.dp, Color.Transparent, Color(0xFFFF8A80)) { YtHost.close() }
         }
     }
 }

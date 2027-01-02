@@ -175,6 +175,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
     BackHandler(enabled = AerixNav.canGoBack) { AerixNav.back() }
 
     CompositionLocalProvider(LocalGuideRegistry provides guideRegistry) {
+    val immersive = section == LauncherSection.FEED || section == LauncherSection.MUSIC
     AerixBackground {
       FestivalEffectsHost(festivals = festivals, modifier = Modifier.fillMaxSize()) {
         // The wallpaper and the festival effects run to the edges of the display; the shell
@@ -184,7 +185,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
               val narrow = maxWidth < 600.dp
               Row(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF16181F), androidx.compose.ui.graphics.Color(0xFF16181F))))) {
                 // Socials has its own navigation; every other screen gets the Blanc rail.
-                if (section != LauncherSection.SOCIALS) net.kdt.pojavlaunch.aerix.ui.screens.BlancRail(section, navigate)
+                if (section != LauncherSection.SOCIALS && !immersive) net.kdt.pojavlaunch.aerix.ui.screens.BlancRail(section, navigate)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -192,7 +193,7 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                 ) {
                     AnimatedContent(
                         targetState = section,
-                        modifier = Modifier.padding(top = if (section == LauncherSection.SOCIALS) 0.dp else 64.dp),
+                        modifier = Modifier.padding(top = if (section == LauncherSection.SOCIALS || immersive) 0.dp else 64.dp),
                         transitionSpec = { sectionTransition(transitionType, duration, extent) },
                         label = "aerixSection"
                     ) { target ->
@@ -207,8 +208,8 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                             LauncherSection.HOST -> net.kdt.pojavlaunch.aerix.ui.screens.HostScreen(activity)
                             LauncherSection.BROWSE -> net.kdt.pojavlaunch.aerix.ui.screens.ServerBrowserScreen(activity)
                             LauncherSection.VOICE -> net.kdt.pojavlaunch.aerix.ui.screens.VcScreen(activity)
-                            LauncherSection.FEED -> net.kdt.pojavlaunch.aerix.ui.screens.FeedScreen(activity)
-                            LauncherSection.MUSIC -> net.kdt.pojavlaunch.aerix.ui.screens.MusicScreen(activity)
+                            LauncherSection.FEED -> net.kdt.pojavlaunch.aerix.ui.screens.FeedScreen(activity) { navigate(LauncherSection.HOME) }
+                            LauncherSection.MUSIC -> net.kdt.pojavlaunch.aerix.ui.screens.MusicScreen(activity) { navigate(LauncherSection.HOME) }
                             LauncherSection.WARDROBE -> net.kdt.pojavlaunch.aerix.ui.screens.BlancWardrobe(activity)
                             LauncherSection.VERSIONS -> net.kdt.pojavlaunch.aerix.ui.screens.BlancVersions(activity, navigate)
                             LauncherSection.REALMS -> net.kdt.pojavlaunch.aerix.ui.screens.RealmsScreen(activity, navigate)
@@ -259,9 +260,12 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
                             )
                         }
                     }
-                    net.kdt.pojavlaunch.aerix.ui.screens.YtMiniPlayer(Modifier.align(androidx.compose.ui.Alignment.BottomEnd), section == LauncherSection.FEED || section == LauncherSection.MUSIC)
+                    net.kdt.pojavlaunch.aerix.ui.screens.YtMiniPlayer(Modifier.align(androidx.compose.ui.Alignment.BottomEnd), (section == LauncherSection.MUSIC && net.kdt.pojavlaunch.aerix.ui.screens.YtHost.music) || (section == LauncherSection.FEED && !net.kdt.pojavlaunch.aerix.ui.screens.YtHost.music)) {
+                        net.kdt.pojavlaunch.aerix.ui.screens.YtHost.full = true
+                        navigate(if (net.kdt.pojavlaunch.aerix.ui.screens.YtHost.music) LauncherSection.MUSIC else LauncherSection.FEED)
+                    }
 
-                    if (section != LauncherSection.SOCIALS) {
+                    if (section != LauncherSection.SOCIALS && !immersive) {
                         net.kdt.pojavlaunch.aerix.ui.screens.BlancTopBar(section, navigate, Modifier.align(Alignment.TopCenter))
                     }
 
