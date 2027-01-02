@@ -139,6 +139,8 @@ fun MusicScreen(activity: FragmentActivity) {
     LaunchedEffect(searched) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            item(key = "header") { Column {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3A1B33), Color(0xFF1C1233)))).padding(14.dp)) {
             Text("YOUR MUSIC", color = Color(0xFFFF6B8A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("Listen your way", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -179,7 +181,7 @@ fun MusicScreen(activity: FragmentActivity) {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Blanc.violet)
         err?.let { Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp)) }
 
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            } }
             if (source == "YouTube") {
                 if (query.isBlank()) {
                     ytShelves.forEach { (title, list) ->

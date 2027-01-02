@@ -49,7 +49,7 @@ object YtHost {
     // Hides everything on the YouTube page except the video and stretches the video over the whole view.
     private const val CLEAN = """(function(){var v=document.querySelector('video');if(!v)return 'none';
 if(!window.__blanc){window.__blanc=1;var s=document.createElement('style');
-s.textContent='html,body{overflow:hidden!important;background:#000!important}video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483646!important;object-fit:contain!important;background:#000!important}';
+s.textContent='html,body{overflow:hidden!important;background:#000!important}html *{visibility:hidden!important}video{visibility:visible!important;position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483646!important;object-fit:contain!important;background:#000!important}';
 document.head.appendChild(s);}
 if(v.muted||v.volume===0){v.muted=false;v.volume=1;}
 var mb=document.querySelector('.ytp-unmute,.unmute-button,[aria-label*="nmute"]');if(mb&&!window.__um){window.__um=1;try{mb.click();}catch(e){}}
@@ -118,6 +118,7 @@ return (v.currentTime||0)+'|'+(v.duration||0)+'|'+(v.paused?1:0)+'|'+(v.readySta
         val w = webView(ctx)
         (w.parent as? ViewGroup)?.takeIf { it !== parent }?.removeView(w)
         if (w.parent == null) parent.addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        w.onResume(); w.resumeTimers()
     }
 }
 
