@@ -39,6 +39,9 @@ object YtHost {
     var pos by mutableStateOf(0f); private set
     var dur by mutableStateOf(0f); private set
     var status by mutableStateOf(""); private set
+    var queue by mutableStateOf<List<Video>>(emptyList()); private set
+    var music by mutableStateOf(false); private set
+    private var advancing = false
     private var web: WebView? = null
     private var wrapper: MutableContextWrapper? = null
 
@@ -71,11 +74,21 @@ return (v.currentTime||0)+'|'+(v.duration||0)+'|'+(v.paused?1:0)+'|'+(v.readySta
         }.also { web = it }
     }
 
-    fun play(ctx: Context, v: Video) {
-        val w = webView(ctx)
-        video = v; full = true; playing = false; pos = 0f; dur = 0f; status = "Loading…"
+    fun play(ctx: Context, v: Video, list: List<Video> = emptyList(), asMusic: Boolean = false) {
+        webView(ctx)
+        queue = if (list.isEmpty()) listOf(v) else list; music = asMusic
+        load(v, true)
+    }
+
+    private fun load(v: Video, showFull: Boolean) {
+        val w = web ?: return
+        advancing = false
+        video = v; if (showFull) full = true; playing = false; pos = 0f; dur = 0f; status = "Loading…"
         w.loadUrl("https://m.youtube.com/watch?v=" + v.id)
     }
+
+    fun next() { val i = queue.indexOfFirst { it.id == video?.id }; if (i >= 0 && i + 1 < queue.size) load(queue[i + 1], false) }
+    fun prev() { val i = queue.indexOfFirst { it.id == video?.id }; if (pos > 5f || i <= 0) seekTo(0f) else load(queue[i - 1], false) }
 
     /** Called about twice a second while something is loaded: keeps the page clean and reads the video state. */
     fun poll() {
@@ -85,6 +98,7 @@ return (v.currentTime||0)+'|'+(v.duration||0)+'|'+(v.paused?1:0)+'|'+(v.readySta
             val p = t.split("|")
             if (p.size == 4) {
                 pos = p[0].toFloatOrNull() ?: pos; dur = p[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: dur
+                if (music && !advancing && dur > 5f && pos >= dur - 0.8f && p[2] == "1") { advancing = true; next() }
                 playing = p[2] == "0"; if (p[3].toIntOrNull() ?: 0 >= 2) status = ""
                 if (status == "Loading…" && (p[3].toIntOrNull() ?: 0) >= 2 && p[2] == "1" && pos < 1f) w.evaluateJavascript("document.querySelector('video').play()", null)
             }
@@ -172,6 +186,72 @@ fun YtMiniPlayer(modifier: Modifier, fullScreenVisible: Boolean) {
             Text(if (YtHost.playing) "⏸" else "▶", color = Color.White, fontSize = 18.sp, modifier = Modifier.pressClickable { YtHost.toggle() }.padding(6.dp))
             Text("⤢", color = Color.White, fontSize = 18.sp, modifier = Modifier.pressClickable { YtHost.full = true }.padding(6.dp))
             Text("✕", color = Color(0xFFFF8A80), fontSize = 16.sp, modifier = Modifier.pressClickable { YtHost.close() }.padding(6.dp))
+        }
+    }
+}
+
+/** Music "Now Playing" layout: video panel + controls on the left, queue on the right. The video stays visible. */
+@Composable
+fun YtMusicScreen() {
+    val v = YtHost.video ?: return
+    var seeking by remember { mutableStateOf(false) }
+    var seekPos by remember { mutableStateOf(0f) }
+    PollWhileLoaded()
+    BackHandler { YtHost.full = false }
+    val bg = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF2B1630), Color(0xFF120E22)))
+    Row(Modifier.fillMaxSize().background(bg).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⌄", color = Color.White, fontSize = 24.sp, modifier = Modifier.pressClickable { YtHost.full = false }.padding(end = 10.dp))
+                Text("Now Playing", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("✕", color = Color(0xFFFF8A80), fontSize = 16.sp, modifier = Modifier.pressClickable { YtHost.close() }.padding(6.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(190.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
+                    YtSurface(Modifier.fillMaxSize())
+                    if (YtHost.status.isNotEmpty()) Text(YtHost.status, color = Color.White, fontSize = 11.sp, modifier = Modifier.align(Alignment.Center))
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(v.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(v.channel, color = Color(0xFFFF6B8A), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Column(Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0x22000000)).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Slider(value = (if (seeking) seekPos else YtHost.pos).coerceIn(0f, YtHost.dur.coerceAtLeast(1f)), valueRange = 0f..YtHost.dur.coerceAtLeast(1f),
+                    onValueChange = { seeking = true; seekPos = it }, onValueChangeFinished = { YtHost.seekTo(seekPos); seeking = false },
+                    modifier = Modifier.height(22.dp), colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFFFF5C7A)))
+                Row(Modifier.fillMaxWidth()) {
+                    Text(mmss(YtHost.pos.toInt()), color = Color(0xFFCCCCDD), fontSize = 11.sp, modifier = Modifier.weight(1f))
+                    Text(mmss(YtHost.dur.toInt()), color = Color(0xFFCCCCDD), fontSize = 11.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    Text("⏮", color = Color.White, fontSize = 24.sp, modifier = Modifier.pressClickable { YtHost.prev() }.padding(8.dp))
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(50)).background(Color(0xFFFF5C7A)).pressClickable { YtHost.toggle() }, contentAlignment = Alignment.Center) {
+                        Text(if (YtHost.playing) "⏸" else "▶", color = Color.White, fontSize = 20.sp)
+                    }
+                    Text("⏭", color = Color.White, fontSize = 24.sp, modifier = Modifier.pressClickable { YtHost.next() }.padding(8.dp))
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Color(0x33FFFFFF)).padding(14.dp)) {
+            Text("Queue (${YtHost.queue.size})", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                androidx.compose.foundation.lazy.items(YtHost.queue, key = { it.id }) { q ->
+                    val cur = q.id == v.id
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (cur) Color(0x55FF5C7A) else Color(0x22000000))
+                        .pressClickable { if (!cur) YtHost.play(androidx.compose.ui.platform.LocalContext.current.applicationContext, q, YtHost.queue, true) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        YtCover(q.id, 44, 44, 8)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(q.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(q.channel, color = Color(0xFFCCCCDD), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
         }
     }
 }

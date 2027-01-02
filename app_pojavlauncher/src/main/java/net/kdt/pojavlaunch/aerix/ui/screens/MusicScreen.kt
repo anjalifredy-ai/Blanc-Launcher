@@ -73,7 +73,7 @@ private fun SrcChip(text: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 fun MusicScreen(activity: FragmentActivity) {
     val hostCtx = LocalContext.current
-    if (YtHost.full && YtHost.video != null) { YtPlayerScreen(); return }
+    if (YtHost.full && YtHost.video != null) { if (YtHost.music) YtMusicScreen() else YtPlayerScreen(); return }
     var source by rememberSaveable { mutableStateOf("YouTube") }
     var ytShelves by remember { mutableStateOf<Map<String, List<net.kdt.pojavlaunch.aerix.feed.Video>>>(emptyMap()) }
     var ytResults by remember { mutableStateOf<List<net.kdt.pojavlaunch.aerix.feed.Video>>(emptyList()) }
@@ -139,8 +139,11 @@ fun MusicScreen(activity: FragmentActivity) {
     LaunchedEffect(searched) { recents = net.kdt.pojavlaunch.aerix.feed.SearchHistory.recent(ctx, "music") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Music", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("Free songs. Keeps playing while Minecraft runs.", color = Blanc.dim, fontSize = 12.sp)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF3A1B33), Color(0xFF1C1233)))).padding(14.dp)) {
+            Text("YOUR MUSIC", color = Color(0xFFFF6B8A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Listen your way", color = Blanc.ivory, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Songs for every moment, in the launcher and in the game.", color = Blanc.dim, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SOURCES.forEach { src -> SrcChip(src, source == src) { source = src; query = ""; searched = ""; results = emptyList(); ytResults = emptyList() } }
@@ -183,12 +186,12 @@ fun MusicScreen(activity: FragmentActivity) {
                         item(key = "yt$title") {
                             Text(title, color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             Spacer(Modifier.height(8.dp))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { it.id }) { v -> SongCard(v) { YtHost.play(hostCtx, v) } } }
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { it.id }) { v -> SongCard(v) { YtHost.play(hostCtx, v, list, true) } } }
                         }
                     }
                 } else {
                     if (!busy && err == null && ytResults.isEmpty()) item { Text("No songs found.", color = Blanc.dim, fontSize = 12.sp) }
-                    items(ytResults, key = { it.id }) { v -> YtSongRow(v) { YtHost.play(hostCtx, v) } }
+                    items(ytResults, key = { it.id }) { v -> YtSongRow(v) { YtHost.play(hostCtx, v, ytResults, true) } }
                 }
             } else if (searched.isNotEmpty()) {
                 item { Text("Results for \"$searched\"", color = Blanc.ivory, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
@@ -268,7 +271,7 @@ private fun NowPlayingBar() {
 }
 
 @Composable
-private fun YtCover(id: String, w: Int, h: Int, radius: Int = 10) {
+internal fun YtCover(id: String, w: Int, h: Int, radius: Int = 10) {
     var bmp by remember(id) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(id) { bmp = net.kdt.pojavlaunch.aerix.feed.FeedApi.thumb(id) }
     Box(Modifier.size(w.dp, h.dp).clip(RoundedCornerShape(radius.dp)).background(Blanc.cardHi), contentAlignment = Alignment.Center) {
