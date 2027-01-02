@@ -51,9 +51,9 @@ object YtHost {
     var speed by mutableStateOf(1f); private set
     var quality by mutableStateOf("Auto"); private set
 
-    fun setSpeed(r: Float) { speed = r; web?.evaluateJavascript("var v=document.querySelector('video');if(v)v.playbackRate=$r", null) }
+    fun applySpeed(r: Float) { speed = r; web?.evaluateJavascript("var v=document.querySelector('video');if(v)v.playbackRate=$r", null) }
     /** Best effort: YouTube decides the final quality, this asks its player for the chosen one. */
-    fun setQuality(q: String) {
+    fun applyQuality(q: String) {
         quality = q
         val k = when (q) { "144p" -> "tiny"; "240p" -> "small"; "360p" -> "medium"; "480p" -> "large"; "720p" -> "hd720"; "1080p" -> "hd1080"; else -> "auto" }
         web?.evaluateJavascript("var p=document.getElementById('movie_player');if(p){if(p.setPlaybackQualityRange){p.setPlaybackQualityRange('$k','$k');}if(p.setPlaybackQuality){p.setPlaybackQuality('$k');}}", null)
@@ -174,11 +174,11 @@ private fun SettingsPanel(accent: Color, onDismiss: () -> Unit, modifier: Modifi
         }
         Text("Speed", color = Color(0xFFBBBBC4), fontSize = 11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SPEEDS.forEach { r -> OptChip(if (r == 1f) "Normal" else "${r}x", YtHost.speed == r, accent) { YtHost.setSpeed(r) } }
+            SPEEDS.forEach { r -> OptChip(if (r == 1f) "Normal" else "${r}x", YtHost.speed == r, accent) { YtHost.applySpeed(r) } }
         }
         Text("Quality", color = Color(0xFFBBBBC4), fontSize = 11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            QUALITIES.forEach { q -> OptChip(q, YtHost.quality == q, accent) { YtHost.setQuality(q) } }
+            QUALITIES.forEach { q -> OptChip(q, YtHost.quality == q, accent) { YtHost.applyQuality(q) } }
         }
     }
 }
